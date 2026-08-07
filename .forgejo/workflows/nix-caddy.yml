@@ -6,6 +6,7 @@ on:
       - ".forgejo/workflows/nix-caddy.yml"
       - ".forgejo/workflows/nix-build.yml"
       - "homelab-topology/**"
+      - "lancelot/nixos-auto-upgrade.nix"
       - "lancelot/nixos-caddy/**"
 
 jobs:
