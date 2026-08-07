@@ -1,0 +1,17 @@
+name: Validate NixOS Docker
+
+on:
+  pull_request:
+    paths:
+      - ".forgejo/workflows/nix-docker.yml"
+      - ".forgejo/workflows/nix-build.yml"
+      - "homelab-topology/**"
+      - "lancelot/nixos-docker/**"
+
+jobs:
+  build:
+    uses: ./.forgejo/workflows/nix-build.yml
+    with:
+      display_name: NixOS Docker
+      flake_path: lancelot/nixos-docker
+      configuration: nixos-docker

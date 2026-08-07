@@ -1,9 +1,32 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
-  "enabledManagers": ["nix"],
+  "enabledManagers": ["nix", "docker-compose", "custom.regex"],
   "nix": {
     "enabled": true
+  },
+  "docker-compose": {
+    "managerFilePatterns": [
+      "/^lancelot/nixos-docker/composes/komodo\\.yaml$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track Forgejo runner container images",
+      "managerFilePatterns": [
+        "/^lancelot/nixos-git-runner/forgejo-runner\\.nix$/"
+      ],
+      "matchStrings": [
+        "docker://(?<depName>ghcr\\.io/catthehacker/ubuntu):(?<currentValue>[^@\\s\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["at any time"]
   },
   "packageRules": [
     {
@@ -11,6 +34,11 @@
       "matchManagers": ["nix"],
       "additionalBranchPrefix": "{{parentDir}}-",
       "groupName": "{{parentDir}} flake inputs"
+    },
+    {
+      "description": "Pin Docker images to digests",
+      "matchDatasources": ["docker"],
+      "pinDigests": true
     }
   ]
 }

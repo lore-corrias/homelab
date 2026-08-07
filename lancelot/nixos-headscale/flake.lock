@@ -61,6 +61,18 @@
         "type": "github"
       }
     },
+    "homelab_topology": {
+      "flake": false,
+      "locked": {
+        "path": "../../homelab-topology",
+        "type": "path"
+      },
+      "original": {
+        "path": "../../homelab-topology",
+        "type": "path"
+      },
+      "parent": []
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1785734586,
@@ -80,6 +92,7 @@
     "root": {
       "inputs": {
         "headplane": "headplane",
+        "homelab_topology": "homelab_topology",
         "nixpkgs": "nixpkgs",
         "sops-nix": "sops-nix"
       }

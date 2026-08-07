@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   renovate:
-    name: Update flake inputs
+    name: Update dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
