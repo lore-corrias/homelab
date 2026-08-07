@@ -1,0 +1,45 @@
+{
+  description = "Forgejo Runner in NixOS";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    homelab_topology = {
+      url = "path:../../homelab-topology";
+      flake = false;
+    };
+
+  };
+
+  outputs =
+    {
+      nixpkgs,
+      sops-nix,
+      homelab_topology,
+      ...
+    }:
+    let
+      system = "x86_64-linux";
+      topology = builtins.fromTOML (builtins.readFile "${homelab_topology}/topology.toml");
+    in
+    {
+      nixosConfigurations.nixos-forgejo-runner = nixpkgs.lib.nixosSystem {
+        inherit system;
+
+        specialArgs = {
+          homelabTopology = topology;
+        };
+
+        modules = [
+          (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
+          ./configuration.nix
+          sops-nix.nixosModules.sops
+        ];
+      };
+    };
+}

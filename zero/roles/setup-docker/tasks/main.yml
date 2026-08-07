@@ -1,0 +1,156 @@
+---
+- name: Create dedicated Docker group
+  ansible.builtin.group:
+    name: "{{ docker.rootless_user }}"
+    state: present
+
+- name: Create dedicated Docker user
+  ansible.builtin.user:
+    name: "{{ docker.rootless_user }}"
+    group: "{{ docker.rootless_user }}"
+    comment: Rootless Docker service account
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Read rootless user information
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ docker.rootless_user }}"
+
+- name: Save rootless user details
+  ansible.builtin.set_fact:
+    docker_rootless_uid: >-
+      {{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}
+    docker_rootless_home: >-
+      {{ ansible_facts.getent_passwd[docker.rootless_user][4] }}
+
+- name: Configure subordinate UID range
+  ansible.builtin.lineinfile:
+    path: /etc/subuid
+    regexp: "^{{ docker.rootless_user | regex_escape }}:"
+    line: >-
+      {{ docker.rootless_user }}:{{ docker.rootless_subid_start }}:{{ docker.rootless_subid_count }}
+    create: true
+    mode: "0644"
+
+- name: Configure subordinate GID range
+  ansible.builtin.lineinfile:
+    path: /etc/subgid
+    regexp: "^{{ docker.rootless_user | regex_escape }}:"
+    line: >-
+      {{ docker.rootless_user }}:{{ docker.rootless_subid_start }}:{{ docker.rootless_subid_count }}
+    create: true
+    mode: "0644"
+
+- name: Install Docker packages
+  ansible.builtin.include_role:
+    name: geerlingguy.docker
+  vars:
+    docker_service_manage: false
+    # Do not grant access to the rootful Docker socket.
+    docker_users: []
+
+- name: Stop and disable root Docker service
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: stopped
+    masked: true
+    enabled: false
+
+- name: Stop and disable root Docker socket
+  ansible.builtin.systemd_service:
+    name: docker.socket
+    state: stopped
+    masked: true
+    enabled: false
+
+- name: Enable lingering for rootless Docker user
+  ansible.builtin.command:
+    cmd: "loginctl enable-linger {{ docker.rootless_user }}"
+    creates: "/var/lib/systemd/linger/{{ docker.rootless_user }}"
+
+- name: Start systemd user manager
+  ansible.builtin.systemd_service:
+    name: "user@{{ docker_rootless_uid }}.service"
+    state: started
+
+- name: Wait for rootless user D-Bus socket
+  ansible.builtin.wait_for:
+    path: "/run/user/{{ docker_rootless_uid }}/bus"
+    timeout: 20
+
+- name: Create rootless Docker data directory
+  ansible.builtin.file:
+    path: "{{ docker.data_root }}"
+    state: directory
+    owner: "{{ docker.rootless_user }}"
+    group: "{{ docker.rootless_user }}"
+    mode: "0700"
+
+- name: Create rootless Docker configuration directory
+  ansible.builtin.file:
+    path: "{{ docker_rootless_home }}/.config/docker"
+    state: directory
+    owner: "{{ docker.rootless_user }}"
+    group: "{{ docker.rootless_user }}"
+    mode: "0700"
+
+- name: Configure rootless Docker storage
+  ansible.builtin.template:
+    src: "daemon.json.j2"
+    dest: "{{ docker_rootless_home }}/.config/docker/daemon.json"
+    owner: "{{ docker.rootless_user }}"
+    group: "{{ docker.rootless_user }}"
+    mode: "0600"
+  notify: Restart rootless Docker
+
+- name: Install rootless Docker service
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  ansible.builtin.command:
+    cmd: /usr/bin/dockerd-rootless-setuptool.sh install
+    creates: >-
+      {{ docker_rootless_home }}/.config/systemd/user/docker.service
+  environment:
+    HOME: "{{ docker_rootless_home }}"
+    USER: "{{ docker.rootless_user }}"
+    XDG_RUNTIME_DIR: "/run/user/{{ docker_rootless_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: >-
+      unix:path=/run/user/{{ docker_rootless_uid }}/bus
+    PATH: /usr/local/bin:/usr/bin:/bin
+
+- name: Enable and start rootless Docker service
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  ansible.builtin.systemd_service:
+    name: docker.service
+    scope: user
+    enabled: true
+    state: started
+  environment:
+    HOME: "{{ docker_rootless_home }}"
+    XDG_RUNTIME_DIR: "/run/user/{{ docker_rootless_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: >-
+      unix:path=/run/user/{{ docker_rootless_uid }}/bus
+
+# Ensure any daemon.json change is applied before verification.
+- name: Apply pending Docker restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify rootless Docker configuration
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  ansible.builtin.command:
+    cmd: /usr/bin/docker info
+  environment:
+    HOME: "{{ docker_rootless_home }}"
+    XDG_RUNTIME_DIR: "/run/user/{{ docker_rootless_uid }}"
+    DOCKER_HOST: >-
+      unix:///run/user/{{ docker_rootless_uid }}/docker.sock
+  register: docker_rootless_info
+  changed_when: false
+  failed_when: >-
+    'rootless' not in docker_rootless_info.stdout
+    or ('Docker Root Dir: ' ~ docker.data_root) not in docker_rootless_info.stdout
+    or 'Storage Driver: fuse-overlayfs' not in docker_rootless_info.stdout

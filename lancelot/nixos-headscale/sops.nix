@@ -1,0 +1,37 @@
+# This file is used to setup the SOPS provider to inject
+# secrets into NixOS
+{ ... }:
+
+{
+  sops = {
+    age = {
+      sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+      generateKey = false;
+    };
+
+    gnupg.sshKeyPaths = [ ];
+
+    secrets = {
+      "headplane/serverCookieSecret" = {
+        sopsFile = ./secrets/server_cookie_secret;
+        format = "binary";
+        key = "";
+        owner = "headscale";
+        group = "headscale";
+        mode = "0400";
+
+        restartUnits = [ "headplane.service" ];
+      };
+      "headplane/headscaleApiKey" = {
+        sopsFile = ./secrets/headscale_api_key;
+        format = "binary";
+        key = "";
+        owner = "headscale";
+        group = "headscale";
+        mode = "0400";
+
+        restartUnits = [ "headplane.service" ];
+      };
+    };
+  };
+}

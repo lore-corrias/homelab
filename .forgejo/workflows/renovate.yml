@@ -1,0 +1,46 @@
+name: Renovate
+
+# RENOVATE_TOKEN must belong to a dedicated Forgejo bot with repository
+# read/write, user read, and issue read/write permissions.
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+      timezone: Europe/Rome
+  workflow_dispatch:
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Update flake inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342 # v31
+        with:
+          enable_kvm: false
+
+      - name: Run Renovate
+        env:
+          LOG_LEVEL: info
+          RENOVATE_BINARY_SOURCE: global
+          RENOVATE_CONFIG_VALIDATION_ERROR: "true"
+          RENOVATE_ENDPOINT: https://git.lorecorrias.dev/api/v1/
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_PLATFORM: forgejo
+          RENOVATE_REQUIRE_CONFIG: required
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+        run: >-
+          nix run
+          --inputs-from path:./lancelot/nixos-git-runner
+          nixpkgs#renovate
+          -- "${{ forgejo.repository }}"

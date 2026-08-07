@@ -1,0 +1,16 @@
+- name: Load nftables firewall rules from template
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "nft --check -f %s"
+  notify: "Reload nftables ruleset"
+
+- name: Make sure that nftables is started
+  ansible.builtin.systemd:
+    name: nftables.service
+    state: started
+    enabled: true
+    daemon_reload: true

@@ -1,0 +1,187 @@
+# Canonical, non-secret topology for the homelab.
+#
+# No current configuration consumes this file yet. The values mirror the
+# existing Lancelot and Zero topology so consumers can migrate incrementally.
+# Guren remains a planned host until its network assignment is known.
+
+[site]
+base_domain = "lorecorrias.dev"
+time_zone = "Europe/Rome"
+tailnet_subdomain = "tailnet"
+
+# These names are physical topology facts, not Proxmox credentials.
+[proxmox]
+node_host = "lancelot"
+node_name = "pve"
+homelab_bridge = "vmbr1"
+homelab_bridge_ports = ["enx001060de8bcb"]
+wan_bridge = "vmbr0"
+wan_bridge_ports = ["nic0"]
+
+[networks.docker]
+vlan_id = 10
+cidr = "192.168.10.0/24"
+gateway = "192.168.10.1"
+dns_servers = ["192.168.10.1"]
+
+[networks.caddy]
+vlan_id = 30
+cidr = "192.168.30.0/24"
+gateway = "192.168.30.1"
+dns_servers = ["192.168.30.1"]
+
+[networks.management]
+vlan_id = 99
+cidr = "192.168.99.0/24"
+gateway = "192.168.99.1"
+dns_servers = ["192.168.99.1"]
+
+[networks.wan]
+cidr = "192.168.0.0/24"
+gateway = "192.168.0.1"
+
+# Every host has named interfaces. Consumers use primary_interface unless a
+# service explicitly names a different interface.
+[hosts.lancelot]
+enabled = true
+hostname = "pve"
+kind = "hypervisor"
+managers = ["tofu"]
+primary_interface = "wan"
+
+[hosts.lancelot.interfaces.wan]
+network = "wan"
+address = "192.168.0.137"
+prefix_length = 24
+
+[hosts.nixos_docker]
+enabled = true
+hostname = "nixos-docker"
+kind = "virtual_machine"
+managers = ["tofu", "nixos"]
+primary_interface = "docker"
+
+[hosts.nixos_docker.interfaces.docker]
+network = "docker"
+address = "192.168.10.2"
+prefix_length = 24
+
+[hosts.zero]
+enabled = true
+hostname = "zero"
+kind = "physical_machine"
+managers = ["ansible"]
+primary_interface = "docker"
+
+[hosts.zero.interfaces.docker]
+network = "docker"
+address = "192.168.10.3"
+prefix_length = 24
+
+[hosts.nixos_forgejo_runner]
+enabled = true
+hostname = "nixos-forgejo-runner"
+kind = "container"
+managers = ["tofu", "nixos"]
+primary_interface = "docker"
+
+[hosts.nixos_forgejo_runner.interfaces.docker]
+network = "docker"
+address = "192.168.10.4"
+prefix_length = 24
+
+[hosts.nixos_headscale]
+enabled = true
+hostname = "nixos-headscale"
+kind = "container"
+managers = ["tofu", "nixos"]
+primary_interface = "docker"
+
+[hosts.nixos_headscale.interfaces.docker]
+network = "docker"
+address = "192.168.10.5"
+prefix_length = 24
+
+[hosts.nixos_caddy]
+enabled = true
+hostname = "nixos-caddy"
+kind = "container"
+managers = ["tofu", "nixos"]
+primary_interface = "caddy"
+
+[hosts.nixos_caddy.interfaces.caddy]
+network = "caddy"
+address = "192.168.30.2"
+prefix_length = 24
+
+[hosts.bastion]
+enabled = true
+hostname = "bastion"
+kind = "virtual_machine"
+managers = ["tofu"]
+primary_interface = "management"
+
+[hosts.bastion.interfaces.management]
+network = "management"
+address = "192.168.99.2"
+prefix_length = 24
+
+[hosts.router]
+enabled = true
+hostname = "router"
+kind = "virtual_machine"
+managers = ["tofu"]
+primary_interface = "docker"
+
+[hosts.router.interfaces.wan]
+network = "wan"
+address = "192.168.0.73"
+prefix_length = 24
+
+[hosts.router.interfaces.docker]
+network = "docker"
+address = "192.168.10.1"
+prefix_length = 24
+
+# Guren has no assigned address or manager yet, so active consumers should
+# ignore it until enabled and its interface data are added.
+[hosts.guren]
+enabled = false
+hostname = "guren"
+kind = "physical_machine"
+managers = []
+
+# An HTTP service's public FQDN is derived as
+# "${subdomain}.${site.base_domain}". Its backend address comes from its host.
+[services.komodo]
+subdomain = "komodo"
+host = "nixos_docker"
+port = 9120
+
+[services.forgejo]
+subdomain = "git"
+host = "zero"
+port = 3000
+
+[services.headscale]
+subdomain = "vpn"
+host = "nixos_headscale"
+port = 8080
+
+# This is a route within vpn.<base_domain>, not a separate public FQDN.
+[services.headplane]
+host = "nixos_headscale"
+port = 3000
+path_prefix = "/admin"
+
+[services.router_ui]
+subdomain = "router"
+host = "router"
+host_interface = "wan"
+port = 8443
+
+# Non-HTTP ingress uses the same host and interface references.
+[stream_routes.forgejo_ssh]
+listen_port = 22222
+host = "zero"
+port = 22222

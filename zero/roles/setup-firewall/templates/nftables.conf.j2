@@ -1,0 +1,72 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet filter {
+  chain input {
+    # By default, drop incoming packets
+    type filter hook input priority filter; policy drop;
+
+    # Block invalid conntrack packets
+    # http://people.netfilter.org/pablo/docs/login.pdf
+    ct state invalid drop
+    # Accept incoming packets from established connections
+    ct state { established, related } accept
+
+    # Accept loopback traffic
+    iifname "lo" accept
+
+    # Allow DHCP communications
+    iifname "{{ firewall.wired_interface }}" udp sport 67 udp dport 68 accept
+    iifname "{{ firewall.wired_interface }}" udp sport 547 udp dport 546 accept
+
+    # Allow traffic from port 22 only if passing through the
+    # bastion host via SSH jumping
+    # New connections are rate limited
+    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.bastion_host_address }} tcp dport 22 limit rate {{ firewall.ssh_rpm_limit }}/minute burst {{ firewall.ssh_burst_limit }} packets accept
+
+    # Allow TCP/UDP ports for the reverse proxy host, so that it can access them
+    {% if firewall.allowed_tcp_ports | length > 0 %}
+    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} tcp dport { {{ firewall.allowed_tcp_ports | join(', ') }} } accept
+    {% endif %}
+
+    {% if firewall.allowed_udp_ports | length > 0 %}
+    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} udp dport { {{ firewall.allowed_udp_ports | join(', ') }} } accept
+    {% endif %}
+
+    # Handle icmp packets
+    iifname "{{ firewall.wired_interface }}" jump icmp_input
+  }
+
+  chain forward {
+    # By default, drop forward packets
+    type filter hook forward priority filter; policy drop;
+
+    # Block invalid conntrack packets
+    # http://people.netfilter.org/pablo/docs/login.pdf
+    ct state invalid drop
+    # Accept forward packets from established connections
+    ct state { established, related } accept
+  }
+
+  chain output {
+    # By default, allow outgoing packets
+    type filter hook output priority filter; policy accept;
+  }
+
+  # Rate limit ICMP requests to 3 per second
+  chain icmp_input {
+    icmp type echo-request limit rate 5/second accept
+    icmpv6 type echo-request limit rate 5/second accept
+
+    icmpv6 type {
+      destination-unreachable,
+      packet-too-big,
+      time-exceeded,
+      parameter-problem,
+      nd-router-advert,
+      nd-neighbor-solicit,
+      nd-neighbor-advert
+    } accept
+  }
+}

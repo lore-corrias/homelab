@@ -1,0 +1,103 @@
+---
+- name: Verify Ethernet is the default IPv4 route
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['default_ipv4']['interface'] == boot['management_interface']
+    fail_msg: >-
+      Refusing to change boot configuration because the Ansible connection is
+      not using {{ boot['management_interface'] }}.
+
+- name: Verify the Raspberry Pi boot configuration exists
+  ansible.builtin.stat:
+    path: "{{ boot['config_path'] }}"
+  register: setup_boot_config_file
+
+- name: Require the Raspberry Pi boot configuration
+  ansible.builtin.assert:
+    that:
+      - setup_boot_config_file.stat.exists
+      - setup_boot_config_file.stat.isreg
+    fail_msg: "Raspberry Pi boot configuration {{ boot['config_path'] }} does not exist."
+
+- name: Check the required Raspberry Pi radio overlays
+  ansible.builtin.stat:
+    path: "{{ boot['overlays_path'] }}/{{ item }}.dtbo"
+  loop:
+    - "disable-wifi"
+    - "disable-bt"
+  register: setup_boot_overlay_files
+
+- name: Require the Raspberry Pi radio overlays
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: "Raspberry Pi overlay {{ item.item }} is not available."
+  loop: "{{ setup_boot_overlay_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read the existing Raspberry Pi boot configuration
+  ansible.builtin.slurp:
+    src: "{{ boot['config_path'] }}"
+  register: setup_boot_config_contents
+
+- name: Remove the legacy PCIe boot setting
+  ansible.builtin.lineinfile:
+    path: "{{ boot['config_path'] }}"
+    line: "dtparam=pciex1"
+    state: absent
+  when: >-
+    '# BEGIN ANSIBLE MANAGED SETUP BOOT' not in
+    (setup_boot_config_contents.content | b64decode)
+
+- name: Configure Raspberry Pi boot settings
+  ansible.builtin.blockinfile:
+    path: "{{ boot['config_path'] }}"
+    marker: "# {mark} ANSIBLE MANAGED SETUP BOOT"
+    block: |-
+      [pi5]
+      dtparam=pciex1
+
+      [all]
+      dtoverlay=disable-wifi
+      dtoverlay=disable-bt
+    insertafter: EOF
+  notify: Reboot after boot configuration
+
+- name: Read system service facts
+  ansible.builtin.service_facts:
+
+- name: Stop and mask the Bluetooth UART service
+  ansible.builtin.systemd_service:
+    name: hciuart.service
+    state: stopped
+    enabled: false
+    masked: true
+  when: "'hciuart.service' in ansible_facts['services']"
+  notify: Reboot after boot configuration
+
+- name: Apply pending boot configuration reboot
+  ansible.builtin.meta: flush_handlers
+
+- name: Refresh network facts after boot configuration
+  ansible.builtin.setup:
+    gather_subset:
+      - network
+
+- name: Verify the Wi-Fi interface is disabled
+  ansible.builtin.assert:
+    that:
+      - "'wlan0' not in ansible_facts['interfaces']"
+    fail_msg: "Wi-Fi interface wlan0 is still present after the boot configuration reboot."
+
+- name: Refresh system service facts after boot configuration
+  ansible.builtin.service_facts:
+
+- name: Verify the Bluetooth UART service is masked
+  ansible.builtin.assert:
+    that:
+      - >-
+        'hciuart.service' not in ansible_facts['services']
+        or ansible_facts['services']['hciuart.service']['status'] == 'masked'
+    fail_msg: "Bluetooth UART service hciuart.service is not masked."

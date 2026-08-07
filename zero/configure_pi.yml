@@ -1,0 +1,55 @@
+---
+- name: Configure Zero boot settings
+  hosts: zero
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: setup-boot
+      tags: ["boot"]
+
+- name: Configure Zero
+  hosts: zero
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: setup-apt
+      tags: ["apt"]
+    - role: setup-zfs-storage
+      tags: ["zfs"]
+    - role: setup-sanoid
+      tags: ["sanoid"]
+    - role: setup-docker
+      tags: ["docker"]
+    - role: setup-firewall
+      tags:
+        - "hardening"
+        - "firewall"
+    - role: devsec.hardening.os_hardening
+      tags:
+        - "hardening"
+        - "os"
+      vars:
+        sysctl_overwrite:
+          net.ipv4.ip_forward: 1
+          vm.mmap_rnd_bits: 18
+        sysctl_unsupported_entries:
+          - kernel.unprivileged_userns_clone
+        hidepid_option: 0
+        os_filesystem_whitelist:
+          - vfat
+    - role: devsec.hardening.ssh_hardening
+      tags:
+        - "hardening"
+        - "ssh"
+      vars:
+        sftp_enabled: false
+        ssh_allow_users: "lore"
+        ssh_allow_tcp_forwarding: true
+        ssh_authorized_keys_file: "%h/.ssh/authorized_keys"
+        # TODO: add an ssh banner
+        # ssh_banner: true
+        ssh_max_auth_retries: 3
+    - role: setup-forgejo
+      tags: ["git"]

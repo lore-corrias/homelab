@@ -1,0 +1,127 @@
+- name: Ensure ZFS utilities are installed
+  ansible.builtin.apt:
+    name:
+      - zfsutils-linux
+    state: present
+    update_cache: true
+
+- name: Check that the selected disks exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ zfs.pool_disks_labels }}"
+  register: zfs_disk_checks
+
+- name: Refuse to continue when a disk is missing
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "ZFS disk {{ item.item }} does not exist"
+  loop: "{{ zfs_disk_checks.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Confirm exactly two disks are configured
+  ansible.builtin.assert:
+    that:
+      - zfs.pool_disks_labels | length == 2
+      - zfs.pool_disks_labels | unique | length == 2
+    fail_msg: "A two-disk mirror requires two different device paths"
+
+- name: Check whether the ZFS pool exists
+  ansible.builtin.command:
+    argv:
+      - zpool
+      - list
+      - -H
+      - -o
+      - name
+      - "{{ zfs.pool_name }}"
+  register: zfs_storage_pool_probe
+  changed_when: false
+  failed_when: zfs_storage_pool_probe.rc not in [0, 1]
+
+# The zpool module resolves existing by-id paths and can otherwise add them again.
+- name: Create ZFS mirrored pool when missing
+  community.general.zpool:
+    name: "{{ zfs.pool_name }}"
+    state: present
+    pool_properties:
+      ashift: 12
+    mountpoint: "{{ zfs.mountpoint }}"
+
+    filesystem_properties:
+      compression: lz4
+      relatime: "on"
+      acltype: posixacl
+      xattr: sa
+
+    vdevs:
+      - type: mirror
+        disks: "{{ zfs.pool_disks_labels }}"
+
+    force: false
+  register: zpool_result
+  when: zfs_storage_pool_probe.rc == 1
+
+- name: Show pool creation result
+  ansible.builtin.debug:
+    var: zpool_result
+
+- name: Read pool status
+  ansible.builtin.command:
+    argv:
+      - zpool
+      - status
+      - -P
+      - "{{ zfs.pool_name }}"
+  register: zpool_status
+  changed_when: false
+
+- name: Display pool status
+  ansible.builtin.debug:
+    var: zpool_status.stdout_lines
+
+- name: Create Docker ZFS dataset
+  community.general.zfs:
+    name: "{{ docker.dataset }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ docker.data_root }}"
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      acltype: posixacl
+      dnodesize: auto
+      quota: "{{ docker.data_size }}"
+
+- name: Create git ZFS dataset
+  community.general.zfs:
+    name: "{{ git.dataset }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ git.data_root }}"
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      acltype: posixacl
+      dnodesize: auto
+      quota: "{{ git.data_size }}"
+
+- name: Add a timer to scrub pools automatically
+  ansible.builtin.template:
+    src: "{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - "zfs-scrub@.service"
+    - "zfs-scrub@.timer"
+  notify: "Reload systemd"
+
+- name: Enable systemd timers to scrub the storage pool
+  ansible.builtin.systemd:
+    name: "zfs-scrub@storage.timer"
+    state: started
+    enabled: true
+    daemon_reload: true

@@ -1,0 +1,41 @@
+# Homelab Zero Ansible Project
+
+> [!NOTE]
+> You can find more specifications on [my blog](https://lorecorrias.dev)
+
+This repository contains the Ansible configurations for Zero, my Raspberry Pi 5, running Raspbian.
+
+## Roles
+
+This Ansible repository contains a number of roles, which are run from the `configure_pi.yml`:
+
+- `setup-apt`: installs required packages for the other roles, like `ZFS`, and sets up `unattended-upgrades`
+- `setup-boot`: tweaks a couple of configurations under `config.txt` to mount the SATA head and disable WiFi + Bluetooth
+- `setup-docker`: installs docker in rootless mode, adding a new `rootless_docker` user
+- `setup-firewall`: configures a firewall with `nftables`
+- `setup-forgejo`: creates this Forgejo server
+- `setup-sanoid`: configures [Sanoid](https://github.com/jimsalterjrs/sanoid), an utility to snapshot disks automatically
+- `setup-zfs-storage`: creates a RAID 1 pool of 2 disks, identified by their label, and creates datasets for single services (forgejo, docker, etc.)
+
+Zero-specific variables are under `inventory/host_vars/zero.yml`. Shared
+network, host, and service values are loaded from the pinned
+`homelab-topology/topology.toml` checkout.
+
+## Directory Structure
+
+```shell
+ ansible-project/
+ |── .github/
+ |    └── workflows/
+ |        └── tests.yml
+ |    └── ansible-code-bot.yml
+ |── roles/
+ |── inventory/
+ |   |── hosts.yml
+ |   |── argspec_validation_inventory.yml
+ |   └── host_vars/
+ |── ansible-navigator.yml
+ |── ansible.cfg
+ |── configure_pi.yml
+ |── README.md
+```

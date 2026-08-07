@@ -1,0 +1,51 @@
+# From https://forgejo.org/docs/v15.0/admin/installation/docker/#using-rootless-image-on-raspberry-pi
+
+networks:
+  forgejo:
+    external: false
+
+volumes:
+  forgejo-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /srv/git/forgejo
+  postgres-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /srv/git/postgres
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:15-rootless
+    container_name: forgejo
+    user: 1000:1000
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+    restart: always
+    networks:
+      - forgejo
+    volumes:
+      - forgejo-data:/var/lib/gitea
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "${FORGEJO_BIND_ADDRESS}:${FORGEJO_HTTP_PORT}:3000"
+      - "${FORGEJO_BIND_ADDRESS}:${FORGEJO_SSH_PORT}:${FORGEJO_SSH_PORT}"
+    depends_on:
+      - db
+
+  db:
+    image: postgres:14
+    restart: always
+    environment:
+      - POSTGRES_USER=forgejo
+      - POSTGRES_PASSWORD=forgejo
+      - POSTGRES_DB=forgejo
+    networks:
+      - forgejo
+    volumes:
+      - postgres-data:/var/lib/postgresql/data

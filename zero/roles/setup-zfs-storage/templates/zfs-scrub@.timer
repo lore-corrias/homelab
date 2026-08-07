@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly ZFS scrub for pool %i
+
+[Timer]
+OnCalendar={{ zfs.scrub_cron_timer }}
+Persistent=true
+Unit=zfs-scrub@%i.service
+
+[Install]
+WantedBy=timers.target

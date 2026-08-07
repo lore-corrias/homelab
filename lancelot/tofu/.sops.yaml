@@ -1,0 +1,9 @@
+keys:
+  - &target_vm age1xq4dh7un57mc3h7258rfphcu73v33vfcl2gyd93jl9ptrtdkkguspqsjpk
+  - &local_devcontainer age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
+creation_rules:
+  - path_regex: ^\.env$
+    key_groups:
+      - age:
+          - *target_vm
+          - *local_devcontainer

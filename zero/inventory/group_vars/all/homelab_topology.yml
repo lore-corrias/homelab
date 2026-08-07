@@ -1,0 +1,9 @@
+---
+# The topology checkout is shared by every infrastructure consumer. Override
+# this path only when the pinned checkout lives somewhere else on the controller.
+homelab_topology_file: "{{ inventory_dir }}/../../homelab-topology/topology.toml"
+homelab_topology: >-
+  {{
+    lookup('ansible.builtin.file', homelab_topology_file)
+    | community.general.from_toml
+  }}

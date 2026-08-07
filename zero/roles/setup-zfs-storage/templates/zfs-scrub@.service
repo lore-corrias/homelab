@@ -1,0 +1,11 @@
+[Unit]
+Description=Scrub ZFS pool %i
+Documentation=man:zpool(8)
+After=zfs.target
+ConditionPathExists=/dev/zfs
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/sbin/zpool list -H -o name %i
+ExecStart=/usr/sbin/zpool scrub -w %i
+TimeoutStartSec=infinity

@@ -1,0 +1,106 @@
+---
+# Configurations for the ZFS pool
+zfs:
+  # Labels of the disks composing the RAID 1 pool
+  pool_disks_labels:
+    - "/dev/disk/by-id/ata-REDACTED_DISK_1"
+    - "/dev/disk/by-id/ata-REDACTED_DISK_2"
+  pool_name: storage
+  mountpoint: "/storage"
+  # Runs a scrub once a month, every sunday at 05:30
+  scrub_cron_timer: "Sun *-*-01..07 05:30:00"
+
+# Raspberry Pi firmware boot configuration
+boot:
+  config_path: "/boot/firmware/config.txt"
+  management_interface: "eth0"
+  overlays_path: "/boot/firmware/overlays"
+
+# Configuration for rootless docker
+docker:
+  rootless_user: "rootless_docker"
+  rootless_subid_start: 231072
+  rootless_subid_count: 65536
+  # The ZFS dataset where docker data will be saved
+  dataset: "storage/docker"
+  data_root: "/srv/docker"
+  data_size: "250G"
+
+# Server-side SSH policy
+ssh:
+  hardening_allowed_users:
+    - lore
+  hardening_permit_open: "80"
+  hardening_permit_tunnel: true
+  hardening_allow_agent_forwarding: true
+  hardening_allow_streamlocal_forwarding: true
+  hardening_allow_tcp_forwarding: true
+  hardening_gateway_ports: false
+  hardening_kbd_interactive_authentication: false
+  hardening_login_grace_time: 30
+  hardening_log_level: VERBOSE
+  hardening_max_auth_tries: 3
+  hardening_password_authentication: false
+  hardening_permit_root_login: false
+  hardening_permit_user_environment: false
+  hardening_permit_user_rc: false
+  hardening_x11_forwarding: false
+
+firewall:
+  wired_interface: "eth0"
+  ipv4_address: >-
+    {{
+      homelab_topology["hosts"]["zero"]["interfaces"][
+        homelab_topology["hosts"]["zero"]["primary_interface"]
+      ]["address"]
+    }}
+  ipv4_subnet_length: >-
+    {{
+      homelab_topology["hosts"]["zero"]["interfaces"][
+        homelab_topology["hosts"]["zero"]["primary_interface"]
+      ]["prefix_length"]
+    }}
+  bastion_host_address: >-
+    {{
+      homelab_topology["hosts"]["bastion"]["interfaces"][
+        homelab_topology["hosts"]["bastion"]["primary_interface"]
+      ]["address"]
+    }}
+  ssh_rpm_limit: 5
+  ssh_burst_limit: 5
+  reverse_proxy_address: >-
+    {{
+      homelab_topology["hosts"]["nixos_caddy"]["interfaces"][
+        homelab_topology["hosts"]["nixos_caddy"]["primary_interface"]
+      ]["address"]
+    }}
+  reverse_proxy_subnet_length: >-
+    {{
+      homelab_topology["hosts"]["nixos_caddy"]["interfaces"][
+        homelab_topology["hosts"]["nixos_caddy"]["primary_interface"]
+      ]["prefix_length"]
+    }}
+  allowed_tcp_ports: >-
+    {{
+      [
+        homelab_topology["services"]["forgejo"]["port"],
+        homelab_topology["stream_routes"]["forgejo_ssh"]["port"]
+      ]
+    }}
+  allowed_udp_ports: []
+
+git:
+  domain: >-
+    {{
+      "%s.%s" | format(
+        homelab_topology["services"]["forgejo"]["subdomain"],
+        homelab_topology["site"]["base_domain"]
+      )
+    }}
+  http_port: >-
+    {{ homelab_topology["services"]["forgejo"]["port"] }}
+  ssh_port: >-
+    {{ homelab_topology["stream_routes"]["forgejo_ssh"]["port"] }}
+  dataset: storage/git
+  data_root: "/srv/git"
+  data_size: "20G"

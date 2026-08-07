@@ -1,0 +1,261 @@
+## Shared topology
+variable "topology_file" {
+  type        = string
+  description = "Optional path to the shared homelab topology TOML file."
+  default     = null
+  nullable    = true
+}
+
+## Proxmox Variables
+variable "proxmox-disks-pool-name" {
+  type        = string
+  description = "The name of the Proxmox data pool to store VMs disks."
+  default     = "local-lvm"
+}
+
+variable "proxmox-iso-pool-name" {
+  type        = string
+  description = "The name of the Proxmox data pool to store ISO images."
+  default     = "local"
+}
+
+## pfSense variables
+variable "pfsense-iso-filename" {
+  type        = string
+  description = "The name of the ISO file to be saved containing the pfSense image."
+  default     = "pfsense.iso"
+}
+
+variable "pfsense-iso-download" {
+  type        = string
+  description = "The URL used to download the pfSense ISO image. Must be gz-compressed."
+}
+
+variable "pfsense-iso-checksum" {
+  type        = string
+  description = "The URL used to verify the SHA256 of the downloaded ISO."
+}
+
+variable "pfsense-vm-ram" {
+  type        = number
+  description = "Size of the RAM to be allocated to the pfSense VM, in bytes."
+}
+
+variable "pfsense-vm-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the pfSense VM."
+}
+
+variable "pfsense-vm-id" {
+  type        = string
+  description = "ID of the pfSense VM."
+}
+
+variable "install-pfsense" {
+  type        = bool
+  description = "Boot the pfSense installer ISO rather than the installed VM disk."
+  default     = false
+}
+
+## NixOS Variables
+variable "install-nixos" {
+  type        = bool
+  description = "Boot the NixOS installer ISO rather than the installed VM disk."
+  default     = false
+}
+
+variable "nixos-iso-filename" {
+  type        = string
+  description = "The name of the ISO file to be saved containing the NixOS image."
+  default     = "nixos.img"
+}
+
+variable "nixos-iso-download" {
+  type        = string
+  description = "The URL used to download the NixOS ISO image."
+}
+
+variable "nixos-iso-checksum" {
+  type        = string
+  description = "The URL used to verify the SHA256 of the downloaded ISO."
+}
+
+variable "nixos-vm-ram" {
+  type        = number
+  description = "Size of the RAM to be allocated to the NixOS VM, in bytes."
+}
+
+variable "nixos-vm-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the NixOS VM."
+}
+
+variable "nixos-vm-id" {
+  type        = string
+  description = "ID of the NixOS VM."
+}
+
+## Bastion container
+
+variable "bastion-vm-disk-download" {
+  type        = string
+  description = "The URL to download the qcow disk of the bastion VM."
+}
+
+variable "bastion-vm-disk-checksum" {
+  type        = string
+  description = "The SHA512 checksum of the qcow disk of the bastion VM."
+}
+
+variable "bastion-vm-ram" {
+  type        = number
+  description = "Size of the RAM of the bastion VM, in bytes."
+}
+
+variable "bastion-vm-cores" {
+  type        = number
+  description = "Number of CPU cores of the bastion VM."
+}
+
+variable "bastion-vm-id" {
+  type        = number
+  description = "ID of the bastion VM."
+}
+
+variable "bastion-disk-size" {
+  type        = number
+  description = "Size of the disk of the bsation VM."
+}
+
+variable "bastion-ssh-pubkey" {
+  type        = string
+  description = "Public key to access the bastion container via SSH."
+}
+
+variable "bastion-vm-filename" {
+  type        = string
+  description = "The filename of the saved disk for the bastion VM."
+}
+
+## Caddy LXC
+variable "caddy-lxc-template-filename" {
+  type        = string
+  description = "Filename used for the downloaded NixOS LXC template."
+}
+
+variable "caddy-lxc-template-download" {
+  type        = string
+  description = "URL of the pinned NixOS Proxmox LXC template."
+}
+
+variable "caddy-lxc-template-checksum" {
+  type        = string
+  description = "SHA256 checksum of the NixOS Proxmox LXC template."
+}
+
+variable "caddy-lxc-ram" {
+  type        = number
+  description = "RAM allocated to the Caddy LXC in MiB."
+}
+
+variable "caddy-lxc-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the Caddy LXC."
+}
+
+variable "caddy-lxc-id" {
+  type        = number
+  description = "Proxmox VM ID assigned to the Caddy LXC."
+}
+
+variable "caddy-lxc-disk-size" {
+  type        = number
+  description = "Root filesystem size of the Caddy LXC in GiB."
+}
+
+variable "caddy-lxc-ssh-pubkey" {
+  type        = string
+  description = "SSH public key authorized for the Caddy LXC root account."
+}
+
+## Forgejo runner LXC
+variable "forgejo-runner-lxc-template-filename" {
+  type        = string
+  description = "Filename used for the downloaded NixOS LXC template."
+}
+
+variable "forgejo-runner-lxc-template-download" {
+  type        = string
+  description = "URL of the pinned NixOS Proxmox LXC template."
+}
+
+variable "forgejo-runner-lxc-template-checksum" {
+  type        = string
+  description = "SHA256 checksum of the NixOS LXC template."
+}
+
+variable "forgejo-runner-lxc-ram" {
+  type        = number
+  description = "RAM allocated to the Forgejo runner LXC in MiB."
+}
+
+variable "forgejo-runner-lxc-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the Forgejo runner LXC."
+}
+
+variable "forgejo-runner-lxc-id" {
+  type        = number
+  description = "Proxmox VM ID assigned to the Forgejo runner LXC."
+}
+
+variable "forgejo-runner-lxc-disk-size" {
+  type        = number
+  description = "Root filesystem size of the Forgejo runner LXC in GiB."
+}
+
+variable "forgejo-runner-lxc-ssh-pubkey" {
+  type        = string
+  description = "SSH public key authorized for the Forgejo runner LXC root account."
+}
+
+## Headscale LXC
+variable "headscale-lxc-template-filename" {
+  type        = string
+  description = "Filename used for the downloaded NixOS LXC template."
+}
+
+variable "headscale-lxc-template-download" {
+  type        = string
+  description = "URL of the pinned NixOS Proxmox LXC template."
+}
+
+variable "headscale-lxc-template-checksum" {
+  type        = string
+  description = "SHA256 checksum of the NixOS LXC template."
+}
+
+variable "headscale-lxc-ram" {
+  type        = number
+  description = "RAM allocated to the Headscale LXC in MiB."
+}
+
+variable "headscale-lxc-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the Headscale LXC."
+}
+
+variable "headscale-lxc-id" {
+  type        = number
+  description = "Proxmox VM ID assigned to the Headscale LXC."
+}
+
+variable "headscale-lxc-disk-size" {
+  type        = number
+  description = "Root filesystem size of the Headscale LXC in GiB."
+}
+
+variable "headscale-lxc-ssh-pubkey" {
+  type        = string
+  description = "SSH public key authorized for the Headscale LXC root account."
+}

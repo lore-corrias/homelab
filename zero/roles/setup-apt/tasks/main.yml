@@ -1,0 +1,31 @@
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - zfs-dkms
+      - zfsutils-linux
+      - unattended-upgrades
+      - fuse-overlayfs
+      - uidmap
+      - dbus-user-session
+      - slirp4netns
+      - iptables
+      - acl
+      - sanoid
+      - nftables
+    state: present
+    update_cache: true
+
+- name: Install automatic apt updates
+  ansible.builtin.include_role:
+    name: hifis.toolkit.unattended_upgrades
+  vars:
+    # Prune unused packages
+    unattended_remove_new_unused_dependencies: true
+    unattended_remove_unused_kernel_packages: true
+    # Update packages every day at 02:00 and upgrade them at 03:00
+    unattended_systemd_timer_override: true
+    unattended_apt_daily_oncalendar: "*-*-* 02:00"
+    unattended_apt_daily_upgrade_oncalendar: "*-*-* 03:00"
+    # Reboot the system when needed at 04:00
+    unattended_automatic_reboot: true
+    unattended_automatic_reboot_time: "04:00"

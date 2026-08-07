@@ -1,0 +1,59 @@
+{
+  description = "Caddy LXC container with NixOS";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    headplane = {
+      url = "github:tale/headplane";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    homelab_topology = {
+      url = "path:../../homelab-topology";
+      flake = false;
+    };
+
+  };
+
+  outputs =
+    {
+      nixpkgs,
+      sops-nix,
+      headplane,
+      homelab_topology,
+      ...
+    }:
+    let
+      system = "x86_64-linux";
+      topology = builtins.fromTOML (builtins.readFile "${homelab_topology}/topology.toml");
+    in
+    {
+      nixosConfigurations.nixos-headscale = nixpkgs.lib.nixosSystem {
+        inherit system;
+
+        specialArgs = {
+          homelabTopology = topology;
+        };
+
+        modules = [
+          (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
+          ./configuration.nix
+          sops-nix.nixosModules.sops
+          {
+            # NixOS 26.05 also ships a Headplane module with incompatible options.
+            disabledModules = [ "services/networking/headplane.nix" ];
+          }
+          headplane.nixosModules.headplane
+          {
+            nixpkgs.overlays = [ headplane.overlays.default ];
+          }
+        ];
+      };
+    };
+}

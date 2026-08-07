@@ -1,0 +1,62 @@
+{
+  layer4 {
+    :{$TOPOLOGY_FORGEJO_SSH_LISTEN_PORT} {
+      route {
+        proxy {$TOPOLOGY_ZERO_ADDRESS}:{$TOPOLOGY_FORGEJO_SSH_PORT}
+      }
+    }
+  }
+}
+
+# Route traffic for the Komodo instance
+{$TOPOLOGY_KOMODO_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	tls {
+		dns cloudflare {
+			api_token {env.CF_API_TOKEN}
+		}
+	}
+
+	reverse_proxy {$TOPOLOGY_NIXOS_DOCKER_ADDRESS}:{$TOPOLOGY_KOMODO_PORT}
+}
+
+{$TOPOLOGY_ROUTER_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	tls {
+		dns cloudflare {
+			api_token {env.CF_API_TOKEN}
+		}
+	}
+
+	reverse_proxy {$TOPOLOGY_ROUTER_WAN_ADDRESS}:{$TOPOLOGY_ROUTER_UI_PORT}
+}
+
+# Rules for the personal Forgejo,
+# both HTTP and SSH
+{$TOPOLOGY_FORGEJO_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	tls {
+		dns cloudflare {
+			api_token {env.CF_API_TOKEN}
+		}
+	}
+
+	reverse_proxy {$TOPOLOGY_ZERO_ADDRESS}:{$TOPOLOGY_FORGEJO_PORT}
+}
+
+# Route Headscale control traffic and the Headplane dashboard.
+{$TOPOLOGY_HEADSCALE_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	tls {
+		dns cloudflare {
+			api_token {env.CF_API_TOKEN}
+		}
+	}
+
+	handle {$TOPOLOGY_HEADPLANE_PATH_PREFIX}* {
+		reverse_proxy {$TOPOLOGY_HEADSCALE_ADDRESS}:{$TOPOLOGY_HEADPLANE_PORT}
+	}
+
+	handle {
+		reverse_proxy {$TOPOLOGY_HEADSCALE_ADDRESS}:{$TOPOLOGY_HEADSCALE_PORT} {
+			header_up True-Client-IP {remote_host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
