@@ -43,6 +43,10 @@
 
         modules = [
           (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
+          (import ../nixos-auto-upgrade.nix {
+            configuration = "nixos-headscale";
+            flakeDirectory = "lancelot/nixos-headscale";
+          })
           ./configuration.nix
           sops-nix.nixosModules.sops
           {

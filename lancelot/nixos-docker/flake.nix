@@ -41,6 +41,10 @@
         };
 
         modules = [
+          (import ../nixos-auto-upgrade.nix {
+            configuration = "nixos-docker";
+            flakeDirectory = "lancelot/nixos-docker";
+          })
           ./configuration.nix
           sops-nix.nixosModules.sops
           disko.nixosModules.disko
