@@ -6,6 +6,7 @@ on:
       - ".forgejo/workflows/nix-git-runner.yml"
       - ".forgejo/workflows/nix-build.yml"
       - "homelab-topology/**"
+      - "lancelot/nixos-auto-upgrade.nix"
       - "lancelot/nixos-git-runner/**"
 
 jobs:
