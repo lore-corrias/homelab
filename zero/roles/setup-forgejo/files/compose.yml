@@ -20,7 +20,7 @@ volumes:
 
 services:
   server:
-    image: codeberg.org/forgejo/forgejo:15-rootless
+    image: codeberg.org/forgejo/forgejo:15-rootless@sha256:90a7b5b335dd84dbed7f031f2721ae877c713a9226a2b246bc0ed7e1fc7dd9ec
     container_name: forgejo
     user: 1000:1000
     environment:
@@ -39,7 +39,7 @@ services:
       - db
 
   db:
-    image: postgres:14
+    image: postgres:14@sha256:2f439458ab6a57a925825ae14f9d06910e4fe4a41c8d4a0ae06397e65b707e1b
     restart: always
     environment:
       - POSTGRES_USER=forgejo
