@@ -73,6 +73,18 @@
       },
       "parent": []
     },
+    "nixos_auto_upgrade": {
+      "flake": false,
+      "locked": {
+        "path": "..",
+        "type": "path"
+      },
+      "original": {
+        "path": "..",
+        "type": "path"
+      },
+      "parent": []
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1785989512,
@@ -93,6 +105,7 @@
       "inputs": {
         "headplane": "headplane",
         "homelab_topology": "homelab_topology",
+        "nixos_auto_upgrade": "nixos_auto_upgrade",
         "nixpkgs": "nixpkgs",
         "sops-nix": "sops-nix"
       }

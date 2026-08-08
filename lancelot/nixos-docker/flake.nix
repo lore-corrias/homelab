@@ -18,6 +18,11 @@
       url = "path:../../homelab-topology";
       flake = false;
     };
+
+    nixos_auto_upgrade = {
+      url = "path:..";
+      flake = false;
+    };
   };
 
   outputs =
@@ -26,6 +31,7 @@
       sops-nix,
       disko,
       homelab_topology,
+      nixos_auto_upgrade,
       ...
     }:
     let
@@ -41,7 +47,7 @@
         };
 
         modules = [
-          (import ../nixos-auto-upgrade.nix {
+          (import "${nixos_auto_upgrade}/nixos-auto-upgrade.nix" {
             configuration = "nixos-docker";
             flakeDirectory = "lancelot/nixos-docker";
           })

@@ -25,7 +25,7 @@ in
         server_url = headscaleDomain;
         trusted_proxies = [ "${reverseProxyAddress}/32" ];
         dns = {
-          base_domain = "${homelabTopology.site.tailnet_subdomain}.${headscaleBaseDomain}";
+          base_domain = "${headscaleBaseDomain}";
           override_local_dns = false;
         };
         # This relay is appended to the public DERP map as a low-latency fallback.

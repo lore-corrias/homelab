@@ -14,6 +14,11 @@
       flake = false;
     };
 
+    nixos_auto_upgrade = {
+      url = "path:..";
+      flake = false;
+    };
+
   };
 
   outputs =
@@ -21,6 +26,7 @@
       nixpkgs,
       sops-nix,
       homelab_topology,
+      nixos_auto_upgrade,
       ...
     }:
     let
@@ -37,7 +43,7 @@
 
         modules = [
           (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
-          (import ../nixos-auto-upgrade.nix {
+          (import "${nixos_auto_upgrade}/nixos-auto-upgrade.nix" {
             configuration = "nixos-forgejo-runner";
             flakeDirectory = "lancelot/nixos-git-runner";
           })
