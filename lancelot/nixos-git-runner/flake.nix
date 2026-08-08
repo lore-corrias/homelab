@@ -37,6 +37,10 @@
 
         modules = [
           (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
+          (import ../nixos-auto-upgrade.nix {
+            configuration = "nixos-forgejo-runner";
+            flakeDirectory = "lancelot/nixos-git-runner";
+          })
           ./configuration.nix
           sops-nix.nixosModules.sops
         ];
