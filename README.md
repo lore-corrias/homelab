@@ -14,7 +14,7 @@ This repository contains the topology of my Homelab. It collects configurations 
 Currently, this repository declaratively manages various different hosts:
 
 - With Nix:
-    - [`nixos-caddy`](./lancelot/nixos-caddy/README.md): a linux LXC hosting `Caddy` as the lab's reverse proxy
+    - [`nixos-caddy`](./lancelot/nixos-caddy/README.md): a NixOS VM hosting `Caddy` as the lab's reverse proxy
     - [`nixos-docker`](./lancelot/nixos-docker/README.md): a VM running a Docker laboratory hosting various different services
     - [`nixos-git-runner`](./lancelot/nixos-git-runner/README.md): a linux LXC running the actions runner for Forgejo
     - [`nixos-headscale`](./lancelot/nixos-headscale/README.md): a linux LXC running Headscale + Headplane, for the homelab's VPN

@@ -20,5 +20,14 @@
 
       restartUnits = [ "gitea-runner-default.service" ];
     };
+
+    secrets."tailscale/auth_key" = {
+      sopsFile = ./secrets/tailscale_auth_key;
+      format = "binary";
+      key = "";
+      mode = "0400";
+
+      restartUnits = [ "tailscaled.service" ];
+    };
   };
 }

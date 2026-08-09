@@ -1,11 +1,16 @@
 {
-  description = "Caddy LXC container with NixOS";
+  description = "Caddy VM with NixOS";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     sops-nix = {
       url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    disko = {
+      url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -25,6 +30,7 @@
     {
       nixpkgs,
       sops-nix,
+      disko,
       homelab_topology,
       nixos_auto_upgrade,
       ...
@@ -42,13 +48,15 @@
         };
 
         modules = [
-          (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
+          (nixpkgs + "/nixos/modules/profiles/qemu-guest.nix")
           (import "${nixos_auto_upgrade}/nixos-auto-upgrade.nix" {
             configuration = "nixos-caddy";
             flakeDirectory = "lancelot/nixos-caddy";
           })
           ./configuration.nix
           sops-nix.nixosModules.sops
+          disko.nixosModules.disko
+          ./disk-config.nix
         ];
       };
     };

@@ -3,26 +3,48 @@
 # https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
 {
+  lib,
   pkgs,
   homelabTopology,
   ...
 }:
 
+let
+  caddyHost = homelabTopology.hosts.nixos_caddy;
+  caddyInterface = caddyHost.interfaces.${caddyHost.primary_interface};
+  caddyNetwork = homelabTopology.networks.${caddyInterface.network};
+in
 {
   imports = [
     ./sops.nix
     ./caddy.nix
+    ./tailscale.nix
   ];
 
-  # Open ports in the firewall.
-  networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [
-    80
-    443
-    homelabTopology.stream_routes.forgejo_ssh.listen_port
-  ];
-  # networking.firewall.allowedUDPPorts = [ ... ];
-  # Or disable the firewall altogether.
+  networking = {
+    hostName = caddyHost.hostname;
+    useDHCP = false;
+    useNetworkd = true;
+
+    firewall = {
+      enable = true;
+      allowedTCPPorts = [
+        80
+        443
+      ];
+      interfaces."tailscale0".allowedTCPPorts = [
+        22
+        homelabTopology.stream_routes.forgejo_ssh.listen_port
+      ];
+    };
+  };
+
+  systemd.network.networks."10-uplink" = {
+    matchConfig.Name = "en*";
+    address = [ "${caddyInterface.address}/${toString caddyInterface.prefix_length}" ];
+    routes = [ { Gateway = caddyNetwork.gateway; } ];
+    networkConfig.DNS = caddyNetwork.dns_servers;
+  };
 
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
@@ -46,11 +68,13 @@
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Proxmox supplies the hostname, address, gateway, and DNS for this LXC.
-  # The imported module enables systemd-networkd to consume that configuration.
-  proxmoxLXC = {
-    manageHostName = false;
-    manageNetwork = false;
+  boot.loader = {
+    systemd-boot.enable = false;
+    grub = {
+      enable = true;
+      device = lib.mkForce "";
+      devices = lib.mkForce [ "/dev/sda" ];
+    };
   };
 
   time.timeZone = homelabTopology.site.time_zone;
@@ -67,11 +91,13 @@
   users.users = {
     # Add root key to redeploy the image
     root.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+      homelabTopology.ssh.public_key
     ];
   };
 
   security.sudo.wheelNeedsPassword = true;
+
+  services.qemuGuest.enable = true;
 
   # Install some utilities
   environment.systemPackages = with pkgs; [

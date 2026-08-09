@@ -1,15 +1,26 @@
 {
-  layer4 {
-    :{$TOPOLOGY_FORGEJO_SSH_LISTEN_PORT} {
-      route {
-        proxy {$TOPOLOGY_ZERO_ADDRESS}:{$TOPOLOGY_FORGEJO_SSH_PORT}
-      }
-    }
-  }
+	servers {
+		0rtt off
+	}
+
+	layer4 {
+		:{$TOPOLOGY_FORGEJO_SSH_LISTEN_PORT} {
+			route {
+				proxy {$TOPOLOGY_ZERO_ADDRESS}:{$TOPOLOGY_FORGEJO_SSH_PORT}
+			}
+		}
+	}
+}
+
+(tailnet_only) {
+	@outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+	respond @outside_tailnet 403
 }
 
 # Route traffic for the Komodo instance
 {$TOPOLOGY_KOMODO_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	import tailnet_only
+
 	tls {
 		dns cloudflare {
 			api_token {env.CF_API_TOKEN}
@@ -20,6 +31,8 @@
 }
 
 {$TOPOLOGY_ROUTER_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	import tailnet_only
+
 	tls {
 		dns cloudflare {
 			api_token {env.CF_API_TOKEN}
@@ -32,6 +45,8 @@
 # Rules for the personal Forgejo,
 # both HTTP and SSH
 {$TOPOLOGY_FORGEJO_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
+	import tailnet_only
+
 	tls {
 		dns cloudflare {
 			api_token {env.CF_API_TOKEN}

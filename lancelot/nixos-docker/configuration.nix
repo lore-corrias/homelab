@@ -19,13 +19,9 @@ in
     ./hardware-configuration.nix
     ./komodo.nix
     ./sops.nix
+    ./tailscale.nix
   ];
 
-  # Open ports in the firewall.
-  networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [
-    homelabTopology.services.komodo.port
-  ];
   # networking.firewall.allowedUDPPorts = [ ... ];
   # Or disable the firewall altogether.
 
@@ -83,6 +79,21 @@ in
 
     defaultGateway = dockerNetwork.gateway;
     nameservers = dockerNetwork.dns_servers;
+
+    # Open ports in the firewall.
+    firewall = {
+      enable = true;
+
+      allowedTCPPorts = [
+        homelabTopology.services.komodo.port
+      ];
+
+      # Allow SSH connections via Tailscale
+      interfaces."tailscale0".allowedTCPPorts = [
+        22
+      ];
+    };
+
   };
 
   time.timeZone = homelabTopology.site.time_zone;
@@ -114,13 +125,13 @@ in
       ];
       # Configure the keys used to log into the user.
       openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+        homelabTopology.ssh.public_key
       ];
     };
 
     # Add root key to redeploy the image
     root.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+      homelabTopology.ssh.public_key
     ];
   };
 

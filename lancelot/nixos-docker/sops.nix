@@ -44,15 +44,13 @@
       restartUnits = [ ];
     };
 
-    secrets.caddy = {
-      sopsFile = ./secrets/caddy.env;
-      format = "dotenv";
+    secrets."tailscale/auth_key" = {
+      sopsFile = ./secrets/tailscale_auth_key;
+      format = "binary";
       key = "";
-      owner = "caddy";
-      group = "caddy";
       mode = "0400";
 
-      restartUnits = [ "caddy.service" ];
+      restartUnits = [ "tailscaled.service" ];
     };
   };
 }

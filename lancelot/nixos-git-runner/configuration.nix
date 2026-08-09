@@ -18,6 +18,7 @@ in
     ./sops.nix
     ./forgejo-runner.nix
     ./docker.nix
+    ./tailscale.nix
   ];
 
   # Use pfSense so internal DNS overrides for homelab services are honored.
@@ -30,10 +31,14 @@ in
   };
 
   # Open ports in the firewall.
-  networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [
-    22
-  ];
+  networking.firewall = {
+    enable = true;
+
+    # Allow SSH connections via Tailscale
+    interfaces."tailscale0".allowedTCPPorts = [
+      22
+    ];
+  };
   # networking.firewall.allowedUDPPorts = [ ... ];
   # Or disable the firewall altogether.
 
@@ -80,7 +85,7 @@ in
   users.users = {
     # Add root key to redeploy the image
     root.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+      homelabTopology.ssh.public_key
     ];
   };
 

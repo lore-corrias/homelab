@@ -137,45 +137,31 @@ variable "bastion-vm-filename" {
   description = "The filename of the saved disk for the bastion VM."
 }
 
-## Caddy LXC
-variable "caddy-lxc-template-filename" {
-  type        = string
-  description = "Filename used for the downloaded NixOS LXC template."
+## Caddy VM
+variable "install-caddy-nixos" {
+  type        = bool
+  description = "Boot the NixOS installer ISO rather than the installed Caddy VM disk."
+  default     = false
 }
 
-variable "caddy-lxc-template-download" {
-  type        = string
-  description = "URL of the pinned NixOS Proxmox LXC template."
-}
-
-variable "caddy-lxc-template-checksum" {
-  type        = string
-  description = "SHA256 checksum of the NixOS Proxmox LXC template."
-}
-
-variable "caddy-lxc-ram" {
+variable "caddy-vm-ram" {
   type        = number
-  description = "RAM allocated to the Caddy LXC in MiB."
+  description = "RAM allocated to the Caddy VM in MiB."
 }
 
-variable "caddy-lxc-cores" {
+variable "caddy-vm-cores" {
   type        = number
-  description = "Number of CPU cores allocated to the Caddy LXC."
+  description = "Number of CPU cores allocated to the Caddy VM."
 }
 
-variable "caddy-lxc-id" {
+variable "caddy-vm-id" {
   type        = number
-  description = "Proxmox VM ID assigned to the Caddy LXC."
+  description = "Proxmox VM ID assigned to the Caddy VM."
 }
 
-variable "caddy-lxc-disk-size" {
+variable "caddy-vm-disk-size" {
   type        = number
-  description = "Root filesystem size of the Caddy LXC in GiB."
-}
-
-variable "caddy-lxc-ssh-pubkey" {
-  type        = string
-  description = "SSH public key authorized for the Caddy LXC root account."
+  description = "Disk size of the Caddy VM in GiB."
 }
 
 ## Forgejo runner LXC

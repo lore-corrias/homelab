@@ -67,7 +67,7 @@
   users.users = {
     # Add root key to redeploy the image
     root.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+      homelabTopology.ssh.public_key
     ];
   };
 

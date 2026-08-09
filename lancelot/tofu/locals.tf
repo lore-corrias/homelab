@@ -13,8 +13,7 @@ locals {
 
   nixos_docker = local.hosts.nixos_docker
 
-  caddy           = local.hosts.nixos_caddy
-  caddy_interface = local.caddy.interfaces[local.caddy.primary_interface]
+  caddy = local.hosts.nixos_caddy
 
   forgejo_runner           = local.hosts.nixos_forgejo_runner
   forgejo_runner_interface = local.forgejo_runner.interfaces[local.forgejo_runner.primary_interface]

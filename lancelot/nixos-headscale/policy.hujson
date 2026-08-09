@@ -1,0 +1,64 @@
+{
+  "groups": {
+    "group:admin": ["lore@", "chri@"],
+  },
+
+  "tagOwners": {
+    // Reverse proxies terminate Tailnet traffic for private services.
+    "tag:reverse-proxy": ["group:admin"],
+
+    // Internal devices can be administered directly over the Tailnet.
+    "tag:internal": ["group:admin"],
+  },
+
+  "hosts": {
+    "caddy": "@caddyVpnAddress@/32",
+  },
+
+  "acls": [
+    // Tailnet members can reach private HTTP services and Forgejo SSH through Caddy.
+    {
+      "action": "accept",
+      "src": ["autogroup:member"],
+      "proto": "tcp",
+      "dst": [
+        "caddy:80",
+        "caddy:443",
+        "caddy:22222",
+      ],
+    },
+
+    // Allow internal containers to reach Caddy
+    {
+      "action": "accept",
+      "src": ["tag:internal"],
+      "proto": "tcp",
+      "dst": [
+        "caddy:80",
+        "caddy:443",
+      ],
+    },
+
+    // Administrators can access every TCP port on tagged infrastructure.
+    {
+      "action": "accept",
+      "src": ["group:admin"],
+      "proto": "tcp",
+      "dst": [
+        "tag:reverse-proxy:*",
+        "tag:internal:*",
+      ],
+    },
+
+    // Administrators can also ping tagged infrastructure.
+    {
+      "action": "accept",
+      "src": ["group:admin"],
+      "proto": "icmp",
+      "dst": [
+        "tag:internal:*",
+        "tag:reverse-proxy:*",
+      ],
+    },
+  ],
+}

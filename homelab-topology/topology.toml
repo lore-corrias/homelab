@@ -4,6 +4,9 @@
 # existing Lancelot and Zero topology so consumers can migrate incrementally.
 # Guren remains a planned host until its network assignment is known.
 
+[ssh]
+public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+
 [site]
 base_domain = "lorecorrias.dev"
 time_zone = "Europe/Rome"
@@ -87,8 +90,6 @@ primary_interface = "docker"
 
 [hosts.nixos_forgejo_runner.interfaces.docker]
 network = "docker"
-address = "192.168.10.4"
-prefix_length = 24
 
 [hosts.nixos_headscale]
 enabled = true
@@ -105,9 +106,10 @@ prefix_length = 24
 [hosts.nixos_caddy]
 enabled = true
 hostname = "nixos-caddy"
-kind = "container"
+kind = "virtual_machine"
 managers = ["tofu", "nixos"]
 primary_interface = "caddy"
+vpn_ip = "100.64.0.1"
 
 [hosts.nixos_caddy.interfaces.caddy]
 network = "caddy"
@@ -151,17 +153,19 @@ hostname = "guren"
 kind = "physical_machine"
 managers = []
 
-# An HTTP service's public FQDN is derived as
+# An HTTP service's FQDN is derived as
 # "${subdomain}.${site.base_domain}". Its backend address comes from its host.
 [services.komodo]
 subdomain = "komodo"
 host = "nixos_docker"
 port = 9120
+visibility = "tailnet"
 
 [services.forgejo]
 subdomain = "git"
 host = "zero"
 port = 3000
+visibility = "tailnet"
 
 [services.headscale]
 subdomain = "vpn"
@@ -179,9 +183,11 @@ subdomain = "router"
 host = "router"
 host_interface = "wan"
 port = 8443
+visibility = "tailnet"
 
 # Non-HTTP ingress uses the same host and interface references.
 [stream_routes.forgejo_ssh]
 listen_port = 22222
 host = "zero"
 port = 22222
+visibility = "tailnet"

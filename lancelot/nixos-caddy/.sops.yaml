@@ -1,10 +1,10 @@
 keys:
-  - &nixos age1rsdlfkeqypxypansjudem97699s9ttr83v2zsqr9tevqprz3lv3s75m56h
+  - &nixos age17zp3h7vg65wllr3cusnyhn99gra70ks2h04qnrlywe08r3ykyyrqdynvnh
   - &admin age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
 
 creation_rules:
-  - path_regex: secrets/.*\.(ya?ml|env)$
+  - path_regex: secrets/.*$
     key_groups:
       - age:
-        - *admin
-        - *nixos
+          - *admin
+          - *nixos
