@@ -12,18 +12,25 @@
   imports = [
     ./sops.nix
     ./headscale.nix
+    ./tailscale.nix
     ./tailscale-exporter.nix
   ];
 
   # Open ports in the firewall.
-  networking.firewall.enable = true;
-  networking.firewall.allowedTCPPorts = [
-    homelabTopology.services.headplane.port
-    homelabTopology.services.headscale.port
-  ];
-  networking.firewall.extraCommands = ''
-    iptables -A nixos-fw -p tcp -s ${homelabTopology.hosts.nixos_caddy.interfaces.${homelabTopology.hosts.nixos_caddy.primary_interface}.address} --dport 9250 -j nixos-fw-accept
-  '';
+  networking.firewall = {
+    enable = true;
+    allowedTCPPorts = [
+      homelabTopology.services.headplane.port
+      homelabTopology.services.headscale.port
+    ];
+
+    interfaces."tailscale0".allowedTCPPorts = [
+      # Allow connecting to the tailscale node exporter via Tailscale
+      9250
+      # Allow node exporter connections via Tailscale
+      homelabTopology.monitoring.node_exporter.port
+    ];
+  };
 
   # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
   networking.firewall.allowedUDPPorts = [ 3478 ];

@@ -6,7 +6,7 @@
 
 let
   headscaleHost = homelabTopology.hosts.nixos_headscale;
-  headscaleAddress = headscaleHost.interfaces.${headscaleHost.primary_interface}.address;
+  headscaleAddress = headscaleHost.vpn_ip;
 in
 {
   users.groups.tailscale-exporter = {

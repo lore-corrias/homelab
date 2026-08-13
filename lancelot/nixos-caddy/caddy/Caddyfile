@@ -17,25 +17,6 @@
 	respond @outside_tailnet 403
 }
 
-# This listener exists only on Caddy's Tailnet address. It limits the
-# privileged Headscale exporter to its Prometheus metrics endpoint.
-http://:9443 {
-	bind 100.64.0.1
-
-	import tailnet_only
-
-	@metrics {
-		method GET
-		path /metrics
-	}
-
-	handle @metrics {
-		reverse_proxy {$TOPOLOGY_HEADSCALE_ADDRESS}:9250
-	}
-
-	respond 404
-}
-
 # Route traffic for the Komodo instance
 {$TOPOLOGY_KOMODO_SUBDOMAIN}.{$TOPOLOGY_BASE_DOMAIN} {
 	import tailnet_only

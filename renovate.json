@@ -31,10 +31,9 @@
   },
   "packageRules": [
     {
-      "description": "Group inputs by flake while keeping flakes independent",
+      "description": "Group all Nix flake input updates into one pull request",
       "matchManagers": ["nix"],
-      "additionalBranchPrefix": "{{parentDir}}-",
-      "groupName": "{{parentDir}} flake inputs"
+      "groupName": "all Nix flake inputs"
     },
     {
       "description": "Pin Docker images to digests",

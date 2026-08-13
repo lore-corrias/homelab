@@ -88,9 +88,11 @@ in
         homelabTopology.services.komodo.port
       ];
 
-      # Allow SSH connections via Tailscale
       interfaces."tailscale0".allowedTCPPorts = [
+        # Allow SSH connections via Tailscale
         22
+        # Allow node exporter connections via Tailscale
+        homelabTopology.monitoring.node_exporter.port
       ];
     };
 

@@ -40,7 +40,7 @@
         "tag:internal:9100", // node_exporter
         "tag:internal:9221", // Proxmox exporter
         "tag:internal:3000", // Forgejo metrics
-        "caddy:9443", // Headscale exporter
+        "tag:internal:9250", // Headscale exporter
       ],
     },
 
