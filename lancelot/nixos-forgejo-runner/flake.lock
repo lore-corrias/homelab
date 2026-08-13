@@ -24,6 +24,18 @@
       },
       "parent": []
     },
+    "nixos_node_exporter": {
+      "flake": false,
+      "locked": {
+        "path": "..",
+        "type": "path"
+      },
+      "original": {
+        "path": "..",
+        "type": "path"
+      },
+      "parent": []
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1786201459,
@@ -44,6 +56,7 @@
       "inputs": {
         "homelab_topology": "homelab_topology",
         "nixos_auto_upgrade": "nixos_auto_upgrade",
+        "nixos_node_exporter": "nixos_node_exporter",
         "nixpkgs": "nixpkgs",
         "sops-nix": "sops-nix"
       }

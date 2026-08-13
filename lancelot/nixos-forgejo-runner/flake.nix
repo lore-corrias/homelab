@@ -19,6 +19,10 @@
       flake = false;
     };
 
+    nixos_node_exporter = {
+      url = "path:..";
+      flake = false;
+    };
   };
 
   outputs =
@@ -27,6 +31,7 @@
       sops-nix,
       homelab_topology,
       nixos_auto_upgrade,
+      nixos_node_exporter,
       ...
     }:
     let
@@ -47,6 +52,7 @@
             configuration = "nixos-forgejo-runner";
             flakeDirectory = "lancelot/nixos-git-runner";
           })
+          (import "${nixos_node_exporter}/nixos-node-exporter.nix")
           ./configuration.nix
           sops-nix.nixosModules.sops
         ];

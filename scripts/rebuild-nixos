@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repository_root="$(git rev-parse --show-toplevel)"
+projects=()
+parallel=false
+all_requested=false
+
+usage() {
+  printf 'Usage: %s [--all] [--parallel] <nixos-caddy|nixos-docker|nixos-forgejo-runner|nixos-headscale> [...]\n' "$0" >&2
+}
+
+while (( $# > 0 )); do
+  case "$1" in
+    --all)
+      if [[ "$all_requested" == true ]]; then
+        printf '%s\n' '--all may only be specified once.' >&2
+        usage
+        exit 2
+      fi
+      if (( ${#projects[@]} > 0 )); then
+        printf '%s\n' '--all cannot be combined with explicit projects.' >&2
+        usage
+        exit 2
+      fi
+      projects=(
+        nixos-caddy
+        nixos-docker
+        nixos-forgejo-runner
+        nixos-headscale
+      )
+      all_requested=true
+      ;;
+    --parallel)
+      parallel=true
+      ;;
+    nixos-caddy|nixos-docker|nixos-forgejo-runner|nixos-headscale)
+      if [[ "$all_requested" == true ]]; then
+        printf 'Explicit projects cannot be combined with --all.\n' >&2
+        usage
+        exit 2
+      fi
+      projects+=("$1")
+      ;;
+    *)
+      printf 'Unknown option or NixOS project: %s\n' "$1" >&2
+      usage
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if (( ${#projects[@]} == 0 )); then
+  usage
+  exit 2
+fi
+
+git -C "$repository_root" add lancelot
+
+rebuild() {
+  local project="$1"
+  nix run nixpkgs#nixos-rebuild -- \
+    switch \
+    --flake "git+file://${repository_root}?dir=lancelot/${project}#${project}" \
+    --target-host "root@${project}"
+}
+
+if [[ "$parallel" == true ]]; then
+  failed=0
+  pids=()
+
+  for project in "${projects[@]}"; do
+    rebuild "$project" &
+    pids+=("$!")
+  done
+
+  for pid in "${pids[@]}"; do
+    if ! wait "$pid"; then
+      failed=1
+    fi
+  done
+
+  exit "$failed"
+fi
+
+for project in "${projects[@]}"; do
+  rebuild "$project"
+done

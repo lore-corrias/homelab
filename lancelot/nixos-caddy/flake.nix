@@ -24,6 +24,10 @@
       flake = false;
     };
 
+    nixos_node_exporter = {
+      url = "path:..";
+      flake = false;
+    };
   };
 
   outputs =
@@ -33,6 +37,7 @@
       disko,
       homelab_topology,
       nixos_auto_upgrade,
+      nixos_node_exporter,
       ...
     }:
     let
@@ -53,6 +58,7 @@
             configuration = "nixos-caddy";
             flakeDirectory = "lancelot/nixos-caddy";
           })
+          (import "${nixos_node_exporter}/nixos-node-exporter.nix")
           ./configuration.nix
           sops-nix.nixosModules.sops
           disko.nixosModules.disko
