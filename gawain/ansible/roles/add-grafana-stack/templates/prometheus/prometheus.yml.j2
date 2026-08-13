@@ -1,0 +1,36 @@
+# Managed by Ansible from homelab-topology/topology.toml. Do not edit directly.
+{% set monitoring = homelab_topology.monitoring | default({}) %}
+{% set targets = monitoring.targets | default({}) %}
+{% set job_options = add_grafana_stack_prometheus_job_options | default({}) %}
+global:
+  scrape_interval: {{ monitoring.scrape_interval | default('1m') | to_json }}
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+{% for job, grouped_targets in targets | dict2items | groupby('value.job') %}
+{% set options = job_options[job] | default({}) %}
+
+  - job_name: {{ job | to_json }}
+    scheme: {{ grouped_targets[0].value.scheme | default('http') | to_json }}
+{% if options['metrics_path'] is defined %}
+    metrics_path: {{ options['metrics_path'] | to_json }}
+{% endif %}
+{% if options['authorization'] is defined %}
+    authorization:
+      type: {{ options['authorization']['type'] | default('Bearer') | to_json }}
+      credentials_file: {{ options['authorization']['credentials_file'] | to_json }}
+{% endif %}
+{% if options['params'] is defined %}
+    params:
+{% for parameter, values in options['params'] | dictsort %}
+      {{ parameter }}: {{ values | to_json }}
+{% endfor %}
+{% endif %}
+    static_configs:
+      - targets:
+{% for target in grouped_targets %}
+          - {{ (target.value.address ~ ':' ~ (target.value.port | string)) | to_json }}
+{% endfor %}
+{% endfor %}

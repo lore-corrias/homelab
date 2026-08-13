@@ -35,6 +35,7 @@ in
       interfaces."tailscale0".allowedTCPPorts = [
         22
         homelabTopology.stream_routes.forgejo_ssh.listen_port
+        9443
       ];
     };
   };

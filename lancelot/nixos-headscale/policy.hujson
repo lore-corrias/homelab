@@ -9,6 +9,9 @@
 
     // Internal devices can be administered directly over the Tailnet.
     "tag:internal": ["group:admin"],
+
+    // Metrics containers have access to metric ports of other peers.
+    "tag:metrics": ["group:admin"],
   },
 
   "hosts": {
@@ -28,6 +31,19 @@
       ],
     },
 
+    // Permit the monitoring VPS to scrape explicitly exposed metrics.
+    {
+      "action": "accept",
+      "src": ["tag:metrics"],
+      "proto": "tcp",
+      "dst": [
+        "tag:internal:9100", // node_exporter
+        "tag:internal:9221", // Proxmox exporter
+        "tag:internal:3000", // Forgejo metrics
+        "caddy:9443", // Headscale exporter
+      ],
+    },
+
     // Allow internal containers to reach Caddy
     {
       "action": "accept",
@@ -39,6 +55,16 @@
       ],
     },
 
+    // The reverse proxy can access metrics to the Grafana port
+    {
+      "action": "accept",
+      "src": ["tag:reverse-proxy"],
+      "proto": "tcp",
+      "dst": [
+        "tag:metrics:3000",
+      ],
+    },
+
     // Administrators can access every TCP port on tagged infrastructure.
     {
       "action": "accept",
@@ -47,6 +73,7 @@
       "dst": [
         "tag:reverse-proxy:*",
         "tag:internal:*",
+        "tag:metrics:*",
       ],
     },
 
@@ -58,6 +85,7 @@
       "dst": [
         "tag:internal:*",
         "tag:reverse-proxy:*",
+        "tag:metrics:*"
       ],
     },
   ],

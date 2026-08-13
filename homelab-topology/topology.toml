@@ -12,6 +12,47 @@ base_domain = "lorecorrias.dev"
 time_zone = "Europe/Rome"
 tailnet_subdomain = "tailnet"
 
+# Configurations for monitoring services
+
+[monitoring]
+scrape_interval = "30s"
+
+[monitoring.targets.headscale]
+job = "headscale"
+address = "caddy.tailnet.lorecorrias.dev"
+port = 9443
+scheme = "http"
+
+# [monitoring.targets.docker_vm]
+# job = "node"
+# address = "docker-vm.tailnet.lorecorrias.dev"
+# port = 9100
+#
+# [monitoring.targets.caddy]
+# job = "node"
+# address = "caddy.tailnet.lorecorrias.dev"
+# port = 9100
+
+[monitoring.targets.forgejo]
+job = "forgejo"
+address = "git.tailnet.lorecorrias.dev"
+port = 3000
+scheme = "http"
+
+[monitoring.targets.pfsense]
+job = "pfsense-node"
+address = "router.tailnet.lorecorrias.dev"
+port = 9100
+scheme = "http"
+
+# Prometheus reaches the PVE exporter through this Tailnet endpoint. The
+# exporter queries Proxmox locally through its Docker host gateway.
+[monitoring.targets.proxmox]
+job = "pve"
+address = "pve.tailnet.lorecorrias.dev"
+port = 9221
+scheme = "http"
+
 # These names are physical topology facts, not Proxmox credentials.
 [proxmox]
 node_host = "lancelot"
@@ -184,6 +225,13 @@ host = "router"
 host_interface = "wan"
 port = 8443
 visibility = "tailnet"
+
+[services.grafana]
+subdomain = "grafana"
+host = "gawain"
+port = 3000
+visibility = "tailnet"
+vpn_ip = "100.64.0.9"
 
 # Non-HTTP ingress uses the same host and interface references.
 [stream_routes.forgejo_ssh]

@@ -52,5 +52,8 @@ in
     TOPOLOGY_ZERO_ADDRESS = primaryAddress homelabTopology.hosts.zero;
     TOPOLOGY_HEADSCALE_ADDRESS = primaryAddress homelabTopology.hosts.nixos_headscale;
     TOPOLOGY_ROUTER_WAN_ADDRESS = homelabTopology.hosts.router.interfaces.wan.address;
+    GRAFANA_SUBDOMAIN = homelabTopology.services.grafana.subdomain;
+    GRAFANA_ADDRESS = homelabTopology.services.grafana.vpn_ip;
+    GRAFANA_PORT = toString homelabTopology.services.grafana.port;
   };
 }

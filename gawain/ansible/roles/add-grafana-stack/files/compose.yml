@@ -1,0 +1,55 @@
+volumes:
+  grafana_data: {}
+  prometheus_data: {}
+  tailscale_state: {}
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24
+    container_name: tailscale
+    restart: unless-stopped
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY before starting the stack}
+      TS_EXTRA_ARGS: --login-server=${TS_DOMAIN:?Set TS_DOMAIN before starting the stack} --hostname=grafana --advertise-tags=tag:metrics
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "true"
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+      - sys_module
+
+  prometheus:
+    image: prom/prometheus:main@sha256:4f88bb4a625da2762a72531bbd185967030f328ca7cca8dafc51632e272d6373
+    container_name: prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/forgejo_metrics_token:/run/secrets/forgejo_metrics_token:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    depends_on:
+      - tailscale
+    network_mode: service:tailscale
+
+  grafana:
+    image: grafana/grafana:13.0-slim@sha256:8d40b36932bbb1475eb7f32b4888ee3df6e2c30b23f8f6667efcb358f6e17833
+    container_name: grafana
+    restart: unless-stopped
+    depends_on:
+      - tailscale
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Set GF_SECURITY_ADMIN_PASSWORD before starting the stack}
+      GF_SERVER_DOMAIN: ${GF_SERVER_DOMAIN}
+      GF_SERVER_ROOT_URL: https://${GF_SERVER_DOMAIN}/
+      GF_SERVER_ENFORCE_DOMAIN: "true"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    network_mode: service:tailscale

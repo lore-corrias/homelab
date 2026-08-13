@@ -27,6 +27,7 @@ resource "proxmox_virtual_environment_container" "headscale_lxc" {
 
   features {
     nesting = true
+    keyctl  = true
   }
 
   cpu {

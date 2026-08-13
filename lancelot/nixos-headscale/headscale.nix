@@ -35,6 +35,10 @@ in
       settings = {
         server_url = headscaleDomain;
         trusted_proxies = [ "${reverseProxyAddress}/32" ];
+        # The exporter reaches this plaintext gRPC listener only through the host network namespace.
+        grpc_listen_addr = "127.0.0.1:50443";
+        grpc_allow_insecure = true;
+        metrics_listen_addr = "";
         policy = {
           mode = "file";
           path = headscalePolicy;

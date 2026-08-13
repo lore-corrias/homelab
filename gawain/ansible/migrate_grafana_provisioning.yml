@@ -1,0 +1,8 @@
+---
+- name: Release Grafana objects from file provisioning
+  hosts: gawain
+  become: true
+  gather_facts: false
+
+  roles:
+    - role: migrate_grafana_provisioning

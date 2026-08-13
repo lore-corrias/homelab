@@ -29,6 +29,9 @@ copy from another working tree or a branch that changes underneath it.
   key. A service without `host_interface` uses the host's primary interface.
 - A service with `subdomain` has a public FQDN derived from the site base
   domain. Do not store the expanded FQDN separately.
+- `monitoring.targets.<name>` records a shared scrape endpoint. Consumer-
+  specific scrape behavior, such as paths and query parameters, remains with
+  the monitoring configuration.
 
 ## Consumer Model
 

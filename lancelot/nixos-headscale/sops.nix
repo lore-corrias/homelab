@@ -32,6 +32,16 @@
 
         restartUnits = [ "headplane.service" ];
       };
+      "tailscale-exporter/apiKey" = {
+        sopsFile = ./secrets/tailscale_exporter_api_key;
+        format = "binary";
+        key = "";
+        owner = "tailscale-exporter";
+        group = "tailscale-exporter";
+        mode = "0400";
+
+        restartUnits = [ "docker-tailscale-exporter.service" ];
+      };
     };
   };
 }

@@ -1,0 +1,86 @@
+- name: Ensure Grafana stack service directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0750"
+  loop:
+    - "/root/grafana_stack"
+    - "/root/grafana_stack/prometheus"
+
+- name: Check for legacy Grafana file provisioning
+  ansible.builtin.stat:
+    path: "/root/grafana_stack/grafana/provisioning/dashboards/pfsense.yml"
+  register: add_grafana_stack_legacy_file_provisioning
+
+- name: Check whether Grafana file provisioning was migrated
+  ansible.builtin.stat:
+    path: "/root/grafana_stack/.grafana_file_provisioning_migrated"
+  register: add_grafana_stack_file_provisioning_migrated
+
+- name: Require migration before removing legacy Grafana provisioning
+  ansible.builtin.assert:
+    that:
+      - >-
+        not add_grafana_stack_legacy_file_provisioning.stat.exists
+        or add_grafana_stack_file_provisioning_migrated.stat.exists
+    fail_msg: >-
+      Run migrate_grafana_provisioning.yml before deploying this stack version.
+      It detaches existing Grafana API objects from file provisioning without
+      deleting them, so OpenTofu can import their stable UIDs.
+
+- name: Copy the Grafana stack Compose file to the host
+  ansible.builtin.copy:
+    src: "compose.yml"
+    dest: "/root/grafana_stack/compose.yml"
+    owner: "root"
+    group: "root"
+    mode: "0600"
+  notify:
+    - Restart Grafana
+    - Restart Prometheus
+    - Restart Tailscale
+
+- name: Render the .env file
+  ansible.builtin.template:
+    src: ".env.j2"
+    dest: "/root/grafana_stack/.env"
+    owner: "root"
+    group: "root"
+    mode: "0600"
+  notify:
+    - Restart Tailscale
+    - Restart Grafana
+
+- name: Install Forgejo metrics token for Prometheus
+  ansible.builtin.copy:
+    content: "{{ secrets.forgejo.metrics_key }}\n"
+    dest: "/root/grafana_stack/prometheus/forgejo_metrics_token"
+    owner: "65534"
+    group: "65534"
+    mode: "0400"
+  no_log: true
+  diff: false
+  notify:
+    - Restart Prometheus
+
+- name: Render the Prometheus configuration from the homelab topology
+  ansible.builtin.template:
+    src: "prometheus/prometheus.yml.j2"
+    dest: "/root/grafana_stack/prometheus/prometheus.yml"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Prometheus
+
+- name: Ensure the Grafana stack is running
+  community.docker.docker_compose_v2:
+    project_src: "/root/grafana_stack/"
+    state: present
+
+- name: Remove retired Grafana file provisioning files
+  ansible.builtin.file:
+    path: "/root/grafana_stack/grafana"
+    state: absent

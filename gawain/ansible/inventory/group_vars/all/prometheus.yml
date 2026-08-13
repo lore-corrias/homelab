@@ -1,0 +1,17 @@
+---
+# Prometheus-specific scrape behavior belongs to the monitoring stack rather
+# than the shared topology inventory.
+add_grafana_stack_prometheus_job_options:
+  forgejo:
+    authorization:
+      credentials_file: "/run/secrets/forgejo_metrics_token"
+
+  pve:
+    metrics_path: "/pve"
+    params:
+      cluster:
+        - "1"
+      node:
+        - "1"
+      target:
+        - "host.docker.internal"

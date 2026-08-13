@@ -48,7 +48,7 @@ terraform.rc
 # planout
 
 ## === ANSIBLE ===
-.logs/*
+.logs
 *.retry
 *.vault
 collections/*

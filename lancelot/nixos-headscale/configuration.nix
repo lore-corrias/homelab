@@ -12,6 +12,7 @@
   imports = [
     ./sops.nix
     ./headscale.nix
+    ./tailscale-exporter.nix
   ];
 
   # Open ports in the firewall.
@@ -20,6 +21,10 @@
     homelabTopology.services.headplane.port
     homelabTopology.services.headscale.port
   ];
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -p tcp -s ${homelabTopology.hosts.nixos_caddy.interfaces.${homelabTopology.hosts.nixos_caddy.primary_interface}.address} --dport 9250 -j nixos-fw-accept
+  '';
+
   # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
   networking.firewall.allowedUDPPorts = [ 3478 ];
   # Or disable the firewall altogether.
