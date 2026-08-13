@@ -29,8 +29,13 @@ scrape_configs:
 {% endfor %}
 {% endif %}
     static_configs:
-      - targets:
 {% for target in grouped_targets %}
-          - {{ (target.value.address ~ ':' ~ (target.value.port | string)) | to_json }}
+      - targets: [{{ (target.value.address ~ ':' ~ (target.value.port | string)) | to_json }}]
+{% if target.value.labels is defined %}
+        labels:
+{% for label, value in target.value.labels | dictsort %}
+          {{ label }}: {{ value | to_json }}
+{% endfor %}
+{% endif %}
 {% endfor %}
 {% endfor %}

@@ -17,21 +17,38 @@ tailnet_subdomain = "tailnet"
 [monitoring]
 scrape_interval = "30s"
 
+[monitoring.node_exporter]
+port = 9100
+
 [monitoring.targets.headscale]
 job = "headscale"
-address = "caddy.tailnet.lorecorrias.dev"
-port = 9443
+address = "headscale.tailnet.lorecorrias.dev"
+port = 9250
 scheme = "http"
 
-# [monitoring.targets.docker_vm]
-# job = "node"
-# address = "docker-vm.tailnet.lorecorrias.dev"
-# port = 9100
-#
-# [monitoring.targets.caddy]
-# job = "node"
-# address = "caddy.tailnet.lorecorrias.dev"
-# port = 9100
+[monitoring.targets.docker-vm-node]
+job = "node"
+address = "docker-vm.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-docker", role = "docker" }
+
+[monitoring.targets.forgejo-runner-node]
+job = "node"
+address = "forgejo-runner.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-forgejo-runner", role = "runner" }
+
+[monitoring.targets.headscale-node]
+job = "node"
+address = "headscale.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-headscale", role = "vpn" }
+
+[monitoring.targets.caddy-node]
+job = "node"
+address = "caddy.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-caddy", role = "reverse-proxy" }
 
 [monitoring.targets.forgejo]
 job = "forgejo"
@@ -138,6 +155,7 @@ hostname = "nixos-headscale"
 kind = "container"
 managers = ["tofu", "nixos"]
 primary_interface = "docker"
+vpn_ip = "100.64.0.12"
 
 [hosts.nixos_headscale.interfaces.docker]
 network = "docker"
