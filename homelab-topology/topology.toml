@@ -20,6 +20,9 @@ scrape_interval = "30s"
 [monitoring.node_exporter]
 port = 9100
 
+[monitoring.zfs_exporter]
+port = 9134
+
 [monitoring.targets.headscale]
 job = "headscale"
 address = "headscale.tailnet.lorecorrias.dev"
@@ -61,6 +64,20 @@ job = "pfsense-node"
 address = "router.tailnet.lorecorrias.dev"
 port = 9100
 scheme = "http"
+
+[monitoring.targets.zero]
+job = "node"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9100
+scheme = "http"
+labels = { host = "zero" }
+
+[monitoring.targets.zero-zfs]
+job = "zfs"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9134
+scheme = "http"
+labels = { host = "zero" }
 
 # Prometheus reaches the PVE exporter through this Tailnet endpoint. The
 # exporter queries Proxmox locally through its Docker host gateway.

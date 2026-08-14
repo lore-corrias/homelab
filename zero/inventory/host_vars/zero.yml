@@ -10,6 +10,13 @@ zfs:
   # Runs a scrub once a month, every sunday at 05:30
   scrub_cron_timer: "Sun *-*-01..07 05:30:00"
 
+setup_zfs_exporter_checksum: >-
+  5cbc7a0463fc32cb71d947f7bd302108952d84c7cec303717aa40304358d27d5
+setup_zfs_exporter_pools:
+  - "{{ zfs['pool_name'] }}"
+setup_zfs_exporter_port: >-
+  {{ homelab_topology['monitoring']['zfs_exporter']['port'] }}
+
 # Raspberry Pi firmware boot configuration
 boot:
   config_path: "/boot/firmware/config.txt"
@@ -48,6 +55,7 @@ ssh:
 
 firewall:
   wired_interface: "eth0"
+  tailscale_interface: "tailscale0"
   ipv4_address: >-
     {{
       homelab_topology["hosts"]["zero"]["interfaces"][
@@ -80,14 +88,24 @@ firewall:
         homelab_topology["hosts"]["nixos_caddy"]["primary_interface"]
       ]["prefix_length"]
     }}
-  allowed_tcp_ports: >-
-    {{
-      [
-        homelab_topology["services"]["forgejo"]["port"],
-        homelab_topology["stream_routes"]["forgejo_ssh"]["port"]
-      ]
-    }}
-  allowed_udp_ports: []
+  allowed_tcp_ports:
+    reverse_proxy: >-
+      {{
+        [
+          homelab_topology["services"]["forgejo"]["port"],
+          homelab_topology["stream_routes"]["forgejo_ssh"]["port"],
+        ]
+      }}
+    tailscale: >-
+      {{
+        [
+          homelab_topology["monitoring"]["node_exporter"]["port"],
+          homelab_topology["monitoring"]["zfs_exporter"]["port"],
+        ]
+      }}
+  allowed_udp_ports:
+    reverse_proxy: []
+    tailscale: []
 
 git:
   domain: >-

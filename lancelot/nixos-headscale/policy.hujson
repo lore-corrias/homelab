@@ -38,6 +38,7 @@
       "proto": "tcp",
       "dst": [
         "tag:internal:9100", // node_exporter
+        "tag:internal:9134", // zfs node exporter
         "tag:internal:9221", // Proxmox exporter
         "tag:internal:3000", // Forgejo metrics
         "tag:internal:9250", // Headscale exporter

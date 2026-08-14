@@ -20,6 +20,8 @@
       tags: ["apt"]
     - role: setup-zfs-storage
       tags: ["zfs"]
+    - role: setup-zfs-exporter
+      tags: ["zfs_exporter"]
     - role: setup-sanoid
       tags: ["sanoid"]
     - role: setup-docker
@@ -55,3 +57,10 @@
         ssh_max_auth_retries: 3
     - role: setup-forgejo
       tags: ["git"]
+    - role: artis3n.tailscale.machine
+      tags: ["tailscale"]
+      vars:
+        tailscale_authkey: "{{ secrets.tailscale.auth_key }}"
+        tailscale_args: "--login-server='{{ secrets.tailscale.domain }}' --reset"
+    - role: prometheus.prometheus.node_exporter
+      tags: ["node"]

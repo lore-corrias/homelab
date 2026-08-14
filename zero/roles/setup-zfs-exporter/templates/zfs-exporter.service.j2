@@ -1,0 +1,35 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Prometheus ZFS exporter
+Wants=zfs.target
+After=zfs.target
+ConditionPathExists=/dev/zfs
+
+[Service]
+Type=simple
+User={{ setup_zfs_exporter_service_user }}
+Group={{ setup_zfs_exporter_service_group }}
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+ExecStart={{ setup_zfs_exporter_install_directory }}/zfs_exporter --properties.dataset-filesystem={{ setup_zfs_exporter_filesystem_properties }} --properties.dataset-volume={{ setup_zfs_exporter_volume_properties }}{% for pool in setup_zfs_exporter_pools %} --pool={{ pool }}{% endfor %} --web.listen-address=:{{ setup_zfs_exporter_port }}
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectProc=invisible
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+DevicePolicy=closed
+DeviceAllow=/dev/zfs rw
+
+[Install]
+WantedBy=multi-user.target

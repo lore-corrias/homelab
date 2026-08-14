@@ -11,3 +11,7 @@ data "toml_file" "homelab_topology" {
 ephemeral "sops_file" "grafana_secrets" {
   source_file = "secrets/grafana.yaml"
 }
+
+data "sops_file" "grafana_secrets" {
+  source_file = "secrets/grafana.yaml"
+}

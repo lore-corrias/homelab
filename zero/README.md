@@ -16,6 +16,7 @@ This Ansible repository contains a number of roles, which are run from the `conf
 - `setup-forgejo`: creates this Forgejo server
 - `setup-sanoid`: configures [Sanoid](https://github.com/jimsalterjrs/sanoid), an utility to snapshot disks automatically
 - `setup-zfs-storage`: creates a RAID 1 pool of 2 disks, identified by their label, and creates datasets for single services (forgejo, docker, etc.)
+- `setup-zfs-exporter`: installs the Prometheus exporter that reports ZFS pool and dataset metrics
 
 Zero-specific variables are under `inventory/host_vars/zero.yml`. Shared
 network, host, and service values are loaded from the pinned

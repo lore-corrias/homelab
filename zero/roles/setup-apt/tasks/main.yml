@@ -12,6 +12,7 @@
       - acl
       - sanoid
       - nftables
+      - golang
     state: present
     update_cache: true
 

@@ -9,3 +9,8 @@ resource "grafana_folder" "zero" {
 resource "grafana_folder" "infrastructure" {
   title = "Infrastructure"
 }
+
+resource "grafana_folder" "zfs" {
+  title             = "ZFS"
+  parent_folder_uid = grafana_folder.infrastructure.uid
+}

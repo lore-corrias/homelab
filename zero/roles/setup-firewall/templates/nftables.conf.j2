@@ -26,12 +26,21 @@ table inet filter {
     ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.bastion_host_address }} tcp dport 22 limit rate {{ firewall.ssh_rpm_limit }}/minute burst {{ firewall.ssh_burst_limit }} packets accept
 
     # Allow TCP/UDP ports for the reverse proxy host, so that it can access them
-    {% if firewall.allowed_tcp_ports | length > 0 %}
-    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} tcp dport { {{ firewall.allowed_tcp_ports | join(', ') }} } accept
+    {% if firewall.allowed_tcp_ports.reverse_proxy | length > 0 %}
+    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} tcp dport { {{ firewall.allowed_tcp_ports.reverse_proxy | join(', ') }} } accept
     {% endif %}
 
-    {% if firewall.allowed_udp_ports | length > 0 %}
-    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} udp dport { {{ firewall.allowed_udp_ports | join(', ') }} } accept
+    {% if firewall.allowed_udp_ports.reverse_proxy | length > 0 %}
+    ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.reverse_proxy_address }} udp dport { {{ firewall.allowed_udp_ports.reverse_proxy | join(', ') }} } accept
+    {% endif %}
+
+    # Allow tcp/udp ports only from the tailscale interface
+    {% if firewall.allowed_tcp_ports.tailscale | length > 0 %}
+    ct state new iifname "{{ firewall.tailscale_interface }}" tcp dport { {{ firewall.allowed_tcp_ports.tailscale | join(', ') }} } accept
+    {% endif %}
+
+    {% if firewall.allowed_udp_ports.tailscale | length > 0 %}
+    ct state new iifname "{{ firewall.tailscale_interface }}" udp dport { {{ firewall.allowed_udp_ports.tailscale | join(', ') }} } accept
     {% endif %}
 
     # Handle icmp packets
