@@ -36,8 +36,9 @@ in
         22
         homelabTopology.stream_routes.forgejo_ssh.listen_port
         9443
-        # Allow node exporter connections via Tailscale
+        # Allow node exporter and caddy metrics connections via Tailscale
         homelabTopology.monitoring.node_exporter.port
+        homelabTopology.monitoring.targets.caddy.port
       ];
     };
   };

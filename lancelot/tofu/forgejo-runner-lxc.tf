@@ -76,4 +76,12 @@ resource "proxmox_virtual_environment_container" "forgejo_runner_lxc" {
   wait_for_ip {
     ipv4 = true
   }
+
+  device_passthrough {
+    path       = "/dev/net/tun"
+    mode       = "0660"
+    uid        = 0
+    gid        = 0
+    deny_write = false
+  }
 }

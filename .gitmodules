@@ -1,0 +1,3 @@
+[submodule "gawain/monitoring-mixins/vendor/smartctl_exporter"]
+	path = gawain/monitoring-mixins/vendor/smartctl_exporter
+	url = https://github.com/clementduveau/smartctl_exporter.git

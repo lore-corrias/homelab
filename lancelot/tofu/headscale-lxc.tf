@@ -27,7 +27,7 @@ resource "proxmox_virtual_environment_container" "headscale_lxc" {
 
   features {
     nesting = true
-    keyctl  = true
+    keyctl  = false
   }
 
   cpu {
@@ -76,5 +76,13 @@ resource "proxmox_virtual_environment_container" "headscale_lxc" {
 
   wait_for_ip {
     ipv4 = true
+  }
+
+  device_passthrough {
+    path       = "/dev/net/tun"
+    mode       = "0660"
+    uid        = 0
+    gid        = 0
+    deny_write = false
   }
 }

@@ -10,6 +10,27 @@
 			}
 		}
 	}
+
+	metrics {
+		per_host
+		observe_catchall_hosts
+	}
+}
+
+http://:2019 {
+	bind {$CADDY_TAILSCALE_ADDRESS}
+
+	@not_prometheus not remote_ip {$GRAFANA_ADDRESS}
+	respond @not_prometheus 403
+
+	@metrics path /metrics
+	handle @metrics {
+		reverse_proxy 127.0.0.1:2019 {
+			header_up Host localhost:2019
+		}
+	}
+
+	respond 404
 }
 
 (tailnet_only) {

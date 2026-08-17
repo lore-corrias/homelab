@@ -55,5 +55,6 @@ in
     GRAFANA_SUBDOMAIN = homelabTopology.services.grafana.subdomain;
     GRAFANA_ADDRESS = homelabTopology.services.grafana.vpn_ip;
     GRAFANA_PORT = toString homelabTopology.services.grafana.port;
+    CADDY_TAILSCALE_ADDRESS = homelabTopology.hosts.nixos_caddy.vpn_ip;
   };
 }

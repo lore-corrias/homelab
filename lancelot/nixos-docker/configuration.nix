@@ -91,8 +91,9 @@ in
       interfaces."tailscale0".allowedTCPPorts = [
         # Allow SSH connections via Tailscale
         22
-        # Allow node exporter connections via Tailscale
+        # Allow node exporter and cadvisor connections via Tailscale
         homelabTopology.monitoring.node_exporter.port
+        homelabTopology.monitoring.targets.docker-vm-cadvisor.port
       ];
     };
 

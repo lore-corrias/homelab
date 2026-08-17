@@ -16,6 +16,7 @@
 
   "hosts": {
     "caddy": "@caddyVpnAddress@/32",
+    "router": "@routerVpnAddress@/32",
   },
 
   "acls": [
@@ -42,6 +43,18 @@
         "tag:internal:9221", // Proxmox exporter
         "tag:internal:3000", // Forgejo metrics
         "tag:internal:9250", // Headscale exporter
+        "tag:internal:9633", // smartctl
+        "tag:internal:2019", // caddy
+        "tag:internal:8080", // cadvisor
+      ],
+    },
+    // Allow push metrics systems to connect to the external VPS
+    {
+      "action": "accept",
+      "src": ["tag:internal"],
+      "proto": "tcp",
+      "dst": [
+        "tag:metrics:8086", // influxdb
       ],
     },
 
@@ -66,7 +79,7 @@
       ],
     },
 
-    // Administrators can access every TCP port on tagged infrastructure.
+    // Administrators can access every TCP/UDP port on tagged infrastructure.
     {
       "action": "accept",
       "src": ["group:admin"],
@@ -75,6 +88,34 @@
         "tag:reverse-proxy:*",
         "tag:internal:*",
         "tag:metrics:*",
+      ],
+    },
+    {
+      "action": "accept",
+      "src": ["group:admin"],
+      "proto": "udp",
+      "dst": [
+        "tag:reverse-proxy:*",
+        "tag:internal:*",
+        "tag:metrics:*",
+      ],
+    },
+
+    // Allow connections to the DNS server of the router
+    {
+      "action": "accept",
+      "src": ["autogroup:member","tag:internal"],
+      "proto": "tcp",
+      "dst": [
+        "router:53"
+      ],
+    },
+    {
+      "action": "accept",
+      "src": ["autogroup:member","tag:internal"],
+      "proto": "udp",
+      "dst": [
+        "router:53"
       ],
     },
 

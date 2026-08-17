@@ -1,0 +1,73 @@
+---
+- name: Validate smartctl exporter configuration
+  ansible.builtin.assert:
+    that:
+      - setup_smartctl_exporter_checksum is match('^[0-9a-f]{64}$')
+    fail_msg: "smartctl exporter requires a SHA-256 checksum."
+
+- name: Install smartmontools
+  ansible.builtin.apt:
+    name: smartmontools
+    state: present
+    update_cache: true
+
+- name: Create smartctl exporter cache directory
+  ansible.builtin.file:
+    path: "{{ setup_smartctl_exporter_cache_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download smartctl exporter release
+  ansible.builtin.get_url:
+    url: "{{ setup_smartctl_exporter_download_url }}"
+    dest: "{{ setup_smartctl_exporter_archive_path }}"
+    checksum: "sha256:{{ setup_smartctl_exporter_checksum }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create smartctl exporter installation directory
+  ansible.builtin.file:
+    path: "{{ setup_smartctl_exporter_install_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Extract smartctl exporter release
+  ansible.builtin.unarchive:
+    src: "{{ setup_smartctl_exporter_archive_path }}"
+    dest: "{{ setup_smartctl_exporter_install_directory }}"
+    remote_src: true
+    extra_opts:
+      - "--strip-components=1"
+      - "--no-same-owner"
+  notify: Restart smartctl exporter
+
+- name: Install smartctl exporter systemd service
+  ansible.builtin.template:
+    src: "smartctl-exporter.service.j2"
+    dest: "/etc/systemd/system/smartctl-exporter.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart smartctl exporter
+
+- name: Enable and start smartctl exporter service
+  ansible.builtin.systemd_service:
+    name: "smartctl-exporter.service"
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Apply smartctl exporter updates
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify smartctl exporter metrics endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ setup_smartctl_exporter_port }}/metrics"
+    status_code: 200
+  changed_when: false
+  when: not ansible_check_mode

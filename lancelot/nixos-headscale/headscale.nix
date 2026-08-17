@@ -16,8 +16,10 @@ let
   localAddress = primaryAddress homelabTopology.hosts.nixos_headscale;
   reverseProxyAddress = primaryAddress homelabTopology.hosts.nixos_caddy;
   reverseProxyVpnAddress = homelabTopology.hosts.nixos_caddy.vpn_ip;
+  routerVpnAddress = homelabTopology.hosts.router.vpn_ip;
   headscalePolicy = pkgs.replaceVars ./policy.hujson {
     caddyVpnAddress = reverseProxyVpnAddress;
+    routerVpnAddress = routerVpnAddress;
   };
 
   privateServices = builtins.filter (service: (service.visibility or "public") == "tailnet") (
@@ -46,7 +48,7 @@ in
         dns = {
           magic_dns = true;
           base_domain = "${homelabTopology.site.tailnet_subdomain}.${headscaleBaseDomain}";
-          override_local_dns = false;
+          override_local_dns = true;
 
           # Create a DNS entry per private service as defined in the homelab's topology,
           # allowing them to be resolved via <service_subdomain>.<base_domain>.
@@ -58,6 +60,11 @@ in
               value = [ "100.100.100.100" ];
             }) privateServices
           );
+
+          # Use the pfSense router as the default DNS server for clients
+          nameservers.global = [
+            routerVpnAddress
+          ];
 
           extra_records = map (service: {
             name = privateServiceDomain service;

@@ -17,6 +17,11 @@ setup_zfs_exporter_pools:
 setup_zfs_exporter_port: >-
   {{ homelab_topology['monitoring']['zfs_exporter']['port'] }}
 
+setup_smartctl_exporter_checksum: >-
+  27353b3adca7f54dd486417412041a17260709c724ea63f5138df2612ecf4299
+setup_smartctl_exporter_port: >-
+  {{ homelab_topology['monitoring']['smartctl_exporter']['port'] }}
+
 # Raspberry Pi firmware boot configuration
 boot:
   config_path: "/boot/firmware/config.txt"
@@ -101,6 +106,7 @@ firewall:
         [
           homelab_topology["monitoring"]["node_exporter"]["port"],
           homelab_topology["monitoring"]["zfs_exporter"]["port"],
+          homelab_topology["monitoring"]["smartctl_exporter"]["port"],
         ]
       }}
   allowed_udp_ports:

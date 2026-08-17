@@ -7,28 +7,36 @@
     mode: "0750"
   loop:
     - "/root/grafana_stack"
+    - "/root/grafana_stack/alertmanager"
     - "/root/grafana_stack/prometheus"
 
-- name: Check for legacy Grafana file provisioning
-  ansible.builtin.stat:
-    path: "/root/grafana_stack/grafana/provisioning/dashboards/pfsense.yml"
-  register: add_grafana_stack_legacy_file_provisioning
+- name: Ensure Prometheus rule directory is readable
+  ansible.builtin.file:
+    path: "/root/grafana_stack/prometheus/rules"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
 
-- name: Check whether Grafana file provisioning was migrated
-  ansible.builtin.stat:
-    path: "/root/grafana_stack/.grafana_file_provisioning_migrated"
-  register: add_grafana_stack_file_provisioning_migrated
+- name: Ensure InfluxDB initdb rule directory is readable
+  ansible.builtin.file:
+    path: "/root/grafana_stack/influxdb-init-scripts"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
 
-- name: Require migration before removing legacy Grafana provisioning
-  ansible.builtin.assert:
-    that:
-      - >-
-        not add_grafana_stack_legacy_file_provisioning.stat.exists
-        or add_grafana_stack_file_provisioning_migrated.stat.exists
-    fail_msg: >-
-      Run migrate_grafana_provisioning.yml before deploying this stack version.
-      It detaches existing Grafana API objects from file provisioning without
-      deleting them, so OpenTofu can import their stable UIDs.
+- name: Ensure Grafana provisioning directories are readable
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  loop:
+    - "/root/grafana_stack/grafana/dashboards"
+    - "/root/grafana_stack/grafana/provisioning/dashboards"
+    - "/root/grafana_stack/grafana/provisioning/datasources"
 
 - name: Copy the Grafana stack Compose file to the host
   ansible.builtin.copy:
@@ -40,7 +48,9 @@
   notify:
     - Restart Grafana
     - Restart Prometheus
+    - Restart Alertmanager
     - Restart Tailscale
+    - Restart InfluxDB
 
 - name: Render the .env file
   ansible.builtin.template:
@@ -52,6 +62,7 @@
   notify:
     - Restart Tailscale
     - Restart Grafana
+    - Restart InfluxDB
 
 - name: Install Forgejo metrics token for Prometheus
   ansible.builtin.copy:
@@ -75,12 +86,79 @@
   notify:
     - Restart Prometheus
 
+- name: Install Prometheus alert rules
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/monitoring/prometheus/rules/"
+    dest: "/root/grafana_stack/prometheus/rules/"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Prometheus
+
+- name: Install Grafana dashboard provisioning
+  ansible.builtin.copy:
+    src: "grafana/provisioning/dashboards/monitoring.yml"
+    dest: "/root/grafana_stack/grafana/provisioning/dashboards/monitoring.yml"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Grafana
+
+- name: Install Grafana datasource provisioning
+  ansible.builtin.copy:
+    src: "grafana/provisioning/datasources/monitoring.yml"
+    dest: "/root/grafana_stack/grafana/provisioning/datasources/monitoring.yml"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Grafana
+
+- name: Install generated Grafana dashboards
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/monitoring/grafana/dashboards/"
+    dest: "/root/grafana_stack/grafana/dashboards/"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Grafana
+
+- name: Install Alertmanager Telegram bot token
+  ansible.builtin.copy:
+    content: "{{ secrets.grafana.alerts.telegram.token }}\n"
+    dest: "/root/grafana_stack/alertmanager/telegram_bot_token"
+    owner: "65534"
+    group: "65534"
+    mode: "0400"
+  no_log: true
+  diff: false
+  notify:
+    - Restart Alertmanager
+
+- name: Render Alertmanager configuration
+  ansible.builtin.template:
+    src: "alertmanager/alertmanager.yml.j2"
+    dest: "/root/grafana_stack/alertmanager/alertmanager.yml"
+    owner: "root"
+    group: "root"
+    mode: "0644"
+  notify:
+    - Restart Alertmanager
+
+- name: Render InfluxDB init configuration
+  ansible.builtin.template:
+    src: "influxdb-init-scripts/setup.iql.j2"
+    dest: "/root/grafana_stack/influxdb-init-scripts/setup.iql"
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  notify:
+    - Restart InfluxDB
+
 - name: Ensure the Grafana stack is running
   community.docker.docker_compose_v2:
     project_src: "/root/grafana_stack/"
     state: present
-
-- name: Remove retired Grafana file provisioning files
-  ansible.builtin.file:
-    path: "/root/grafana_stack/grafana"
-    state: absent

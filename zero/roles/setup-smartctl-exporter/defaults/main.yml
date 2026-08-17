@@ -1,0 +1,13 @@
+---
+setup_smartctl_exporter_version: "0.14.0"
+setup_smartctl_exporter_architecture: "arm64"
+setup_smartctl_exporter_checksum: ""
+setup_smartctl_exporter_port: 9633
+setup_smartctl_exporter_install_root: "/opt/smartctl_exporter"
+setup_smartctl_exporter_cache_directory: "/var/cache/smartctl_exporter"
+setup_smartctl_exporter_install_directory: >-
+  {{ setup_smartctl_exporter_install_root }}/{{ setup_smartctl_exporter_version }}
+setup_smartctl_exporter_archive_path: >-
+  {{ setup_smartctl_exporter_cache_directory }}/smartctl_exporter-{{ setup_smartctl_exporter_version }}.linux-{{ setup_smartctl_exporter_architecture }}.tar.gz
+setup_smartctl_exporter_download_url: >-
+  https://github.com/prometheus-community/smartctl_exporter/releases/download/v{{ setup_smartctl_exporter_version }}/smartctl_exporter-{{ setup_smartctl_exporter_version }}.linux-{{ setup_smartctl_exporter_architecture }}.tar.gz

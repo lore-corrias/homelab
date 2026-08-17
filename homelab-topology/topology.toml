@@ -23,6 +23,9 @@ port = 9100
 [monitoring.zfs_exporter]
 port = 9134
 
+[monitoring.smartctl_exporter]
+port = 9633
+
 [monitoring.targets.headscale]
 job = "headscale"
 address = "headscale.tailnet.lorecorrias.dev"
@@ -33,6 +36,12 @@ scheme = "http"
 job = "node"
 address = "docker-vm.tailnet.lorecorrias.dev"
 port = 9100
+labels = { site = "lancelot", host = "nixos-docker", role = "docker" }
+
+[monitoring.targets.docker-vm-cadvisor]
+job = "cadvisor"
+address = "docker-vm.tailnet.lorecorrias.dev"
+port = 8080
 labels = { site = "lancelot", host = "nixos-docker", role = "docker" }
 
 [monitoring.targets.forgejo-runner-node]
@@ -78,6 +87,19 @@ address = "zero.tailnet.lorecorrias.dev"
 port = 9134
 scheme = "http"
 labels = { host = "zero" }
+
+[monitoring.targets.zero-smartctl]
+job = "smartctl"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9633
+scheme = "http"
+labels = { host = "zero" }
+
+[monitoring.targets.caddy]
+job = "caddy"
+address = "caddy.tailnet.lorecorrias.dev"
+port = 2019
+scheme = "http"
 
 # Prometheus reaches the PVE exporter through this Tailnet endpoint. The
 # exporter queries Proxmox locally through its Docker host gateway.
@@ -165,6 +187,8 @@ primary_interface = "docker"
 
 [hosts.nixos_forgejo_runner.interfaces.docker]
 network = "docker"
+address = "192.168.10.4"
+prefix_length = 24
 
 [hosts.nixos_headscale]
 enabled = true
@@ -210,6 +234,7 @@ hostname = "router"
 kind = "virtual_machine"
 managers = ["tofu"]
 primary_interface = "docker"
+vpn_ip = "100.64.0.5"
 
 [hosts.router.interfaces.wan]
 network = "wan"
@@ -266,7 +291,7 @@ subdomain = "grafana"
 host = "gawain"
 port = 3000
 visibility = "tailnet"
-vpn_ip = "100.64.0.9"
+vpn_ip = "100.64.0.16"
 
 # Non-HTTP ingress uses the same host and interface references.
 [stream_routes.forgejo_ssh]

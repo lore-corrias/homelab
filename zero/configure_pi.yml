@@ -22,6 +22,8 @@
       tags: ["zfs"]
     - role: setup-zfs-exporter
       tags: ["zfs_exporter"]
+    - role: setup-smartctl-exporter
+      tags: ["smartctl_exporter"]
     - role: setup-sanoid
       tags: ["sanoid"]
     - role: setup-docker
