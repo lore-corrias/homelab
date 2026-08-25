@@ -3,23 +3,119 @@
 {
   config,
   pkgs,
+  lib,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
 let
-  primaryAddress = host: host.interfaces.${host.primary_interface}.address;
-  komodo = homelabTopology.services.komodo;
-  forgejo = homelabTopology.services.forgejo;
-  headscale = homelabTopology.services.headscale;
-  headplane = homelabTopology.services.headplane;
-  routerUi = homelabTopology.services.router_ui;
-  forgejoSsh = homelabTopology.stream_routes.forgejo_ssh;
+  baseDomain = homelabTopology.site.base_domain;
+
+  # Filter out headscale and headplane so we can handle their custom logic manually
+  standardServices = lib.filterAttrs (
+    name: svc: name != "headscale" && name != "headplane" && (svc.caddy_managed or true)
+  ) homelabTopology.services;
+
+  # Build the virtualHosts iterating the services under the homelab topology, if they are caddy managed.
+  caddyServices = lib.filterAttrs (name: svc: (svc ? subdomain)) standardServices;
+
+  # Create the virtualHost from the services
+  dynamicVirtualHosts = lib.mapAttrs' (
+    name: svc:
+    let
+      targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
+    in
+    lib.nameValuePair "${svc.subdomain}.${baseDomain}" {
+      extraConfig = ''
+        ${lib.optionalString (svc.visibility or "" == "tailnet") "import tailnet_only"}
+
+        tls {
+          dns cloudflare {
+            api_token {env.CF_API_TOKEN}
+          }
+          resolvers 1.1.1.1 1.0.0.1
+        }
+
+        reverse_proxy ${targetIp}:${toString svc.port}
+      '';
+    }
+  ) caddyServices;
 in
 {
   services.caddy = {
     enable = true;
-    configFile = ./caddy/Caddyfile;
+
+    globalConfig = ''
+      servers {
+        0rtt off
+      }
+
+      layer4 {
+        :${toString homelabTopology.stream_routes.forgejo_ssh.listen_port} {
+          route {
+            proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.stream_routes.forgejo_ssh.host}:${toString homelabTopology.stream_routes.forgejo_ssh.port}
+          }
+        }
+      }
+
+      metrics {
+        per_host
+        observe_catchall_hosts
+      }
+    '';
+
+    virtualHosts = dynamicVirtualHosts // {
+      # Route Headscale control traffic and the Headplane dashboard.
+      "${homelabTopology.services.headscale.subdomain}.${baseDomain}" = {
+        extraConfig = ''
+          tls {
+            dns cloudflare {
+              api_token {env.CF_API_TOKEN}
+            }
+            resolvers 1.1.1.1 1.0.0.1
+          }
+
+          handle ${homelabTopology.services.headplane.path_prefix}* {
+            reverse_proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.services.headplane.host}:${toString homelabTopology.services.headplane.port}
+          }
+
+          handle {
+            reverse_proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.services.headplane.host}:${toString homelabTopology.services.headscale.port} {
+              header_up True-Client-IP {remote_host}
+              header_up X-Real-IP {remote_host}
+            }
+          }
+        '';
+      };
+
+      # Allow the Prometheus host to reach the metrics port
+      # "http://:2019" = {
+      #   extraConfig = ''
+      #     bind ${homelabTopology.hosts.nixos_caddy.vpn_ip}
+      #
+      #     @not_prometheus not remote_ip ${homelabTopology.services.grafana.vpn_ip}
+      #     respond @not_prometheus 403
+      #
+      #     @metrics path /metrics
+      #     handle @metrics {
+      #       reverse_proxy 127.0.0.1:2019 {
+      #         header_up Host localhost:2019
+      #       }
+      #     }
+      #
+      #     respond 404
+      #   '';
+      # };
+    };
+
+    extraConfig = ''
+      # Define the tailnet_only snippet used by the dynamic hosts
+      (tailnet_only) {
+        @outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+        respond @outside_tailnet 403
+      }
+    '';
 
     # Load credentials and secrets from the sops-encrypted env file
     environmentFile = config.sops.secrets."caddy".path;
@@ -32,29 +128,5 @@ in
       ];
       hash = "sha256-6HJkIfqacmsEaubClOVjzPM+7Jy5Z7xHVORzf6+5OxU=";
     };
-  };
-
-  systemd.services.caddy.environment = {
-    TOPOLOGY_BASE_DOMAIN = homelabTopology.site.base_domain;
-    TOPOLOGY_KOMODO_SUBDOMAIN = komodo.subdomain;
-    TOPOLOGY_KOMODO_PORT = toString komodo.port;
-    TOPOLOGY_FORGEJO_SUBDOMAIN = forgejo.subdomain;
-    TOPOLOGY_FORGEJO_PORT = toString forgejo.port;
-    TOPOLOGY_HEADSCALE_SUBDOMAIN = headscale.subdomain;
-    TOPOLOGY_HEADSCALE_PORT = toString headscale.port;
-    TOPOLOGY_HEADPLANE_PORT = toString headplane.port;
-    TOPOLOGY_HEADPLANE_PATH_PREFIX = headplane.path_prefix;
-    TOPOLOGY_ROUTER_SUBDOMAIN = routerUi.subdomain;
-    TOPOLOGY_ROUTER_UI_PORT = toString routerUi.port;
-    TOPOLOGY_FORGEJO_SSH_LISTEN_PORT = toString forgejoSsh.listen_port;
-    TOPOLOGY_FORGEJO_SSH_PORT = toString forgejoSsh.port;
-    TOPOLOGY_NIXOS_DOCKER_ADDRESS = primaryAddress homelabTopology.hosts.nixos_docker;
-    TOPOLOGY_ZERO_ADDRESS = primaryAddress homelabTopology.hosts.zero;
-    TOPOLOGY_HEADSCALE_ADDRESS = primaryAddress homelabTopology.hosts.nixos_headscale;
-    TOPOLOGY_ROUTER_WAN_ADDRESS = homelabTopology.hosts.router.interfaces.wan.address;
-    GRAFANA_SUBDOMAIN = homelabTopology.services.grafana.subdomain;
-    GRAFANA_ADDRESS = homelabTopology.services.grafana.vpn_ip;
-    GRAFANA_PORT = toString homelabTopology.services.grafana.port;
-    CADDY_TAILSCALE_ADDRESS = homelabTopology.hosts.nixos_caddy.vpn_ip;
   };
 }

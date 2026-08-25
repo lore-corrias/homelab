@@ -41,6 +41,6 @@ jobs:
           RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
         run: >-
           nix run
-          --inputs-from path:./lancelot/nixos-git-runner
+          --inputs-from path:./lancelot/nixos-forgejo-runner
           nixpkgs#renovate
           -- "${{ forgejo.repository }}"

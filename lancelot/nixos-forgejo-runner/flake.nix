@@ -50,9 +50,11 @@
           (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
           (import "${nixos_auto_upgrade}/nixos-auto-upgrade.nix" {
             configuration = "nixos-forgejo-runner";
-            flakeDirectory = "lancelot/nixos-git-runner";
+            flakeDirectory = "lancelot/nixos-fogejo-runner";
           })
-          (import "${nixos_node_exporter}/nixos-node-exporter.nix")
+          (import "${nixos_node_exporter}/nixos-node-exporter.nix" {
+            nodePort = topology.monitoring.targets.forgejo-runner-node.port;
+          })
           ./configuration.nix
           sops-nix.nixosModules.sops
         ];

@@ -7,12 +7,12 @@ on:
       - ".forgejo/workflows/nix-build.yml"
       - "homelab-topology/**"
       - "lancelot/nixos-auto-upgrade.nix"
-      - "lancelot/nixos-git-runner/**"
+      - "lancelot/nixos-forgejo-runner/**"
 
 jobs:
   build:
     uses: ./.forgejo/workflows/nix-build.yml
     with:
       display_name: NixOS Forgejo runner
-      flake_path: lancelot/nixos-git-runner
+      flake_path: lancelot/nixos-forgejo-runner
       configuration: nixos-forgejo-runner

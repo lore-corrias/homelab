@@ -6,13 +6,15 @@
   lib,
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
 let
   caddyHost = homelabTopology.hosts.nixos_caddy;
-  caddyInterface = caddyHost.interfaces.${caddyHost.primary_interface};
-  caddyNetwork = homelabTopology.networks.${caddyInterface.network};
+
+  # Get the list of interfaces and build the network configuration
+  dynamicNetworks = topologyHelpers.getSystemdHostInterfaces caddyHost.interfaces;
 in
 {
   imports = [
@@ -35,20 +37,14 @@ in
       interfaces."tailscale0".allowedTCPPorts = [
         22
         homelabTopology.stream_routes.forgejo_ssh.listen_port
-        9443
         # Allow node exporter and caddy metrics connections via Tailscale
-        homelabTopology.monitoring.node_exporter.port
+        homelabTopology.monitoring.targets.caddy-node.port
         homelabTopology.monitoring.targets.caddy.port
       ];
     };
   };
 
-  systemd.network.networks."10-uplink" = {
-    matchConfig.Name = "en*";
-    address = [ "${caddyInterface.address}/${toString caddyInterface.prefix_length}" ];
-    routes = [ { Gateway = caddyNetwork.gateway; } ];
-    networkConfig.DNS = caddyNetwork.dns_servers;
-  };
+  systemd.network.networks = dynamicNetworks;
 
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.

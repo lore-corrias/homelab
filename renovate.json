@@ -16,7 +16,7 @@
       "customType": "regex",
       "description": "Track Forgejo runner container images",
       "managerFilePatterns": [
-        "/^lancelot/nixos-git-runner/forgejo-runner\\.nix$/"
+        "/^lancelot/nixos-forgejo-runner/forgejo-runner\\.nix$/"
       ],
       "matchStrings": [
         "docker://(?<depName>ghcr\\.io/catthehacker/ubuntu):(?<currentValue>[^@\\s\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})"

@@ -16,25 +16,26 @@
     ./tailscale-exporter.nix
   ];
 
-  # Open ports in the firewall.
-  networking.firewall = {
-    enable = true;
-    allowedTCPPorts = [
-      homelabTopology.services.headplane.port
-      homelabTopology.services.headscale.port
-    ];
+  networking = {
+    # Open ports in the firewall.
+    firewall = {
+      enable = true;
 
-    interfaces."tailscale0".allowedTCPPorts = [
-      # Allow connecting to the tailscale node exporter via Tailscale
-      9250
-      # Allow node exporter connections via Tailscale
-      homelabTopology.monitoring.node_exporter.port
-    ];
+      allowedTCPPorts = [
+        homelabTopology.services.headplane.port
+        homelabTopology.services.headscale.port
+      ];
+      # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
+      allowedUDPPorts = [ 3478 ];
+
+      interfaces."tailscale0".allowedTCPPorts = [
+        # Allow connecting to the tailscale node exporter via Tailscale
+        homelabTopology.monitoring.targets.headscale.port
+        # Allow node exporter connections via Tailscale
+        homelabTopology.monitoring.targets.headscale-node.port
+      ];
+    };
   };
-
-  # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
-  networking.firewall.allowedUDPPorts = [ 3478 ];
-  # Or disable the firewall altogether.
 
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.

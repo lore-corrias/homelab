@@ -29,7 +29,7 @@ in
         "-ec"
         ''
           export HEADSCALE_API_KEY="$(cat /run/secrets/headscale_api_key)"
-          exec /app/tailscale-exporter --listen-address ${headscaleAddress}:9250
+          exec /app/tailscale-exporter --listen-address ${headscaleAddress}:${toString homelabTopology.monitoring.targets.headscale.port}
         ''
       ];
       environment = {

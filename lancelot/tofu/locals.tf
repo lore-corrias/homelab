@@ -4,12 +4,12 @@ locals {
   proxmox            = local.topology.proxmox
   networks           = local.topology.networks
   hosts              = local.topology.hosts
-  docker_network     = local.networks.docker
-  caddy_network      = local.networks.caddy
-  management_network = local.networks.management
+  docker_network     = local.networks.vlan10
+  caddy_network      = local.networks.vlan30
+  management_network = local.networks.vlan99
   wan_network        = local.networks.wan
 
-  lancelot_wan_interface = local.hosts.lancelot.interfaces.wan
+  lancelot_wan_interface = local.hosts.lancelot.interfaces.eth0
 
   nixos_docker = local.hosts.nixos_docker
 

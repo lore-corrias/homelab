@@ -104,7 +104,9 @@
     // Allow connections to the DNS server of the router
     {
       "action": "accept",
-      "src": ["autogroup:member","tag:internal"],
+      "src": [
+        "*"
+      ],
       "proto": "tcp",
       "dst": [
         "router:53"
@@ -112,7 +114,9 @@
     },
     {
       "action": "accept",
-      "src": ["autogroup:member","tag:internal"],
+      "src": [
+        "*"
+      ],
       "proto": "udp",
       "dst": [
         "router:53"

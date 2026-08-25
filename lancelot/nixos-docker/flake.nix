@@ -28,6 +28,12 @@
       url = "path:..";
       flake = false;
     };
+
+    nixos_topology_helpers = {
+      url = "path:../topology-helpers";
+      flake = true;
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -38,6 +44,7 @@
       homelab_topology,
       nixos_auto_upgrade,
       nixos_node_exporter,
+      nixos_topology_helpers,
       ...
     }:
     let
@@ -50,6 +57,7 @@
 
         specialArgs = {
           homelabTopology = topology;
+          topologyHelpers = nixos_topology_helpers.lib topology;
         };
 
         modules = [
@@ -57,7 +65,9 @@
             configuration = "nixos-docker";
             flakeDirectory = "lancelot/nixos-docker";
           })
-          (import "${nixos_node_exporter}/nixos-node-exporter.nix")
+          (import "${nixos_node_exporter}/nixos-node-exporter.nix" {
+            nodePort = topology.monitoring.targets.docker-vm-node.port;
+          })
           ./configuration.nix
           sops-nix.nixosModules.sops
           disko.nixosModules.disko

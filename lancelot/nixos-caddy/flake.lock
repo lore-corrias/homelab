@@ -56,6 +56,22 @@
       },
       "parent": []
     },
+    "nixos_topology_helpers": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "../topology-helpers",
+        "type": "path"
+      },
+      "original": {
+        "path": "../topology-helpers",
+        "type": "path"
+      },
+      "parent": []
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1786201459,
@@ -78,6 +94,7 @@
         "homelab_topology": "homelab_topology",
         "nixos_auto_upgrade": "nixos_auto_upgrade",
         "nixos_node_exporter": "nixos_node_exporter",
+        "nixos_topology_helpers": "nixos_topology_helpers",
         "nixpkgs": "nixpkgs",
         "sops-nix": "sops-nix"
       }

@@ -2,12 +2,13 @@
   config,
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
 let
-  dockerHost = homelabTopology.hosts.nixos_docker;
-  dockerInterface = dockerHost.interfaces.${dockerHost.primary_interface};
+  dockerAddress = topologyHelpers.getHostPrimaryAddress homelabTopology.hosts.nixos_docker.hostname;
+
   komodoService = homelabTopology.services.komodo;
   komodoDir = "/home/lore/komodo";
   komodoBackupsDir = "${komodoDir}/backups";
@@ -49,7 +50,7 @@ in
     environment = {
       DOCKER_HOST = "unix:///run/user/%U/docker.sock";
       HOMELAB_TIME_ZONE = homelabTopology.site.time_zone;
-      KOMODO_BIND_ADDRESS = dockerInterface.address;
+      KOMODO_BIND_ADDRESS = dockerAddress;
       KOMODO_PORT = toString komodoService.port;
       KOMODO_PUBLIC_URL = "https://${komodoService.subdomain}.${homelabTopology.site.base_domain}";
     };

@@ -54,16 +54,18 @@ in
           # allowing them to be resolved via <service_subdomain>.<base_domain>.
           # To prevent Cloudflare from owning the DNS query, each domain is also added as a
           # split DNS entry, so that public records are not overridden from tailscale
-          nameservers.split = builtins.listToAttrs (
-            map (service: {
-              name = privateServiceDomain service;
-              value = [ "100.100.100.100" ];
-            }) privateServices
-          );
+          # nameservers.split = builtins.listToAttrs (
+          #   map (service: {
+          #     name = privateServiceDomain service;
+          #     value = [ "100.100.100.100" ];
+          #   }) privateServices
+          # );
 
           # Use the pfSense router as the default DNS server for clients
           nameservers.global = [
             routerVpnAddress
+            "1.1.1.1"
+            "1.0.0.1"
           ];
 
           extra_records = map (service: {

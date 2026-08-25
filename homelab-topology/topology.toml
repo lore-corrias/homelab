@@ -4,6 +4,8 @@
 # existing Lancelot and Zero topology so consumers can migrate incrementally.
 # Guren remains a planned host until its network assignment is known.
 
+# General configs
+
 [ssh]
 public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
 
@@ -12,19 +14,9 @@ base_domain = "lorecorrias.dev"
 time_zone = "Europe/Rome"
 tailnet_subdomain = "tailnet"
 
-# Configurations for monitoring services
-
+# ============================= MONITORING =============================
 [monitoring]
 scrape_interval = "30s"
-
-[monitoring.node_exporter]
-port = 9100
-
-[monitoring.zfs_exporter]
-port = 9134
-
-[monitoring.smartctl_exporter]
-port = 9633
 
 [monitoring.targets.headscale]
 job = "headscale"
@@ -36,13 +28,13 @@ scheme = "http"
 job = "node"
 address = "docker-vm.tailnet.lorecorrias.dev"
 port = 9100
-labels = { site = "lancelot", host = "nixos-docker", role = "docker" }
+labels = { site = "lancelot", host = "nixos_docker", role = "docker" }
 
 [monitoring.targets.docker-vm-cadvisor]
 job = "cadvisor"
 address = "docker-vm.tailnet.lorecorrias.dev"
 port = 8080
-labels = { site = "lancelot", host = "nixos-docker", role = "docker" }
+labels = { site = "lancelot", host = "nixos_docker", role = "docker" }
 
 [monitoring.targets.forgejo-runner-node]
 job = "node"
@@ -101,15 +93,8 @@ address = "caddy.tailnet.lorecorrias.dev"
 port = 2019
 scheme = "http"
 
-# Prometheus reaches the PVE exporter through this Tailnet endpoint. The
-# exporter queries Proxmox locally through its Docker host gateway.
-[monitoring.targets.proxmox]
-job = "pve"
-address = "pve.tailnet.lorecorrias.dev"
-port = 9221
-scheme = "http"
+# ============================= PROXMOX =============================
 
-# These names are physical topology facts, not Proxmox credentials.
 [proxmox]
 node_host = "lancelot"
 node_name = "pve"
@@ -118,19 +103,26 @@ homelab_bridge_ports = ["enx001060de8bcb"]
 wan_bridge = "vmbr0"
 wan_bridge_ports = ["nic0"]
 
-[networks.docker]
+# ============================= VLANS =============================
+
+[networks.lan]
+cidr = "192.168.1.0/24"
+gateway = "192.168.1.1"
+dns_servers = ["192.168.1.1"]
+
+[networks.vlan10]
 vlan_id = 10
 cidr = "192.168.10.0/24"
 gateway = "192.168.10.1"
 dns_servers = ["192.168.10.1"]
 
-[networks.caddy]
+[networks.vlan30]
 vlan_id = 30
 cidr = "192.168.30.0/24"
 gateway = "192.168.30.1"
 dns_servers = ["192.168.30.1"]
 
-[networks.management]
+[networks.vlan99]
 vlan_id = 99
 cidr = "192.168.99.0/24"
 gateway = "192.168.99.1"
@@ -140,122 +132,119 @@ dns_servers = ["192.168.99.1"]
 cidr = "192.168.0.0/24"
 gateway = "192.168.0.1"
 
-# Every host has named interfaces. Consumers use primary_interface unless a
-# service explicitly names a different interface.
+# ============================= HOSTS =============================
+
 [hosts.lancelot]
 enabled = true
 hostname = "pve"
-kind = "hypervisor"
-managers = ["tofu"]
-primary_interface = "wan"
+primary_interface = "eth0"
 
-[hosts.lancelot.interfaces.wan]
+[hosts.lancelot.interfaces.eth0]
 network = "wan"
 address = "192.168.0.137"
 prefix_length = 24
 
 [hosts.nixos_docker]
 enabled = true
-hostname = "nixos-docker"
-kind = "virtual_machine"
-managers = ["tofu", "nixos"]
-primary_interface = "docker"
+hostname = "nixos_docker"
+primary_interface = "eth0"
 
-[hosts.nixos_docker.interfaces.docker]
-network = "docker"
+[hosts.nixos_docker.interfaces.eth0]
+network = "vlan10"
 address = "192.168.10.2"
 prefix_length = 24
 
 [hosts.zero]
 enabled = true
 hostname = "zero"
-kind = "physical_machine"
-managers = ["ansible"]
-primary_interface = "docker"
+primary_interface = "eth0"
 
-[hosts.zero.interfaces.docker]
-network = "docker"
+[hosts.zero.interfaces.eth0]
+network = "vlan10"
 address = "192.168.10.3"
 prefix_length = 24
 
 [hosts.nixos_forgejo_runner]
 enabled = true
 hostname = "nixos-forgejo-runner"
-kind = "container"
-managers = ["tofu", "nixos"]
-primary_interface = "docker"
+primary_interface = "eth0"
 
-[hosts.nixos_forgejo_runner.interfaces.docker]
-network = "docker"
+[hosts.nixos_forgejo_runner.interfaces.eth0]
+network = "vlan10"
 address = "192.168.10.4"
 prefix_length = 24
 
 [hosts.nixos_headscale]
 enabled = true
 hostname = "nixos-headscale"
-kind = "container"
-managers = ["tofu", "nixos"]
-primary_interface = "docker"
+primary_interface = "eth0"
 vpn_ip = "100.64.0.12"
 
-[hosts.nixos_headscale.interfaces.docker]
-network = "docker"
+[hosts.nixos_headscale.interfaces.eth0]
+network = "vlan10"
 address = "192.168.10.5"
 prefix_length = 24
 
 [hosts.nixos_caddy]
 enabled = true
 hostname = "nixos-caddy"
-kind = "virtual_machine"
-managers = ["tofu", "nixos"]
-primary_interface = "caddy"
+primary_interface = "ens18"
 vpn_ip = "100.64.0.1"
 
-[hosts.nixos_caddy.interfaces.caddy]
-network = "caddy"
+[hosts.nixos_caddy.interfaces.ens18]
+network = "vlan30"
 address = "192.168.30.2"
 prefix_length = 24
 
 [hosts.bastion]
 enabled = true
 hostname = "bastion"
-kind = "virtual_machine"
-managers = ["tofu"]
-primary_interface = "management"
+primary_interface = "eth0"
 
-[hosts.bastion.interfaces.management]
-network = "management"
+[hosts.bastion.interfaces.eth0]
+network = "vlan99"
 address = "192.168.99.2"
 prefix_length = 24
 
 [hosts.router]
 enabled = true
 hostname = "router"
-kind = "virtual_machine"
-managers = ["tofu"]
-primary_interface = "docker"
+primary_interface = "vtnet0"
 vpn_ip = "100.64.0.5"
 
-[hosts.router.interfaces.wan]
+[hosts.router.interfaces.vtnet0]
 network = "wan"
 address = "192.168.0.73"
 prefix_length = 24
 
-[hosts.router.interfaces.docker]
-network = "docker"
+[hosts.router.interfaces.vtnet1]
+network = "lan"
+address = "192.168.1.1"
+prefix_length = 24
+
+[hosts.router.interfaces.vtnet1_10]
+network = "vlan10"
 address = "192.168.10.1"
 prefix_length = 24
 
-# Guren has no assigned address or manager yet, so active consumers should
-# ignore it until enabled and its interface data are added.
+[hosts.router.interfaces.vtnet1_30]
+network = "vlan30"
+address = "192.168.30.1"
+prefix_length = 24
+
+[hosts.router.interfaces.vtnet1_99]
+network = "vlan99"
+address = "192.168.99.1"
+prefix_length = 24
+
 [hosts.guren]
 enabled = false
 hostname = "guren"
 kind = "physical_machine"
 managers = []
 
-# An HTTP service's FQDN is derived as
-# "${subdomain}.${site.base_domain}". Its backend address comes from its host.
+# ============================= SERVICES =============================
+
 [services.komodo]
 subdomain = "komodo"
 host = "nixos_docker"
@@ -273,7 +262,6 @@ subdomain = "vpn"
 host = "nixos_headscale"
 port = 8080
 
-# This is a route within vpn.<base_domain>, not a separate public FQDN.
 [services.headplane]
 host = "nixos_headscale"
 port = 3000
@@ -293,7 +281,24 @@ port = 3000
 visibility = "tailnet"
 vpn_ip = "100.64.0.16"
 
-# Non-HTTP ingress uses the same host and interface references.
+[services.cwa]
+subdomain = "calibre"
+host = "nixos_docker"
+port = 8083
+visibility = "tailnet"
+
+[services.shelfmark]
+subdomain = "shelf"
+host = "nixos_docker"
+port = 8084
+visibility = "tailnet"
+
+[services.rss]
+subdomain = "rss"
+host = "nixos_docker"
+port = 8084
+visibility = "tailnet"
+
 [stream_routes.forgejo_ssh]
 listen_port = 22222
 host = "zero"

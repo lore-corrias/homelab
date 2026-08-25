@@ -8,11 +8,6 @@
   ...
 }:
 
-let
-  runnerHost = homelabTopology.hosts.nixos_forgejo_runner;
-  runnerInterface = runnerHost.interfaces.${runnerHost.primary_interface};
-  runnerNetwork = homelabTopology.networks.${runnerInterface.network};
-in
 {
   imports = [
     ./sops.nix
@@ -20,15 +15,6 @@ in
     ./docker.nix
     ./tailscale.nix
   ];
-
-  # Use pfSense so internal DNS overrides for homelab services are honored.
-  services.resolved = {
-    enable = true;
-    settings.Resolve = {
-      DNS = runnerNetwork.dns_servers;
-      FallbackDNS = [ ];
-    };
-  };
 
   # Open ports in the firewall.
   networking.firewall = {
@@ -38,7 +24,7 @@ in
       # Allow SSH connections via Tailscale
       22
       # Allow node exporter connections via Tailscale
-      homelabTopology.monitoring.node_exporter.port
+      homelabTopology.monitoring.targets.forgejo-runner-node.port
     ];
   };
   # networking.firewall.allowedUDPPorts = [ ... ];

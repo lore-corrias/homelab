@@ -6,13 +6,13 @@
   lib,
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
 let
   dockerHost = homelabTopology.hosts.nixos_docker;
-  dockerInterface = dockerHost.interfaces.${dockerHost.primary_interface};
-  dockerNetwork = homelabTopology.networks.${dockerInterface.network};
+  dynamicNetworks = topologyHelpers.getSystemdHostInterfaces dockerHost.interfaces;
 in
 {
   imports = [
@@ -63,22 +63,9 @@ in
   };
 
   networking = {
-    # Allow using nmcli/nmtui to manage connections
-    networkmanager.enable = true;
-
     hostName = dockerHost.hostname;
-
-    # Configure a static address under VLAN `10`
     useDHCP = false;
-    interfaces.eth0.ipv4.addresses = [
-      {
-        address = dockerInterface.address;
-        prefixLength = dockerInterface.prefix_length;
-      }
-    ];
-
-    defaultGateway = dockerNetwork.gateway;
-    nameservers = dockerNetwork.dns_servers;
+    useNetworkd = true;
 
     # Open ports in the firewall.
     firewall = {
@@ -86,18 +73,24 @@ in
 
       allowedTCPPorts = [
         homelabTopology.services.komodo.port
+        # Allow reaching services ports
+        homelabTopology.services.cwa.port
+        homelabTopology.services.shelfmark.port
       ];
 
       interfaces."tailscale0".allowedTCPPorts = [
         # Allow SSH connections via Tailscale
         22
         # Allow node exporter and cadvisor connections via Tailscale
-        homelabTopology.monitoring.node_exporter.port
+        homelabTopology.monitoring.targets.docker-vm-node.port
         homelabTopology.monitoring.targets.docker-vm-cadvisor.port
       ];
     };
-
   };
+
+  # Use networkd to manage networks
+  # Configure a static address under VLAN `10`
+  systemd.network.networks = dynamicNetworks;
 
   time.timeZone = homelabTopology.site.time_zone;
 
@@ -151,7 +144,6 @@ in
       daemon.settings = {
         # Default location for rootless docker's data
         data-root = "/home/lore/.local/docker";
-        dns = dockerNetwork.dns_servers;
       };
     };
   };
