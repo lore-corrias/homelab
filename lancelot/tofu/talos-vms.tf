@@ -1,0 +1,134 @@
+# Resource containing the Disk image of Talos
+resource "proxmox_download_file" "talos-disk-image" {
+  decompression_algorithm = "zst"
+  content_type            = "iso"
+  datastore_id            = var.proxmox-iso-pool-name
+  node_name               = local.proxmox.node_name
+  url                     = var.talos-disk-image-url
+  file_name               = var.talos-disk-filename
+  checksum                = var.talos-disk-image-checksum
+  checksum_algorithm      = "sha256"
+  overwrite               = false
+}
+
+# Resource creating the k8s controller with Talos
+resource "proxmox_virtual_environment_vm" "talos-controller-vm" {
+  name        = local.kubernetes.configs.controller_hostname
+  description = "Talos controller VM, part of the Kubernetes cluster."
+  tags        = ["talos", "controller", "kubernetes"]
+
+  node_name = local.proxmox.node_name
+  vm_id     = var.talos-worker-vm-base-id
+
+  machine = "q35"
+  bios    = "ovmf"
+
+  efi_disk {
+    datastore_id      = var.proxmox-disks-pool-name
+    type              = "4m"
+    pre_enrolled_keys = false
+  }
+
+  agent {
+    enabled = true
+  }
+
+  cpu {
+    cores = local.kubernetes.controller.cpu_cores
+    type  = "host"
+  }
+
+  memory {
+    dedicated = local.kubernetes.controller.memory_size
+  }
+
+  disk {
+    file_id     = proxmox_download_file.talos-disk-image.id
+    interface   = "scsi0"
+    file_format = "raw"
+    discard     = "on"
+    size        = local.kubernetes.controller.disk_size
+  }
+
+  boot_order = ["scsi0"]
+
+  network_device {
+    bridge  = local.proxmox.homelab_bridge
+    vlan_id = local.docker_network.vlan_id
+  }
+
+  operating_system {
+    type = "l26"
+  }
+
+  serial_device {
+
+  }
+
+  tpm_state {
+    datastore_id = var.proxmox-disks-pool-name
+    version      = "v2.0"
+  }
+}
+
+# Resource creating the k8s workers with Talos
+resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
+  for_each    = toset(local.kubernetes.configs.workers)
+  name        = "${local.kubernetes.configs.base_worker_hostname}${each.key}"
+  description = "Talos worker VM ${each.key}, part of the Kubernetes cluster."
+  tags        = ["talos", "kubernetes"]
+
+  node_name = local.proxmox.node_name
+  vm_id     = var.talos-worker-vm-base-id + local.kubernetes.workers["${each.value}"]["worker_index"] + 1
+
+  machine = "q35"
+  bios    = "ovmf"
+
+  efi_disk {
+    datastore_id      = var.proxmox-disks-pool-name
+    type              = "4m"
+    pre_enrolled_keys = false
+  }
+
+  agent {
+    enabled = true
+  }
+
+  cpu {
+    cores = local.kubernetes.workers["${each.key}"].cpu_cores
+    type  = "host"
+  }
+
+  memory {
+    dedicated = local.kubernetes.workers["${each.key}"].memory_size
+  }
+
+  disk {
+    file_id     = proxmox_download_file.talos-disk-image.id
+    interface   = "scsi0"
+    file_format = "raw"
+    iothread    = true
+    discard     = "on"
+    size        = local.kubernetes.workers["${each.key}"].disk_size
+  }
+
+  boot_order = ["scsi0"]
+
+  network_device {
+    bridge  = local.proxmox.homelab_bridge
+    vlan_id = local.docker_network.vlan_id
+  }
+
+  operating_system {
+    type = "l26"
+  }
+
+  serial_device {
+
+  }
+
+  tpm_state {
+    datastore_id = var.proxmox-disks-pool-name
+    version      = "v2.0"
+  }
+}

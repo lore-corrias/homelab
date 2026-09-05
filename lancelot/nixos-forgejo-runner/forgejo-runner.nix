@@ -25,6 +25,12 @@ in
         ## optionally provide native execution on the host:
         # "native:host"
       ];
+      settings = {
+        container = {
+          options = "-v /var/run/docker.sock:/var/run/docker.sock";
+          privileged = true;
+        };
+      };
     };
   };
 }

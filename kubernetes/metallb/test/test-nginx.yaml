@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metallb-test
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: metallb-test
+  template:
+    metadata:
+      labels:
+        app: metallb-test
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:stable-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: 8080
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metallb-test
+  namespace: default
+spec:
+  type: LoadBalancer
+  selector:
+    app: metallb-test
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

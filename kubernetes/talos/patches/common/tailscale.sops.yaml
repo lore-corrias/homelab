@@ -1,0 +1,21 @@
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: tailscale
+environment:
+    - ENC[AES256_GCM,data:DTeK9bVk8yhL5iux2mqcwe9ufFWaJgV3peEhcg4yDnijuiFdf1uHf8ZsGbfrB/KT2MCElgp2gOoTwW61ey1rcOj8ptvCiBClqZC93CRFX1YBqz3ACjIz8Ro+Ua67tCrlI0h+,iv:8MsPBDAK95zt5y39qQ5j1wjeZIZH2GawwwLf5yzEcYM=,tag:EZx5Xi3QpzLUd9QvgXoXBg==,type:str]
+    - ENC[AES256_GCM,data:EWyubIZa6ha2nbEUmracACb2O2GSoBkUdk1tmGrB1ST2eWWRso31b814Vqa9Lh0RCsc0EkRwaBQ=,iv:kiBh3W6dCrNQNNq2ziy4QTK8GKhj6PdRXytNQZxcxwk=,tag:5sjIA3cMw+tzwo0WffrY6Q==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBGdzlDcUJZR3k5VUlMZWxa
+            Ny9BYWc5czJzNE9EUVJxOHM2VXlHRk0xcEJBCmdvNTRGN0JxNTQzdFVQYzl6eUNr
+            UzFsbHhPRnFCcERiOGdXOHl1NWpJUkUKLS0tIDF1Wk43VVNqYUd2U3h3TFJidzRk
+            NVpHWkhUaXFNY0U3RU9ENjMwc21VdUUKRy7d1keNI6s4qlb60kaoOUNThPlwSvc4
+            mFZ9saLHU6OaiHb1OrIsQ8cqmZR0JSSr1NGJzYImL2H93lNV/iXyIw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
+    encrypted_regex: ^(environment)$
+    lastmodified: "2026-08-30T10:49:44Z"
+    mac: ENC[AES256_GCM,data:3mw4rYsUou+bTWbv5I0BXrbb2rv0CjhNw0gnh0Icoejk768GER44jB+Zdms8t7U20yqGm2Qy21wnxw0BBQq3gmSMyOAjO9w3+VyuxoLvWt+I/GUVsizmVfB0gU8zV4bvvoNc9exfm9GqhggPmBAtLdgpLaxNDKUzLUdgL6DozzQ=,iv:x44Jq0tOxUjCLktEHBbgdgrEpaKYDf6jFevlxx8v4qQ=,tag:h5G/ED6fLxT/pK7wjeBuUQ==,type:str]
+    version: 3.13.2

@@ -12,6 +12,9 @@
 
     // Metrics containers have access to metric ports of other peers.
     "tag:metrics": ["group:admin"],
+
+    // Kubernetes nodes
+    "tag:k8s": ["group:admin"],
   },
 
   "hosts": {
@@ -30,6 +33,14 @@
         "caddy:443",
         "caddy:22222",
       ],
+    },
+
+    // Temporarily allow connecting to the 192.168.10.0/24 subnet
+    // to adminiser Talos nodes configuration
+    {
+      "action": "accept",
+      "src": ["*"],
+      "dst": ["192.168.10.0/24:*"]
     },
 
     // Permit the monitoring VPS to scrape explicitly exposed metrics.

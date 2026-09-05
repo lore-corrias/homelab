@@ -7,7 +7,7 @@
 }:
 
 let
-  dockerAddress = topologyHelpers.getHostPrimaryAddress homelabTopology.hosts.nixos_docker.hostname;
+  dockerAddress = topologyHelpers.getHostPrimaryAddress homelabTopology.hosts.dockervm.hostname;
 
   komodoService = homelabTopology.services.komodo;
   komodoDir = "/home/lore/komodo";

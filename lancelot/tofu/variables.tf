@@ -205,6 +205,28 @@ variable "forgejo-runner-lxc-ssh-pubkey" {
   description = "SSH public key authorized for the Forgejo runner LXC root account."
 }
 
+## Talos VMs
+
+variable "talos-worker-vm-base-id" {
+  type        = number
+  description = "Base of the k8s workers' VM id. Any worker node will be <base> + <n_node> + 1. Will be the ID of the controller VM."
+}
+
+variable "talos-disk-image-url" {
+  type        = string
+  description = "URL to the image of the disk, XZ-compressed."
+}
+
+variable "talos-disk-filename" {
+  type        = string
+  description = "Name of the file where the disk image is saved."
+}
+
+variable "talos-disk-image-checksum" {
+  type        = string
+  description = "SHA256 checksum of the Talos disk image."
+}
+
 ## Headscale LXC
 variable "headscale-lxc-template-filename" {
   type        = string

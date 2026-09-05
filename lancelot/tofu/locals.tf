@@ -9,9 +9,11 @@ locals {
   management_network = local.networks.vlan99
   wan_network        = local.networks.wan
 
+  kubernetes = local.topology.kubernetes
+
   lancelot_wan_interface = local.hosts.lancelot.interfaces.eth0
 
-  nixos_docker = local.hosts.nixos_docker
+  nixos_docker = local.hosts.dockervm
 
   caddy = local.hosts.nixos_caddy
 

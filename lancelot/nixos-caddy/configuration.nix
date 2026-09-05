@@ -33,9 +33,11 @@ in
       allowedTCPPorts = [
         80
         443
+        5201
       ];
       interfaces."tailscale0".allowedTCPPorts = [
         22
+        5201
         homelabTopology.stream_routes.forgejo_ssh.listen_port
         # Allow node exporter and caddy metrics connections via Tailscale
         homelabTopology.monitoring.targets.caddy-node.port

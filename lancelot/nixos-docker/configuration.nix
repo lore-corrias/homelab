@@ -11,7 +11,7 @@
 }:
 
 let
-  dockerHost = homelabTopology.hosts.nixos_docker;
+  dockerHost = homelabTopology.hosts.dockervm;
   dynamicNetworks = topologyHelpers.getSystemdHostInterfaces dockerHost.interfaces;
 in
 {
