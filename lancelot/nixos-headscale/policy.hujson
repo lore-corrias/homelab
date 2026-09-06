@@ -35,6 +35,14 @@
       ],
     },
 
+    // Kubernetes nodes use Caddy as the private OCI registry endpoint.
+    {
+      "action": "accept",
+      "src": ["tag:k8s"],
+      "proto": "tcp",
+      "dst": ["caddy:443"],
+    },
+
     // Temporarily allow connecting to the 192.168.10.0/24 subnet
     // to adminiser Talos nodes configuration
     {
