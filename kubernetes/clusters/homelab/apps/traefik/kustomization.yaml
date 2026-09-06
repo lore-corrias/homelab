@@ -7,4 +7,5 @@ resources:
   - ./namespace.yaml
   - ./helmrepo-traefik.yaml
   - ./helmrelease-traefik.yaml
+  - ./whoami.yaml
   - ./secrets

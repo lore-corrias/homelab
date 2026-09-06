@@ -32,10 +32,10 @@ spec:
       - secretRef:
           name: cloudflare-credentials
 
-    persistence:
-      enabled: true
-      path: /data
-      size: 128Mi
+    # persistence:
+    #   enabled: true
+    #   path: /data
+    #   size: 128Mi
 
     tlsStore:
       default:
