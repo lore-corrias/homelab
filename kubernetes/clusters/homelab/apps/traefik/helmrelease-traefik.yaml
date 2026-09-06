@@ -89,7 +89,7 @@ spec:
         service:
           enabled: true
         serviceMonitor:
-          enabled: true
+          enabled: false
 
     # Pod disruption budget for high availability
     podDisruptionBudget:
