@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../infrastructure/metallb
+  - ../../infrastructure/coredns
+  # Flux decrypts this after the OCI source is available. The remaining
+  # flux-system resources are bootstrapped directly with kubectl.
+  - ./flux-system/oci-auth.sops.yaml

@@ -1,0 +1,13 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: homelab
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://git.lorecorrias.dev/lore-corrias/homelab/manifests
+  ref:
+    tag: latest
+  provider: generic
+  secretRef:
+    name: oci-auth

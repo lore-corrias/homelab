@@ -1,0 +1,49 @@
+name: publish-flux-artifact
+
+on:
+  push:
+    branches:
+      - 'main'
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  OCI_REPO: "oci://git.lorecorrias.dev/lore-corrias/homelab/manifests"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: https://github.com/actions/checkout@v4
+
+      - name: Setup Flux CLI
+        uses: https://github.com/fluxcd/flux2/action@main
+
+      - name: Log in to Forgejo Container Registry
+        env:
+          FORGEJO_USERNAME: ${{ secrets.PACKAGE_USERNAME }}
+          FORGEJO_PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$FORGEJO_PACKAGE_TOKEN" | docker login git.lorecorrias.dev \
+            --username "$FORGEJO_USERNAME" \
+            --password-stdin
+
+      - name: Push Kubernetes source
+        run: |
+          set -euo pipefail
+          GIT_SHA="$(git rev-parse HEAD)"
+          ARTIFACT_TAG="${GIT_SHA:0:12}"
+          flux push artifact "${OCI_REPO}:${ARTIFACT_TAG}" \
+            --path="./kubernetes" \
+            --source="$(git config --get remote.origin.url)" \
+            --revision="main@sha1:${GIT_SHA}"
+
+      - name: Promote artifact
+        run: |
+          set -euo pipefail
+          GIT_SHA="$(git rev-parse HEAD)"
+          flux tag artifact "${OCI_REPO}:${GIT_SHA:0:12}" --tag latest
