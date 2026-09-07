@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ../../infrastructure/metallb
   - ../../infrastructure/coredns
+  - ../../infrastructure/longhorn
   # Flux decrypts this after the OCI source is available. The remaining
   # flux-system resources are bootstrapped directly with kubectl.
   - ./flux-system/oci-auth.sops.yaml

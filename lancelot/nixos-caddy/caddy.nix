@@ -66,6 +66,27 @@ in
     '';
 
     virtualHosts = dynamicVirtualHosts // {
+      "longhorn.${baseDomain}" = {
+        extraConfig = ''
+          import tailnet_only
+
+          tls {
+            dns cloudflare {
+              api_token {env.CF_API_TOKEN}
+            }
+            resolvers 1.1.1.1 1.0.0.1
+          }
+
+          reverse_proxy ${homelabTopology.kubernetes.load_balancer.address}:443 {
+            header_up Host {host}
+
+            transport http {
+              tls_insecure_skip_verify
+            }
+          }
+        '';
+      };
+
       # Route Headscale control traffic and the Headplane dashboard.
       "${homelabTopology.services.headscale.subdomain}.${baseDomain}" = {
         extraConfig = ''
