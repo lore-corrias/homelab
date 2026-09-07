@@ -1,0 +1,19 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ctfd
+  namespace: ctfd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: ctfd.lorecorrias.dev
+      http:
+        paths:
+          - backend:
+              service:
+                name: ctfd
+                port:
+                  number: 3000
+            path: /
+            pathType: ImplementationSpecific

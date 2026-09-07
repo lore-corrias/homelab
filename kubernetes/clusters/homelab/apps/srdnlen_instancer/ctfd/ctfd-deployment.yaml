@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ctfd
+  namespace: ctfd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ctfd
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: ctfd
+    spec:
+      containers:
+        - env:
+            - name: ACCESS_LOG
+              value: "-"
+            - name: DATABASE_URL
+              value: mysql+pymysql://ctfd:ctfd@db/ctfd
+            - name: ERROR_LOG
+              value: "-"
+            - name: LOG_FOLDER
+              value: /var/log/CTFd
+            - name: REDIS_URL
+              value: redis://cache:6379
+            - name: REVERSE_PROXY
+              value: "true"
+            - name: UPLOAD_FOLDER
+              value: /var/uploads
+            - name: WORKERS
+              value: "1"
+          image: docker.io/ctfd/ctfd:latest
+          livenessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          name: ctfd
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /var/uploads
+              name: ctfd-uploads
+      restartPolicy: Always
+      volumes:
+        - name: ctfd-uploads
+          persistentVolumeClaim:
+            claimName: ctfd-uploads

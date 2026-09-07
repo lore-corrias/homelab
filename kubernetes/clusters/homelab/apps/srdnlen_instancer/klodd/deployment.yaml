@@ -1,0 +1,31 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: klodd
+  namespace: klodd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: klodd
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: klodd
+    spec:
+      serviceAccountName: klodd
+      volumes:
+        - name: config
+          secret:
+            secretName: klodd
+      containers:
+        - name: klodd
+          image: ghcr.io/tjcsec/klodd:master
+          volumeMounts:
+            - name: config
+              mountPath: /app/config/
+              readOnly: true
+          ports:
+            - name: public
+              containerPort: 5000
