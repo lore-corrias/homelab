@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ctfd-setup
+  namespace: ctfd
+spec:
+  template:
+    spec:
+      containers:
+        - name: ctfd
+          image: ctferio/ctfd-setup:v1.8.6
+          args:
+            - --url=http://ctfd.ctfd.svc:3000
+            - --file=/config/.ctfd.yaml
+          volumeMounts:
+            - name: ctfd-setup-config
+              mountPath: /config
+              readOnly: true
+          volumes:
+            - name: ctfd-setup-config
+              configMap:
+                name: ctfd-setup-config
+          env:
+            - name: CTFD_ADMIN_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: ctfd-setup-credentials
+                  key: admin-name
+            - name: CTFD_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: ctfd-setup-credentials
+                  key: admin-email
+            - name: CTFD_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ctfd-setup-credentials
+                  key: admin-password
+      restartPolicy: Never
+  backoffLimit: 4
