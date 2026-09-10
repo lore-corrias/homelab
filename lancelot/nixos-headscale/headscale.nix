@@ -68,18 +68,12 @@ in
             "1.0.0.1"
           ];
 
-          extra_records = map (service: {
-            name = privateServiceDomain service;
-            type = "A";
-            value = reverseProxyVpnAddress;
-          }) privateServices ++ [
-            # Longhorn is reached through Caddy but runs behind the Kubernetes load balancer.
-            {
-              name = "longhorn.${headscaleBaseDomain}";
+          extra_records =
+            map (service: {
+              name = privateServiceDomain service;
               type = "A";
               value = reverseProxyVpnAddress;
-            }
-          ];
+            }) privateServices;
         };
         # This relay is appended to the public DERP map as a low-latency fallback.
         derp.server = {

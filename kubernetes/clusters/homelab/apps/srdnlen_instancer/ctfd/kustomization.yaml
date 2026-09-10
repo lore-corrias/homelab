@@ -13,5 +13,8 @@ resources:
   - ./ctfd-namespace.yaml
   - ./ctfd-service.yaml
   - ./ctfd-uploads-persistentvolumeclaim.yaml
+  - ./ctfd-setup-config.yaml
+  - ./ctfd-setup-job.yaml
+  - ./ctfd-setup-secrets.sops.yaml
   - ./db-deployment.yaml
   - ./db-service.yaml

@@ -16,10 +16,6 @@ spec:
             - name: ctfd-setup-config
               mountPath: /config
               readOnly: true
-          volumes:
-            - name: ctfd-setup-config
-              configMap:
-                name: ctfd-setup-config
           env:
             - name: CTFD_ADMIN_NAME
               valueFrom:
@@ -36,5 +32,9 @@ spec:
                 secretKeyRef:
                   name: ctfd-setup-credentials
                   key: admin-password
+      volumes:
+        - name: ctfd-setup-config
+          configMap:
+            name: ctfd-setup-config
       restartPolicy: Never
   backoffLimit: 4

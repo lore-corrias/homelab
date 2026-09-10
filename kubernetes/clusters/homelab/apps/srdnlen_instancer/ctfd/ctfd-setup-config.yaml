@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: ctfd-setup
+  name: ctfd-setup-config
   namespace: ctfd
 data:
   .ctfd.yaml: |

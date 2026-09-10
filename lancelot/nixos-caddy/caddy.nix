@@ -20,24 +20,41 @@ let
   # Build the virtualHosts iterating the services under the homelab topology, if they are caddy managed.
   caddyServices = lib.filterAttrs (name: svc: (svc ? subdomain)) standardServices;
 
+  isKubernetesService = svc: (svc.caddy_target or "direct") == "kubernetes";
+
+  serviceUpstream = svc:
+    if isKubernetesService svc then
+      "${homelabTopology.kubernetes.load_balancer.address}:443"
+    else
+      let
+        targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
+      in
+      "${targetIp}:${toString svc.port}";
+
+  # Traefik selects its backend from the original Host header. Its certificate is
+  # issued for the requested domain, while Caddy connects to the load balancer IP.
+  serviceReverseProxy = svc:
+    if isKubernetesService svc then
+      ''
+        reverse_proxy ${serviceUpstream svc} {
+          header_up Host {host}
+
+          transport http {
+            tls_insecure_skip_verify
+          }
+        }
+      ''
+    else
+      "reverse_proxy ${serviceUpstream svc}";
+
   # Create the virtualHost from the services
   dynamicVirtualHosts = lib.mapAttrs' (
     name: svc:
-    let
-      targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
-    in
     lib.nameValuePair "${svc.subdomain}.${baseDomain}" {
       extraConfig = ''
         ${lib.optionalString (svc.visibility or "" == "tailnet") "import tailnet_only"}
 
-        tls {
-          dns cloudflare {
-            api_token {env.CF_API_TOKEN}
-          }
-          resolvers 1.1.1.1 1.0.0.1
-        }
-
-        reverse_proxy ${targetIp}:${toString svc.port}
+        ${serviceReverseProxy svc}
       '';
     }
   ) caddyServices;
@@ -66,10 +83,10 @@ in
     '';
 
     virtualHosts = dynamicVirtualHosts // {
-      "longhorn.${baseDomain}" = {
+      # Caddy reuses this DNS-validated certificate for exact first-level hosts.
+      # Abort prevents the wildcard site from serving unconfigured subdomains.
+      "*.${baseDomain}" = {
         extraConfig = ''
-          import tailnet_only
-
           tls {
             dns cloudflare {
               api_token {env.CF_API_TOKEN}
@@ -77,26 +94,13 @@ in
             resolvers 1.1.1.1 1.0.0.1
           }
 
-          reverse_proxy ${homelabTopology.kubernetes.load_balancer.address}:443 {
-            header_up Host {host}
-
-            transport http {
-              tls_insecure_skip_verify
-            }
-          }
+          abort
         '';
       };
 
       # Route Headscale control traffic and the Headplane dashboard.
       "${homelabTopology.services.headscale.subdomain}.${baseDomain}" = {
         extraConfig = ''
-          tls {
-            dns cloudflare {
-              api_token {env.CF_API_TOKEN}
-            }
-            resolvers 1.1.1.1 1.0.0.1
-          }
-
           handle ${homelabTopology.services.headplane.path_prefix}* {
             reverse_proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.services.headplane.host}:${toString homelabTopology.services.headplane.port}
           }
