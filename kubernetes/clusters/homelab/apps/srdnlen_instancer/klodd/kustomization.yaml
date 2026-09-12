@@ -9,3 +9,4 @@ resources:
   - deployment.yaml
   - klodd.yaml
   - service.yaml
+  - token-auth
