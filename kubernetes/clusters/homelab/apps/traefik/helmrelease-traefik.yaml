@@ -1,5 +1,5 @@
 ---
-# From https://oneuptime.com/blog/post/2026-03-05-helmrelease-deploy-traefik-flux/view
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -28,27 +28,63 @@ spec:
       retries: 3
       strategy: rollback
   values:
-    envFrom:
-      - secretRef:
-          name: cloudflare-credentials
+    providers:
+      kubernetesGateway:
+        enabled: true
 
-    # persistence:
-    #   enabled: true
-    #   path: /data
-    #   size: 128Mi
+    gateway:
+      enabled: false
 
-    tlsStore:
-      default:
-        defaultGeneratedCert:
-          resolver: cloudflare
-          domain:
-            main: lorecorrias.dev
-            sans:
-              - "*.lorecorrias.dev"
-              - "*.chall.lorecorrias.dev"
+    gatewayClass:
+      enabled: true
 
     deployment:
       replicas: 1
+      additionalVolumes:
+        - name: tailscale-state
+          persistentVolumeClaim:
+            claimName: traefik-tailscale-state
+      additionalContainers:
+        - name: tailscale
+          image: ghcr.io/tailscale/tailscale:latest
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: traefik-tailscale-auth
+                  key: authkey
+            - name: TS_AUTH_ONCE
+              value: "true"
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            - name: TS_HOSTNAME
+              value: "traefik"
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+            - name: TS_USERSPACE
+              value: "false"
+            - name: TS_ENABLE_METRICS
+              value: "true"
+            - name: TS_EXTRA_ARGS
+              value: >-
+                --login-server=https://vpn.${BASE_DOMAIN}
+          volumeMounts:
+            - name: tailscale-state
+              mountPath: /var/lib/tailscale
+          ports:
+            - name: ts-metrics
+              containerPort: 9002
+              protocol: TCP
+
+    updateStrategy:
+      type: Recreate
 
     resources:
       requests:
@@ -90,11 +126,6 @@ spec:
           enabled: true
         serviceMonitor:
           enabled: false
-
-    # Pod disruption budget for high availability
-    podDisruptionBudget:
-      enabled: true
-      minAvailable: 1
 
     # Node affinity for spreading across nodes
     topologySpreadConstraints:

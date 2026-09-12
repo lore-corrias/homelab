@@ -17,35 +17,20 @@ let
     name: svc: name != "headscale" && name != "headplane" && (svc.caddy_managed or true)
   ) homelabTopology.services;
 
-  # Build the virtualHosts iterating the services under the homelab topology, if they are caddy managed.
-  caddyServices = lib.filterAttrs (name: svc: (svc ? subdomain)) standardServices;
-
   isKubernetesService = svc: (svc.caddy_target or "direct") == "kubernetes";
 
+  # Kubernetes services are exposed directly through Traefik on the Tailnet.
+  caddyServices = lib.filterAttrs (
+    _: svc: (svc ? subdomain) && !(isKubernetesService svc)
+  ) standardServices;
+
   serviceUpstream = svc:
-    if isKubernetesService svc then
-      "${homelabTopology.kubernetes.load_balancer.address}:443"
-    else
-      let
-        targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
-      in
-      "${targetIp}:${toString svc.port}";
+    let
+      targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
+    in
+    "${targetIp}:${toString svc.port}";
 
-  # Traefik selects its backend from the original Host header. Its certificate is
-  # issued for the requested domain, while Caddy connects to the load balancer IP.
-  serviceReverseProxy = svc:
-    if isKubernetesService svc then
-      ''
-        reverse_proxy ${serviceUpstream svc} {
-          header_up Host {host}
-
-          transport http {
-            tls_insecure_skip_verify
-          }
-        }
-      ''
-    else
-      "reverse_proxy ${serviceUpstream svc}";
+  serviceReverseProxy = svc: "reverse_proxy ${serviceUpstream svc}";
 
   # Create the virtualHost from the services
   dynamicVirtualHosts = lib.mapAttrs' (
@@ -83,6 +68,28 @@ in
     '';
 
     virtualHosts = dynamicVirtualHosts // {
+      # Klodd creates one HTTP hostname per running challenge instance. This
+      # wildcard is more specific than the catch-all site below and preserves
+      # the Host header so Traefik can select the generated IngressRoute.
+      "*.chall.${baseDomain}" = {
+        extraConfig = ''
+          tls {
+            dns cloudflare {
+              api_token {env.CF_API_TOKEN}
+            }
+            resolvers 1.1.1.1 1.0.0.1
+          }
+
+          reverse_proxy ${homelabTopology.kubernetes.load_balancer.address}:443 {
+            header_up Host {host}
+
+            transport http {
+              tls_insecure_skip_verify
+            }
+          }
+        '';
+      };
+
       # Caddy reuses this DNS-validated certificate for exact first-level hosts.
       # Abort prevents the wildcard site from serving unconfigured subdomains.
       "*.${baseDomain}" = {

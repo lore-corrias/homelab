@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: traefik-tailscale-auth
+    namespace: traefik
+type: Opaque
+stringData:
+    authkey: ENC[AES256_GCM,data:GZZgWAOq1qZltXfOgonru+SCDY6QE7iMa/e8qLwIybp+SyWY0kcAXvs9dxZ1sSfi1vyjlne2oHZj5XPiNVK7CwcOpQDir618yLn79SvvFNRv7se9r8bAtA==,iv:gHDG4uaKXndbxrmHsM1dYUIPkIshbrPn0nXf6N/7QBs=,tag:q6WM4JYbd/uJ0KnpWJLeRQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSByWmVKazJ4VDFXYU5GY1Nr
+            ODdpdmlIN3pJbjRsYWFIOEcySkkxcGczSW1zCnVFblNlV3FkaXhHdzNvSDdYUUJr
+            eWtmbnJlditOajN5OVhJbnBZQWRyU1kKLS0tIEFSUUM2VG1JNFdxcUpYSnBITGJz
+            cHAvdE1aMlNUQ1BNc0tNZ0MxdGJuMXMKkoWObD4qf9bgwj3kBb+5FwEw4xIX3Ouh
+            2DWXAgsyLO4ePyI1Uekh38HmrxppZLsV+W7ODawSqmNduymU6v0MGA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-09-13T13:07:53Z"
+    mac: ENC[AES256_GCM,data:qmG+GAV8rsbn/Sr3OYSDaCnLsTHVmNPzwJOYBpXVurZQxCPyxCtFT3OgMmt23Q3ijT1ycJ6mT5sAQQmLs9cimNfYjcs71bSmeEWLBNsUekCtIehUrRe/5hxbEU20LUrVpIZiNrhhuDcANzmxU8ZrbC3nNRFxy4Q/s6rTq1PWkIU=,iv:2KWqfJ6vljdZd0IvhoiJVQ1UL2YcjyPECtoS7hFQHI4=,tag:ZYlwc4R4iFqJ4bvUrhyZxw==,type:str]
+    version: 3.13.2

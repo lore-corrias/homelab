@@ -1,6 +1,11 @@
 keys:
   - &admin age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
 creation_rules:
+  - path_regex: .*\/cluster-issuer\.sops\.ya?ml$
+    encrypted_regex: "^(email)$"
+    key_groups:
+      - age:
+          - *admin
   - path_regex: .*\/.+\.sops\.ya?ml$
     encrypted_regex: "^(data|stringData)$"
     key_groups:

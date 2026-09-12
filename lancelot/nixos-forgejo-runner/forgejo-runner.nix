@@ -27,8 +27,10 @@ in
       ];
       settings = {
         container = {
-          options = "-v /var/run/docker.sock:/var/run/docker.sock";
-          privileged = true;
+          # Mount the host Docker socket in every action job. This allows
+          # Buildx to use host Docker without requiring Docker-in-Docker.
+          docker_host = "unix:///var/run/docker.sock";
+          options = "--group-add 131";
         };
       };
     };

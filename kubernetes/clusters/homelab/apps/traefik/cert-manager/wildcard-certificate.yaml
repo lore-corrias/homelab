@@ -1,0 +1,17 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard
+  namespace: default
+spec:
+  secretName: wildcard-tls
+
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+
+  dnsNames:
+    - "${BASE_DOMAIN}"
+    - "*.${BASE_DOMAIN}"
+    - "*.chall.${BASE_DOMAIN}"

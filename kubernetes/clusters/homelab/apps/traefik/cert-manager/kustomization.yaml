@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/kustomization.json
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ./helmrelease-certmanager.yaml
+  - ./helmrepo-certmanager.yaml
+  - ./namespace.yaml
+  - ./wildcard-certificate.yaml
+  - ./cloudflare-api-token.sops.yaml
+  - ./cluster-issuer.sops.yaml

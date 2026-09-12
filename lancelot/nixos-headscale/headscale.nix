@@ -17,6 +17,7 @@ let
   reverseProxyAddress = primaryAddress homelabTopology.hosts.nixos_caddy;
   reverseProxyVpnAddress = homelabTopology.hosts.nixos_caddy.vpn_ip;
   routerVpnAddress = homelabTopology.hosts.router.vpn_ip;
+  traefikVpnAddress = homelabTopology.kubernetes.traefik.vpn_ip;
   headscalePolicy = pkgs.replaceVars ./policy.hujson {
     caddyVpnAddress = reverseProxyVpnAddress;
     routerVpnAddress = routerVpnAddress;
@@ -26,7 +27,10 @@ let
     builtins.attrValues homelabTopology.services
   );
 
+  isKubernetesService = service: (service.caddy_target or "direct") == "kubernetes";
   privateServiceDomain = service: "${service.subdomain}.${homelabTopology.site.base_domain}";
+  privateServiceAddress = service:
+    if isKubernetesService service then traefikVpnAddress else reverseProxyVpnAddress;
 in
 {
   services = {
@@ -50,8 +54,8 @@ in
           base_domain = "${homelabTopology.site.tailnet_subdomain}.${headscaleBaseDomain}";
           override_local_dns = true;
 
-          # Create a DNS entry per private service as defined in the homelab's topology,
-          # allowing them to be resolved via <service_subdomain>.<base_domain>.
+          # Create a DNS entry per private service as defined in the homelab's topology.
+          # Kubernetes services bypass Caddy and connect to Traefik over the Tailnet.
           # To prevent Cloudflare from owning the DNS query, each domain is also added as a
           # split DNS entry, so that public records are not overridden from tailscale
           # nameservers.split = builtins.listToAttrs (
@@ -72,7 +76,7 @@ in
             map (service: {
               name = privateServiceDomain service;
               type = "A";
-              value = reverseProxyVpnAddress;
+              value = privateServiceAddress service;
             }) privateServices;
         };
         # This relay is appended to the public DERP map as a low-latency fallback.
