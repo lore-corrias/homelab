@@ -11,5 +11,6 @@ resources:
   - ./helmrelease-traefik.yaml
   - ./traefik-gateway.yaml
   - ./whoami
+  - ./flux-operator
   - ./tailscale-sidecar
   - ./cert-manager
