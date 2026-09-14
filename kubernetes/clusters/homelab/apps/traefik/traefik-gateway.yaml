@@ -12,7 +12,16 @@ spec:
       port: 80
       allowedRoutes:
         namespaces:
-          from: Same
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: &allowed_namespaces
+                  - default
+                  - flux-system
+                  - ctfd
+                  - klodd
 
     - name: websecure
       protocol: HTTPS
@@ -28,4 +37,9 @@ spec:
 
       allowedRoutes:
         namespaces:
-          from: Same
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: *allowed_namespaces

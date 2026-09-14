@@ -5,4 +5,3 @@ kind: Kustomization
 
 resources:
   - ./httproute-flux-operator.yaml
-  - ./referencegrant-flux-operator.yaml
