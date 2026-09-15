@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: alloy-tailscale-auth
+    namespace: monitoring
+type: Opaque
+stringData:
+    authkey: ENC[AES256_GCM,data:uh7qNn8xGgQW6H9yS3e3Ku2Th/mOyE1RpnUYhXo5rs4VseF6FNj33TXRoOMLGK2goA2bNvAkBSzrjfiINh+GXuPHN/Kb46tJ79fIY1cMQtg9dYRJN0SGwg==,iv:9xSP1OzXCuqyBe2bzbnItDsMcgClg6LazidsqP7V5KE=,tag:N3NvRZCOLAPY5vTd3Tj8Ow==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSByWmVKazJ4VDFXYU5GY1Nr
+            ODdpdmlIN3pJbjRsYWFIOEcySkkxcGczSW1zCnVFblNlV3FkaXhHdzNvSDdYUUJr
+            eWtmbnJlditOajN5OVhJbnBZQWRyU1kKLS0tIEFSUUM2VG1JNFdxcUpYSnBITGJz
+            cHAvdE1aMlNUQ1BNc0tNZ0MxdGJuMXMKkoWObD4qf9bgwj3kBb+5FwEw4xIX3Ouh
+            2DWXAgsyLO4ePyI1Uekh38HmrxppZLsV+W7ODawSqmNduymU6v0MGA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-09-15T12:59:34Z"
+    mac: ENC[AES256_GCM,data:czbgCAr8X6ZOmXpO3G/YtjcSHpL9S47aN0gED3Xpev4iFpezp2eRvIaX0pgSD+Qw+5uzrrfwvff2JXjLeEhvm8uJbv4LsOf9RYZOkR17mH1HXIsx2PGZLQa9EGHs2K1wcKx5m/pWn9T9X8H2DKL67iycRsln3XiLeLVpWlWpnHE=,iv:N1VJIyUcE0nBlbuoyBmPt203c1YMWvzoxRQ8oXF1HCE=,tag:xjd9p7D++qdHsKoitJV8EA==,type:str]
+    version: 3.13.2

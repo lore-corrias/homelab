@@ -18,6 +18,10 @@
 
     // Traefik accepts Tailnet traffic for Kubernetes services.
     "tag:k8s-ingress": ["group:admin"],
+
+    // Alloy can contact the endpoints in Gawain
+    "tag:alloy": ["group:admin"],
+
   },
 
   "hosts": {

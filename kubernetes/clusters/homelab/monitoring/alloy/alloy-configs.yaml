@@ -1,0 +1,53 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alloy-config
+  namespace: monitoring
+data:
+  content: |-
+    logging {
+      level = "info"
+      format = "logfmt"
+    }
+
+    // Automatically discover pods exposing metrics endpoints
+    discovery.kubernetes "pods" {
+      role = "pod"
+
+      namespaces {
+        own_namespace = false
+
+        names = ["default"]
+      }
+
+      selectors {
+        role  = "pod"
+        label = "monitoring.lorecorrias.dev/scrape=true"
+      }
+    }
+
+    local.file "remote_write_password" {
+      filename  = "/var/run/secrets/remote-write/password"
+      is_secret = true
+    }
+
+    prometheus.remote_write "metrics_service" {
+      external_labels = {
+        cluster = "homelab",
+      }
+
+      endpoint {
+        url = "https://<gawain-private-address>/api/v1/write"
+
+        basic_auth {
+          username = "alloy"
+          password = local.file.remote_write_password.content
+        }
+      }
+    }
+
+    prometheus.scrape "pods" {
+      targets    = discovery.kubernetes.pods.targets
+      forward_to = [prometheus.remote_write.metrics_service.receiver]
+    }

@@ -1,0 +1,146 @@
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: alloy
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: alloy
+        namespace: monitoring
+      version: 1.12.1
+
+  install:
+    remediation:
+      retries: 3
+
+  upgrade:
+    remediation:
+      retries: 3
+
+  values:
+    controller:
+      type: statefulset
+      replicas: 1
+
+      # Persist both Alloy's remote-write WAL and Tailscale's node state.
+      volumeClaimTemplates:
+        - metadata:
+            name: alloy-storage
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            storageClassName: longhorn
+            resources:
+              requests:
+                storage: 5Gi
+
+        - metadata:
+            name: tailscale-state
+          spec:
+            accessModes:
+              - ReadWriteOnce
+            storageClassName: longhorn
+            resources:
+              requests:
+                storage: 1Gi
+
+      volumes:
+        extra:
+          - name: tun
+            hostPath:
+              path: /dev/net/tun
+              type: CharDevice
+          - name: remote-write-credentials
+            secret:
+              secretName: alloy-remote-write-credentials
+
+      extraContainers:
+        # Alloy shares this container's network namespace but not its Linux
+        # capabilities, root filesystem, environment, or mounted secrets.
+        - name: tailscale
+          image: ghcr.io/tailscale/tailscale:latest
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["NET_ADMIN"]
+          env:
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: alloy-tailscale-auth
+                  key: authkey
+            - name: TS_AUTH_ONCE
+              value: "true"
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            - name: TS_HOSTNAME
+              value: "alloy"
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+            - name: TS_USERSPACE
+              value: "false"
+            - name: TS_ENABLE_METRICS
+              value: "true"
+            - name: TS_EXTRA_ARGS
+              value: >-
+                --login-server=https://vpn.${BASE_DOMAIN}
+          volumeMounts:
+            - name: tun
+              mountPath: /dev/net/tun
+            - name: tailscale-state
+              mountPath: /var/lib/tailscale
+          ports:
+            - name: ts-metrics
+              containerPort: 9002
+              protocol: TCP
+
+    alloy:
+      storagePath: /var/lib/alloy
+      mounts:
+        extra:
+          - name: alloy-storage
+            mountPath: /var/lib/alloy
+          - name: remote-write-credentials
+            mountPath: /var/run/secrets/remote-write
+            readOnly: true
+      # The config map will be supplied from another resource
+      configMap:
+        create: false
+        name: alloy-config
+        key: content
+      # https://grafana.com/docs/alloy/latest/access_permissions/kubernetes/#run-as-a-non-root-user
+      securityContext:
+        runAsUser: 473
+        runAsNonRoot: true
+        runAsGroup: 473
+        allowPrivilegeEscalation: false
+        # The mountpoint for Alloy data remains writable.
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+        seccompProfile:
+          type: RuntimeDefault
+
+    global:
+      podSecurityContext:
+        fsGroup: 473
+
+    configReloader:
+      securityContext:
+        # This is the UID of the nobody user in the config-reloader image.
+        runAsUser: 65534
+        runAsGroup: 65534
