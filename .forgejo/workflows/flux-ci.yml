@@ -5,6 +5,10 @@ on:
     branches:
       - 'main'
 
+concurrency:
+  group: flux-artifact-main
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
@@ -15,6 +19,7 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    enable-openid-connect: true
     steps:
       - name: Checkout
         uses: https://github.com/actions/checkout@v4
@@ -47,3 +52,32 @@ jobs:
           set -euo pipefail
           GIT_SHA="$(git rev-parse HEAD)"
           flux tag artifact "${OCI_REPO}:${GIT_SHA:0:12}" --tag latest
+
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.4
+
+      - name: Trigger Flux reconciliation
+        env:
+          FLUX_RECEIVER_AUDIENCE: flux-homelab-receiver
+          FLUX_RECEIVER_URL: ${{ vars.FLUX_RECEIVER_URL }}
+        run: |
+          set -euo pipefail
+
+          response="$(
+            curl --fail --silent --show-error \
+              -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${FLUX_RECEIVER_AUDIENCE}"
+          )"
+          id_token="$(jq --exit-status --raw-output '.value' <<<"${response}")"
+
+          curl --fail --silent --show-error \
+            --request POST \
+            -H "Authorization: Bearer ${id_token}" \
+            "${FLUX_RECEIVER_URL}"

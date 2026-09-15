@@ -117,6 +117,16 @@
       ],
     },
 
+    // Allow CI containers to reach Caddy
+    {
+      "action": "accept",
+      "src": ["tag:github-ci"],
+      "proto": "tcp",
+      "dst": [
+        "caddy:443",
+      ],
+    },
+
     // The reverse proxy can access metrics to the Grafana port
     {
       "action": "accept",

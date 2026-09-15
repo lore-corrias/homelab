@@ -30,7 +30,7 @@ in
           # Mount the host Docker socket in every action job. This allows
           # Buildx to use host Docker without requiring Docker-in-Docker.
           docker_host = "unix:///var/run/docker.sock";
-          options = "--group-add 131";
+          options = "--group-add 131 --cap-add=NET_ADMIN --device=/dev/net/tun";
         };
       };
     };
