@@ -4,19 +4,24 @@
   "metadata": {
     "name": "GflT1CsMz",
     "namespace": "default",
-    "uid": "caf9764f-ad10-475c-af9d-52882ed109ab",
-    "resourceVersion": "1786904983944015",
-    "generation": 6,
-    "creationTimestamp": "2026-08-16T13:43:28Z",
+    "uid": "621d744b-633b-42d2-8cc9-a11d928aeb2c",
+    "resourceVersion": "1786978251519008",
+    "generation": 2,
+    "creationTimestamp": "2026-08-17T11:42:46Z",
     "labels": {
-      "grafana.app/deprecatedInternalID": "3818364546019328"
+      "grafana.app/deprecatedInternalID": "4150377120346112"
     },
     "annotations": {
-      "grafana.app/createdBy": "user:efuys3hj7usqoc",
-      "grafana.app/folder": "",
+      "grafana.app/createdBy": "access-policy:service",
+      "grafana.app/folder": "cfvgprw6apg5cb",
+      "grafana.app/managedBy": "classic-file-provisioning",
+      "grafana.app/managerId": "Monitoring",
       "grafana.app/saved-from-ui": "Grafana v13.0.6 (10dd660017)",
-      "grafana.app/updatedBy": "user:efuys3hj7usqoc",
-      "grafana.app/updatedTimestamp": "2026-08-16T18:29:43Z"
+      "grafana.app/sourceChecksum": "4a87c13bf51d814ec8481cf9ae129e4a",
+      "grafana.app/sourcePath": "/var/lib/grafana/dashboards/pfsense.json",
+      "grafana.app/sourceTimestamp": "1786960367000",
+      "grafana.app/updatedBy": "user:dfvg926zi7h1ce",
+      "grafana.app/updatedTimestamp": "2026-08-17T14:50:51Z"
     }
   },
   "spec": {

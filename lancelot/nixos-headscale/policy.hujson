@@ -21,7 +21,6 @@
 
     // Alloy can contact the endpoints in Gawain
     "tag:alloy": ["group:admin"],
-
   },
 
   "hosts": {
@@ -92,6 +91,15 @@
       "proto": "tcp",
       "dst": [
         "tag:metrics:8086", // influxdb
+      ],
+    },
+    // Allow k8s' Alloy to reach Prometheus on Gawain
+    {
+      "action": "accept",
+      "src": ["tag:alloy"],
+      "proto": "tcp",
+      "dst": [
+        "tag:metrics:9090", // prometheus
       ],
     },
 

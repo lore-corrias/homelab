@@ -38,7 +38,7 @@ data:
       }
 
       endpoint {
-        url = "https://<gawain-private-address>/api/v1/write"
+        url = "https://grafana.tailnet.lorecorrias.dev:9090/api/v1/write"
 
         basic_auth {
           username = "alloy"

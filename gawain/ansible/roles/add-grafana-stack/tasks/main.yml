@@ -107,8 +107,8 @@
     - Restart Grafana
 
 - name: Install Grafana datasource provisioning
-  ansible.builtin.copy:
-    src: "grafana/provisioning/datasources/monitoring.yml"
+  ansible.builtin.template:
+    src: "grafana/provisioning/datasources/monitoring.yml.j2"
     dest: "/root/grafana_stack/grafana/provisioning/datasources/monitoring.yml"
     owner: "root"
     group: "root"
