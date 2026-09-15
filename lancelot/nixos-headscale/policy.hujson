@@ -21,6 +21,9 @@
 
     // Alloy can contact the endpoints in Gawain
     "tag:alloy": ["group:admin"],
+
+    // Tailscale forgejo actions CI ephemeral devices 
+    "tag:github-ci": ["group:admin"],
   },
 
   "hosts": {
@@ -49,10 +52,10 @@
       "dst": ["caddy:443"],
     },
 
-    // Tailnet members access Kubernetes services through Traefik directly.
+    // Tailnet members and github actions access Kubernetes services through Traefik directly.
     {
       "action": "accept",
-      "src": ["autogroup:member"],
+      "src": ["autogroup:member","tag:github-ci"],
       "proto": "tcp",
       "dst": [
         "tag:k8s-ingress:80",
