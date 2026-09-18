@@ -22,6 +22,7 @@ spec:
                   - flux-system
                   - ctfd
                   - klodd
+                  - karakeep
 
     - name: websecure
       protocol: HTTPS
