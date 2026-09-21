@@ -36,15 +36,10 @@
       "groupName": "all Nix flake inputs"
     },
     {
-      "description": "Keep Docker major and non-major updates together",
+      "description": "Group all Docker image updates into one pull request",
       "matchDatasources": ["docker"],
+      "groupName": "all Docker image updates",
       "separateMajorMinor": false
-    },
-    {
-      "description": "Group Docker image tag updates into one pull request",
-      "matchDatasources": ["docker"],
-      "matchUpdateTypes": ["major", "minor", "patch"],
-      "groupName": "all Docker image tag updates"
     },
     {
       "description": "Pin Docker images to digests",
