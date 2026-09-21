@@ -36,6 +36,13 @@
       "groupName": "all Nix flake inputs"
     },
     {
+      "description": "Group Docker image tag updates into one pull request",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "groupName": "all Docker image tag updates",
+      "separateMajorMinor": false
+    },
+    {
       "description": "Pin Docker images to digests",
       "matchDatasources": ["docker"],
       "pinDigests": true
