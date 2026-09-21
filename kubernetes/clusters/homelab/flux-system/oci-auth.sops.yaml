@@ -5,7 +5,7 @@ metadata:
     namespace: flux-system
 type: kubernetes.io/dockerconfigjson
 stringData:
-    .dockerconfigjson: ENC[AES256_GCM,data:Tg7Yy7sy0yp1xF6/QPWBYz6X34t3eAnNJo6qcYZAb5Ek3IVxZZxmnBekHlKeht7Qn97vjRsSfLgDQM0PfXsUMq6rF3ku4oQO5gg4BnKulhPsIhoEbYC6KnRmTaWOA7UeDF3Kxb92CdRevbWMpCu3k5h1uMu7ZqptkCFUVW+OQyb5ZhyG61G1jedctoCpt9b4GPyVlJ9S,iv:CXBhk/MqVhezOUbBXFFPiBk5ijcTjcEFnZrYZnXgk9g=,tag:sdc+wXVI/wNcBmtTJ31YZg==,type:str]
+    .dockerconfigjson: ENC[AES256_GCM,data:NmsMU0i8qZJ6ovpQc6ir9RZhAGF/8VR62LsLz/0V4sdYBoQrHDCIqtxlXk241fa2+kcUWJUHaTAJyWTc4GttvRiZyoQnWOlKu3CuwP42WDN0OR9UTSPJnD5GR2iXPWX2L49BQPVMbyK0Zu5LUQvtN2/N6BgrcQSphPXK+pUHZaOTyOiQ3S8TMkW72b1LUgEnsewvM2nV7bnk,iv:svESi9atYYy1x4HsxlcNlYPRbz0eyazL3CbDqtKsB8o=,tag:7uBqwKo28hfS9gRcEQvX+w==,type:str]
 sops:
     age:
         - enc: |
@@ -18,6 +18,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-09-06T12:04:04Z"
-    mac: ENC[AES256_GCM,data:BUJqrrVaLxWJwFpb/v0XvBIrQuBbGe43Ba0oIH6BXqy4URAlaEYg1ltjTamp+G5ESUPcfd3NL23hBDmb0IkDKTnFwN11upY8xo7be7u+6ErHCDjVYE3hjv24vvQC8TmBTpTgzkpNA6rjoPk4mCoAsB17mo5wd1dH4x5gGpb6R8Q=,iv:5/QWMfT+pvP9XdTw3f/suhuVtnkGIeZvW1SAHfOEsMk=,tag:196kdUVsbsOOsS0wzjErjQ==,type:str]
+    lastmodified: "2026-09-21T14:09:29Z"
+    mac: ENC[AES256_GCM,data:tVAb4m46LbhBKj1ueR7mWzO1rvn8olo3XOemMKXqb3HDg+YrAFlqIGiF7vTwgpTlw1alg1E10EIeQqZPiac2HVdpZSODeI60Be4VxC+hpeYidWYLDbDZHjo8nnAZNGRcSr6t7ruVYXMjcxu02DdHa7umrGgFeH0jD6oPEmuZElQ=,iv:4lJdqBtvMA7jmvQiTkcl8dVA6ZfEwgXb3Hunwd5fegI=,tag:uJ2GyNfELTVQB2SdzBOhhg==,type:str]
     version: 3.13.2

@@ -3,5 +3,5 @@ kind: Kustomization
 
 resources:
   - ./traefik
-  - ./srdnlen_instancer
+  # - ./srdnlen_instancer
   - ./karakeep
