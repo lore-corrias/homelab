@@ -77,6 +77,19 @@ jobs:
           )"
           id_token="$(jq --exit-status --raw-output '.value' <<<"${response}")"
 
+          ID_TOKEN="$id_token" python3 - <<'PY'
+          import base64, json, os
+      
+          payload = os.environ["ID_TOKEN"].split(".")[1]
+          payload += "=" * (-len(payload) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+      
+          print(json.dumps({key: claims.get(key) for key in (
+              "iss", "aud", "sub", "repository", "ref",
+              "event_name", "workflow_ref",
+          )}, indent=2))
+          PY
+
           curl --fail --silent --show-error \
             --request POST \
             -H "Authorization: Bearer ${id_token}" \
