@@ -10,7 +10,7 @@ spec:
     - issuerURL: https://git.lorecorrias.dev/api/actions
       audience: flux-homelab-receiver
       validations:
-        - expression: "claims.sub == 'repo:lore-corrias/homelab:ref:refs/heads/main'"
+        - expression: "claims.sub == 'repo:lore-corrias-1/homelab-1:ref:refs/heads/main'"
           message: "must be the homelab main branch"
         - expression: "claims.workflow_ref == 'lore-corrias/homelab/.forgejo/workflows/flux-ci.yml@refs/heads/main'"
           message: "wrong workflow"
