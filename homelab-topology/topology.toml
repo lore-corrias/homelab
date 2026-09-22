@@ -28,13 +28,13 @@ scheme = "http"
 job = "node"
 address = "docker-vm.tailnet.lorecorrias.dev"
 port = 9100
-labels = { site = "lancelot", host = "nixos_docker", role = "docker" }
+labels = { site = "lancelot", host = "dockervm", role = "docker" }
 
 [monitoring.targets.docker-vm-cadvisor]
 job = "cadvisor"
 address = "docker-vm.tailnet.lorecorrias.dev"
 port = 8080
-labels = { site = "lancelot", host = "nixos_docker", role = "docker" }
+labels = { site = "lancelot", host = "dockervm", role = "docker" }
 
 [monitoring.targets.forgejo-runner-node]
 job = "node"
@@ -144,12 +144,12 @@ network = "wan"
 address = "192.168.0.137"
 prefix_length = 24
 
-[hosts.nixos_docker]
+[hosts.dockervm]
 enabled = true
-hostname = "nixos_docker"
+hostname = "dockervm"
 primary_interface = "eth0"
 
-[hosts.nixos_docker.interfaces.eth0]
+[hosts.dockervm.interfaces.eth0]
 network = "vlan10"
 address = "192.168.10.2"
 prefix_length = 24
@@ -243,11 +243,41 @@ hostname = "guren"
 kind = "physical_machine"
 managers = []
 
+# ============================= KUBERNETES ===========================
+
+[kubernetes.configs]
+base_worker_hostname = "k8s-"
+controller_hostname = "k8s-controller"
+workers = ["worker1", "worker2"]
+
+[kubernetes.controller]
+cpu_cores = 4
+memory_size = "8192"
+disk_size = 100
+
+[kubernetes.workers.worker1]
+worker_index = 1
+cpu_cores = 4
+memory_size = "8192"
+disk_size = 100
+
+[kubernetes.workers.worker2]
+worker_index = 2
+cpu_cores = 4
+memory_size = "8192"
+disk_size = 100
+
+[kubernetes.load_balancer]
+address = "192.168.10.254"
+
+[kubernetes.traefik]
+vpn_ip = "100.64.0.4"
+
 # ============================= SERVICES =============================
 
 [services.komodo]
 subdomain = "komodo"
-host = "nixos_docker"
+host = "dockervm"
 port = 9120
 visibility = "tailnet"
 
@@ -267,6 +297,46 @@ host = "nixos_headscale"
 port = 3000
 path_prefix = "/admin"
 
+[services.longhorn]
+subdomain = "longhorn"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.ctfd]
+subdomain = "ctfd"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.instancer]
+subdomain = "instancer"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.instancer_auth]
+subdomain = "auth"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.whoami]
+subdomain = "whoami"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.fluxoperator]
+subdomain = "flux"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.flux_receiver]
+subdomain = "flux-receiver"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.karakeep]
+subdomain = "karakeep"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
 [services.router_ui]
 subdomain = "router"
 host = "router"
@@ -282,21 +352,27 @@ visibility = "tailnet"
 vpn_ip = "100.64.0.16"
 
 [services.cwa]
-subdomain = "calibre"
-host = "nixos_docker"
+subdomain = "books"
+host = "dockervm"
 port = 8083
 visibility = "tailnet"
 
 [services.shelfmark]
 subdomain = "shelf"
-host = "nixos_docker"
+host = "dockervm"
 port = 8084
 visibility = "tailnet"
 
 [services.rss]
 subdomain = "rss"
-host = "nixos_docker"
+host = "dockervm"
 port = 8084
+visibility = "tailnet"
+
+[services.immich]
+subdomain = "foto"
+host = "zero"
+port = 2283
 visibility = "tailnet"
 
 [stream_routes.forgejo_ssh]
