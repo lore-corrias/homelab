@@ -107,6 +107,19 @@
       dnodesize: auto
       quota: "{{ git.data_size }}"
 
+- name: Create Immich ZFS dataset
+  community.general.zfs:
+    name: "{{ immich.dataset }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ immich.data_root }}"
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      acltype: posixacl
+      dnodesize: auto
+      quota: "{{ immich.data_size }}"
+
 - name: Add a timer to scrub pools automatically
   ansible.builtin.template:
     src: "{{ item }}"

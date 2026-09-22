@@ -64,5 +64,8 @@
       vars:
         tailscale_authkey: "{{ secrets.tailscale.auth_key }}"
         tailscale_args: "--login-server='{{ secrets.tailscale.domain }}' --reset"
+    - role: setup-immich
+      tags: ["immich"]
     - role: prometheus.prometheus.node_exporter
       tags: ["node"]
+

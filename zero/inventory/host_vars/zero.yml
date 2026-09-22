@@ -15,12 +15,12 @@ setup_zfs_exporter_checksum: >-
 setup_zfs_exporter_pools:
   - "{{ zfs['pool_name'] }}"
 setup_zfs_exporter_port: >-
-  {{ homelab_topology['monitoring']['zfs_exporter']['port'] }}
+  {{ homelab_topology['monitoring']['targets']['zero']['port'] }}
 
 setup_smartctl_exporter_checksum: >-
   27353b3adca7f54dd486417412041a17260709c724ea63f5138df2612ecf4299
 setup_smartctl_exporter_port: >-
-  {{ homelab_topology['monitoring']['smartctl_exporter']['port'] }}
+  {{ homelab_topology['monitoring']['targets']['zero-smartctl']['port'] }}
 
 # Raspberry Pi firmware boot configuration
 boot:
@@ -98,20 +98,35 @@ firewall:
       {{
         [
           homelab_topology["services"]["forgejo"]["port"],
+          homelab_topology["services"]["immich"]["port"],
           homelab_topology["stream_routes"]["forgejo_ssh"]["port"],
         ]
       }}
     tailscale: >-
       {{
         [
-          homelab_topology["monitoring"]["node_exporter"]["port"],
-          homelab_topology["monitoring"]["zfs_exporter"]["port"],
-          homelab_topology["monitoring"]["smartctl_exporter"]["port"],
+          homelab_topology["monitoring"]["targets"]["zero"]["port"],
+          homelab_topology["monitoring"]["targets"]["zero-zfs"]["port"],
+          homelab_topology["monitoring"]["targets"]["zero-smartctl"]["port"],
         ]
       }}
   allowed_udp_ports:
     reverse_proxy: []
     tailscale: []
+
+immich:
+  domain: >-
+    {{
+      "%s.%s" | format(
+        homelab_topology["services"]["immich"]["subdomain"],
+        homelab_topology["site"]["base_domain"]
+      )
+    }}
+  server_port: >-
+    {{ homelab_topology["services"]["immich"]["port"] }}
+  dataset: storage/immich
+  data_root: "/srv/immich"
+  data_size: "300G"
 
 git:
   domain: >-
