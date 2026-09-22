@@ -34,6 +34,7 @@ jobs:
           LOG_LEVEL: info
           RENOVATE_BINARY_SOURCE: global
           RENOVATE_CONFIG_VALIDATION_ERROR: "true"
+          RENOVATE_ALLOWED_COMMANDS: '["^bash scripts/update-caddy-plugin-hash\\.sh$"]'
           RENOVATE_ENDPOINT: https://git.lorecorrias.dev/api/v1/
           RENOVATE_ONBOARDING: "false"
           RENOVATE_PLATFORM: forgejo
