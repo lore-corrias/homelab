@@ -5,7 +5,7 @@ metadata:
     namespace: traefik
 type: Opaque
 stringData:
-    authkey: ENC[AES256_GCM,data:GZZgWAOq1qZltXfOgonru+SCDY6QE7iMa/e8qLwIybp+SyWY0kcAXvs9dxZ1sSfi1vyjlne2oHZj5XPiNVK7CwcOpQDir618yLn79SvvFNRv7se9r8bAtA==,iv:gHDG4uaKXndbxrmHsM1dYUIPkIshbrPn0nXf6N/7QBs=,tag:q6WM4JYbd/uJ0KnpWJLeRQ==,type:str]
+    authkey: ENC[AES256_GCM,data:HTgYlHAOxpuLqvzn5y8m05lh/FdXgEfQb8eK41amGSnO/IpTT9t2u4sTWZLHLRpZWaq7v8pwmKwpqSRAv627dAjp5g1nJOyDa+HLLii3DfLevUZqCwghgg==,iv:AfqTmQexu75ZG3qQ2NsZXTiqYoGYbB23WLAEPFnLhTU=,tag:DG5wy7djTJmTfpZ1mh1YBw==,type:str]
 sops:
     age:
         - enc: |
@@ -18,6 +18,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-09-13T13:07:53Z"
-    mac: ENC[AES256_GCM,data:qmG+GAV8rsbn/Sr3OYSDaCnLsTHVmNPzwJOYBpXVurZQxCPyxCtFT3OgMmt23Q3ijT1ycJ6mT5sAQQmLs9cimNfYjcs71bSmeEWLBNsUekCtIehUrRe/5hxbEU20LUrVpIZiNrhhuDcANzmxU8ZrbC3nNRFxy4Q/s6rTq1PWkIU=,iv:2KWqfJ6vljdZd0IvhoiJVQ1UL2YcjyPECtoS7hFQHI4=,tag:ZYlwc4R4iFqJ4bvUrhyZxw==,type:str]
+    lastmodified: "2026-09-23T14:07:33Z"
+    mac: ENC[AES256_GCM,data:2i8vJcWRHXMt3HEepgSd9b8utB4ABrf55D6OS/mLv9w/NdSLNYdVFyIAg0Y+l+t8Wj0e/Cz9vxmMbiNsHAWxBgbpahPLZfNFcFMXO/w8jQqiqaP7Lcy1Nwqy1dmj8Y1fjoESVHFHZ/1Xr4/t/j/Ab+6sbm7KZVWiTpSC7doDDV0=,iv:DWKu+KxrxhowP7WuurNQMvEAHIPqdPGIlaeaR4zLAAY=,tag:2cwc1uQp55knytuU9760hA==,type:str]
     version: 3.13.2

@@ -41,7 +41,7 @@ jobs:
           args: >-
             --login-server=https://vpn.lorecorrias.dev
             --accept-dns=true
-          ping: 100.64.0.4
+          ping: 100.64.0.1
 
       - name: Deploy NixOS fleet
         env:
