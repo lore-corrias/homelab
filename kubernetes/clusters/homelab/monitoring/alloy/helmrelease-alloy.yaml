@@ -66,7 +66,7 @@ spec:
         # Alloy shares this container's network namespace but not its Linux
         # capabilities, root filesystem, environment, or mounted secrets.
         - name: tailscale
-          image: ghcr.io/tailscale/tailscale:v1.102.4
+          image: ghcr.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3
           securityContext:
             runAsUser: 0
             runAsGroup: 0
