@@ -33,7 +33,7 @@ spec:
               value: /var/uploads
             - name: WORKERS
               value: "1"
-          image: docker.io/ctfd/ctfd:latest
+          image: docker.io/ctfd/ctfd:latest@sha256:284f1f06c5464108c4eaaea8a28934cb1e81d491e3f0fe60f3d686cf38593e41
           livenessProbe:
             tcpSocket:
               port: 8000

@@ -8,7 +8,7 @@ spec:
     spec:
       containers:
         - name: ctfd
-          image: ctferio/ctfd-setup:v1.8.6
+          image: ctferio/ctfd-setup:v1.8.6@sha256:489ad4e881e8ffb74e0dc5f5914ed84a68df978982217689506cbd3d519f6a73
           args:
             - --url=http://ctfd.ctfd.svc:3000
             - --file=/config/.ctfd.yaml

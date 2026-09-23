@@ -16,7 +16,7 @@ spec:
         app: cache
     spec:
       containers:
-        - image: redis:4
+        - image: redis:8@sha256:718f745deb7dfefeac6eed7041fc7ec9476b50e61b247932682457c41adafa0e
           livenessProbe:
             tcpSocket:
               port: 6379
