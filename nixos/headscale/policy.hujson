@@ -24,6 +24,9 @@
 
     // Tailscale forgejo actions CI ephemeral devices 
     "tag:github-ci": ["group:admin"],
+
+    // NixOS VMs managed by Colmena
+    "tag:nixos": ["group:admin"],
   },
 
   "hosts": {
@@ -124,6 +127,16 @@
       "proto": "tcp",
       "dst": [
         "caddy:443",
+      ],
+    },
+
+    // Allow CI containers to reach NixOS hosts via SSH
+    {
+      "action": "accept",
+      "src": ["tag:github-ci"],
+      "proto": "tcp",
+      "dst": [
+        "tag:nixos:22",
       ],
     },
 

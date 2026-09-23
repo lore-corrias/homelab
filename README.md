@@ -14,14 +14,14 @@ This repository contains the topology of my Homelab. It collects configurations 
 Currently, this repository declaratively manages various different hosts:
 
 - With Nix:
-    - [`nixos-caddy`](./lancelot/nixos-caddy/README.md): a NixOS VM hosting `Caddy` as the lab's reverse proxy
-    - [`nixos-docker`](./lancelot/nixos-docker/README.md): a VM running a Docker laboratory hosting various different services
-    - [`nixos-git-runner`](./lancelot/nixos-git-runner/README.md): a linux LXC running the actions runner for Forgejo
-    - [`nixos-headscale`](./lancelot/nixos-headscale/README.md): a linux LXC running Headscale + Headplane, for the homelab's VPN
+    - [`nixos-caddy`](./nixos/caddy/README.md): a NixOS VM hosting `Caddy` as the lab's reverse proxy
+    - [`nixos-docker`](./nixos/docker/README.md): a VM running a Docker laboratory hosting various different services
+    - [`nixos-forgejo-runner`](./nixos/forgejo-runner/README.md): a linux LXC running the actions runner for Forgejo
+    - [`nixos-headscale`](./nixos/headscale/README.md): a linux LXC running Headscale + Headplane, for the homelab's VPN
 - With OpenTofu:
-    - [Lancelot's OpenTofu configurations](./lancelot/tofu/README.md), to define the specifics of the machine mentioned above
+    - [Lancelot's OpenTofu configurations](./tofu/lancelot/README.md), to define the specifics of the machine mentioned above
 - With Ansible:
-    - [Zero](./zero/README.md): the Ansible configuration of my Raspberry Pi 5
+    - [Zero](./ansible/zero/README.md): the Ansible configuration of my Raspberry Pi 5
 
 ## Automatic Checks
 
@@ -37,7 +37,7 @@ git config core.hooksPath .githooks
 
 ### Actions
 
-To manage automatic updates of these different tools, the git repository has a couple of additional actions, running on `nixos-git-runner`:
+To manage automatic updates of these different tools, the git repository has a couple of additional actions, running on `nixos-forgejo-runner`:
 
 - [renovate](https://docs.renovatebot.com), a tool to manage automatic updates of dependencies. Renovate polls the status of tracked packages periodically and then opens a PR if an update is available
 - `nix-build`, which runs if one of the NixOS machine has changed, to verify that the implemented changes do not break anything

@@ -24,7 +24,8 @@ let
     _: svc: (svc ? subdomain) && !(isKubernetesService svc)
   ) standardServices;
 
-  serviceUpstream = svc:
+  serviceUpstream =
+    svc:
     let
       targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
     in
@@ -158,7 +159,7 @@ in
         "github.com/caddy-dns/cloudflare@v0.2.4"
         "github.com/mholt/caddy-l4@v0.1.2"
       ];
-      hash = "sha256-6HJkIfqacmsEaubClOVjzPM+7Jy5Z7xHVORzf6+5OxU=";
+      hash = "sha256-EWpo+POYSfxsAE4W4T9ngK+n1bmJPzLS8A1+JGvoJvE=";
     };
   };
 }

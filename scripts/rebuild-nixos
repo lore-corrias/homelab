@@ -8,7 +8,7 @@ parallel=false
 all_requested=false
 
 usage() {
-  printf 'Usage: %s [--all] [--parallel] <nixos-caddy|nixos-docker|nixos-forgejo-runner|nixos-headscale> [...]\n' "$0" >&2
+  printf 'Usage: %s [--all] [--parallel] <caddy|docker-vm|forgejo-runner|headscale> [...]\n' "$0" >&2
 }
 
 while (( $# > 0 )); do
@@ -25,17 +25,17 @@ while (( $# > 0 )); do
         exit 2
       fi
       projects=(
-        nixos-caddy
-        nixos-docker
-        nixos-forgejo-runner
-        nixos-headscale
+        caddy
+        docker-vm
+        forgejo-runner
+        headscale
       )
       all_requested=true
       ;;
     --parallel)
       parallel=true
       ;;
-    nixos-caddy|nixos-docker|nixos-forgejo-runner|nixos-headscale)
+    caddy|docker-vm|forgejo-runner|headscale)
       if [[ "$all_requested" == true ]]; then
         printf 'Explicit projects cannot be combined with --all.\n' >&2
         usage
@@ -57,34 +57,17 @@ if (( ${#projects[@]} == 0 )); then
   exit 2
 fi
 
-git -C "$repository_root" add lancelot
+git -C "$repository_root" add nixos
 
-rebuild() {
-  local project="$1"
-  nix run nixpkgs#nixos-rebuild -- \
-    switch \
-    --flake "git+file://${repository_root}?dir=lancelot/${project}#${project}" \
-    --target-host "root@${project}"
-}
+node_filter="$(IFS=,; printf '%s' "${projects[*]}")"
+parallel_limit=1
 
 if [[ "$parallel" == true ]]; then
-  failed=0
-  pids=()
-
-  for project in "${projects[@]}"; do
-    rebuild "$project" &
-    pids+=("$!")
-  done
-
-  for pid in "${pids[@]}"; do
-    if ! wait "$pid"; then
-      failed=1
-    fi
-  done
-
-  exit "$failed"
+  parallel_limit=0
 fi
 
-for project in "${projects[@]}"; do
-  rebuild "$project"
-done
+nix run "$repository_root/nixos#colmena-cli" -- \
+  apply \
+  --config "$repository_root/nixos/flake.nix" \
+  --on "$node_filter" \
+  --parallel "$parallel_limit"

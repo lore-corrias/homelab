@@ -15,7 +15,7 @@
   },
   "docker-compose": {
     "managerFilePatterns": [
-      "/^lancelot/nixos-docker/composes/komodo\\.yaml$/"
+      "/^nixos/docker/composes/komodo\\.yaml$/"
     ]
   },
   "kubernetes": {
@@ -33,7 +33,7 @@
       "customType": "regex",
       "description": "Track Forgejo runner container images",
       "managerFilePatterns": [
-        "/^lancelot/nixos-forgejo-runner/forgejo-runner\\.nix$/"
+        "/^nixos/forgejo-runner/forgejo-runner\\.nix$/"
       ],
       "matchStrings": [
         "docker://(?<depName>ghcr\\.io/catthehacker/ubuntu):(?<currentValue>[^@\\s\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
@@ -53,15 +53,15 @@
       "groupName": "all Nix flake inputs"
     },
     {
-      "description": "Regenerate the Caddy plugin source hash after Caddy flake updates",
+      "description": "Regenerate the Caddy plugin source hash after NixOS fleet flake updates",
       "matchManagers": ["nix"],
       "matchFileNames": [
-        "lancelot/nixos-caddy/flake.nix",
-        "lancelot/nixos-caddy/flake.lock"
+        "nixos/flake.nix",
+        "nixos/flake.lock"
       ],
       "postUpgradeTasks": {
         "commands": ["bash scripts/update-caddy-plugin-hash.sh"],
-        "fileFilters": ["lancelot/nixos-caddy/caddy.nix"],
+        "fileFilters": ["nixos/caddy/caddy.nix"],
         "executionMode": "branch"
       }
     },

@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-readonly caddy_config="lancelot/nixos-caddy/caddy.nix"
-readonly caddy_package="./lancelot/nixos-caddy#nixosConfigurations.nixos-caddy.config.services.caddy.package"
+readonly caddy_config="nixos/caddy/caddy.nix"
+readonly caddy_package="./nixos#colmenaHive.nodes.caddy.config.services.caddy.package"
 readonly build_log="$(mktemp)"
 
 original_hash="$(sed -nE 's/^      hash = "(sha256-[A-Za-z0-9+/=]+)";$/\1/p' "$caddy_config")"

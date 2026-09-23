@@ -1,0 +1,69 @@
+name: Deploy NixOS fleet
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".forgejo/workflows/nix-deploy.yml"
+      - "homelab-topology/**"
+      - "nixos/**"
+  workflow_dispatch:
+
+concurrency:
+  group: nixos-deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342
+        with:
+          enable_kvm: false
+
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.4
+
+      - name: Deploy NixOS fleet
+        env:
+          NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
+          NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$NIXOS_DEPLOY_SSH_KEY" || -z "$NIXOS_KNOWN_HOSTS" ]]; then
+            printf '%s\n' 'NIXOS_DEPLOY_SSH_KEY and NIXOS_KNOWN_HOSTS must be configured as repository secrets.' >&2
+            exit 1
+          fi
+
+          install --directory --mode=700 "$HOME/.ssh"
+          printf '%s\n' "$NIXOS_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null' EXIT
+          ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
+
+          nix run ./nixos#colmena-cli -- \
+            apply \
+            --config ./nixos/flake.nix \
+            --parallel 1
