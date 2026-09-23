@@ -20,7 +20,7 @@ volumes:
 
 services:
   server:
-    image: codeberg.org/forgejo/forgejo:16-rootless@sha256:23ccc146e6dc2cd1f5c5435909baae64db873201717f1726490dae649283e6cd
+    image: codeberg.org/forgejo/forgejo:16-rootless@sha256:5effb7305584aca479b29fde6f9631a6dbe86ae798ae02eeea33a3666f0c0bf8
     container_name: forgejo
     user: 1000:1000
     environment:
@@ -35,7 +35,7 @@ services:
       - db
 
   tailscale:
-    image: tailscale/tailscale:stable@sha256:321ce041508c19079b57a28b6666c8d81ab0b08accc0a2585b3ab663d557ac24
+    image: tailscale/tailscale:stable@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3
     container_name: tailscale
     restart: unless-stopped
     environment:
@@ -58,7 +58,7 @@ services:
       - sys_module
 
   db:
-    image: postgres:14@sha256:2f439458ab6a57a925825ae14f9d06910e4fe4a41c8d4a0ae06397e65b707e1b
+    image: postgres:18@sha256:86c951e05bf56c93d95d397747fb8820ac76cc3bedb78f43abd83eedbe3666ae
     restart: always
     environment:
       - POSTGRES_USER=forgejo
