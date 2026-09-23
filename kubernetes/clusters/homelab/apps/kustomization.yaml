@@ -5,3 +5,4 @@ resources:
   - ./traefik
   # - ./srdnlen_instancer
   - ./karakeep
+  - ./miniflux

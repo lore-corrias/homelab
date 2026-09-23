@@ -1,0 +1,38 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: miniflux-http
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: default
+      sectionName: web
+  hostnames:
+    - rss.${BASE_DOMAIN}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: miniflux-https
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: default
+      sectionName: websecure
+  hostnames:
+    - rss.${BASE_DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: miniflux
+          port: 80

@@ -10,7 +10,6 @@ spec:
   url: oci://git.lorecorrias.dev/lore-corrias/homelab/manifests
   ref:
     tag: latest
-    digest: sha256:a9d41d59885bf03965883e8f5fe7ca3f41c0aac5253a770819417cd63e595fd4
   provider: generic
   secretRef:
     name: oci-auth

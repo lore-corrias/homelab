@@ -337,6 +337,11 @@ subdomain = "karakeep"
 visibility = "tailnet"
 caddy_target = "kubernetes"
 
+[services.rss]
+subdomain = "rss"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
 [services.router_ui]
 subdomain = "router"
 host = "router"
