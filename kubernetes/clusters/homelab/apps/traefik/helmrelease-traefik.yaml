@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: "32.x"
+      version: "41.x"
       sourceRef:
         kind: HelmRepository
         name: traefik
@@ -46,7 +46,7 @@ spec:
             claimName: traefik-tailscale-state
       additionalContainers:
         - name: tailscale
-          image: ghcr.io/tailscale/tailscale:v1.102.4
+          image: ghcr.io/tailscale/tailscale:v1.102.4@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3
           securityContext:
             privileged: true
             runAsUser: 0
