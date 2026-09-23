@@ -3,13 +3,29 @@
   "extends": ["config:recommended"],
   "prHourlyLimit": 0,
   "rebaseWhen": "behind-base-branch",
-  "enabledManagers": ["nix", "docker-compose", "custom.regex"],
+  "enabledManagers": [
+    "nix",
+    "docker-compose",
+    "kubernetes",
+    "flux",
+    "custom.regex"
+  ],
   "nix": {
     "enabled": true
   },
   "docker-compose": {
     "managerFilePatterns": [
       "/^lancelot/nixos-docker/composes/komodo\\.yaml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^kubernetes\\/(?:clusters\\/homelab|infrastructure)\\/.*\\.ya?ml$/"
+    ]
+  },
+  "flux": {
+    "managerFilePatterns": [
+      "/^kubernetes\\/(?:clusters\\/homelab|infrastructure)\\/.*\\.ya?ml$/"
     ]
   },
   "customManagers": [
@@ -53,6 +69,70 @@
       "description": "Group all Docker image updates into one pull request",
       "matchDatasources": ["docker"],
       "groupName": "all Docker image updates",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group Karakeep updates into one pull request",
+      "matchFileNames": ["kubernetes/clusters/homelab/apps/karakeep/**"],
+      "groupName": "karakeep",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group Traefik updates into one pull request",
+      "matchFileNames": ["kubernetes/clusters/homelab/apps/traefik/*.yaml"],
+      "groupName": "traefik",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group cert-manager updates into one pull request",
+      "matchFileNames": [
+        "kubernetes/clusters/homelab/apps/traefik/cert-manager/**"
+      ],
+      "groupName": "cert-manager",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group whoami updates into one pull request",
+      "matchFileNames": [
+        "kubernetes/clusters/homelab/apps/traefik/whoami/**"
+      ],
+      "groupName": "whoami",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group Alloy updates into one pull request",
+      "matchFileNames": [
+        "kubernetes/clusters/homelab/monitoring/alloy/**"
+      ],
+      "groupName": "alloy",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group CTFd updates into one pull request",
+      "matchFileNames": [
+        "kubernetes/clusters/homelab/apps/srdnlen_instancer/ctfd/**"
+      ],
+      "groupName": "ctfd",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group Klodd updates into one pull request",
+      "matchFileNames": [
+        "kubernetes/clusters/homelab/apps/srdnlen_instancer/klodd/**"
+      ],
+      "groupName": "klodd",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group Longhorn updates into one pull request",
+      "matchFileNames": ["kubernetes/infrastructure/longhorn/**"],
+      "groupName": "longhorn",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Group MetalLB updates into one pull request",
+      "matchFileNames": ["kubernetes/infrastructure/metallb/**"],
+      "groupName": "metallb",
       "separateMajorMinor": false
     },
     {

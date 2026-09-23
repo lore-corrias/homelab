@@ -8,4 +8,4 @@ resources:
   - ../../infrastructure/longhorn
   - ./flux-system
   - ./apps
-  - ./monitoring
+  # - ./monitoring

@@ -46,7 +46,7 @@ spec:
             claimName: traefik-tailscale-state
       additionalContainers:
         - name: tailscale
-          image: ghcr.io/tailscale/tailscale:latest
+          image: ghcr.io/tailscale/tailscale:v1.102.4
           securityContext:
             privileged: true
             runAsUser: 0
