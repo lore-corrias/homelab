@@ -53,8 +53,9 @@ resource "proxmox_virtual_environment_vm" "talos-controller-vm" {
   boot_order = ["scsi0"]
 
   network_device {
-    bridge  = local.proxmox.homelab_bridge
-    vlan_id = local.docker_network.vlan_id
+    bridge      = local.proxmox.homelab_bridge
+    vlan_id     = local.docker_network.vlan_id
+    mac_address = var.talos-controller-vm-mac-address
   }
 
   operating_system {
@@ -79,7 +80,7 @@ resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
   tags        = ["talos", "kubernetes"]
 
   node_name = local.proxmox.node_name
-  vm_id     = var.talos-worker-vm-base-id + local.kubernetes.workers["${each.value}"]["worker_index"] + 1
+  vm_id     = var.talos-worker-vm-base-id + local.kubernetes.workers["${each.value}"]["worker_index"]
 
   machine = "q35"
   bios    = "ovmf"
@@ -115,8 +116,9 @@ resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
   boot_order = ["scsi0"]
 
   network_device {
-    bridge  = local.proxmox.homelab_bridge
-    vlan_id = local.docker_network.vlan_id
+    bridge      = local.proxmox.homelab_bridge
+    vlan_id     = local.docker_network.vlan_id
+    mac_address = var.talos-worker-vm-mac-addresses[each.key]
   }
 
   operating_system {

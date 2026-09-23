@@ -212,6 +212,16 @@ variable "talos-worker-vm-base-id" {
   description = "Base of the k8s workers' VM id. Any worker node will be <base> + <n_node> + 1. Will be the ID of the controller VM."
 }
 
+variable "talos-controller-vm-mac-address" {
+  type        = string
+  description = "Stable MAC address assigned to the Talos controller VM network device."
+}
+
+variable "talos-worker-vm-mac-addresses" {
+  type        = map(string)
+  description = "Stable MAC addresses assigned to Talos worker VM network devices, keyed by worker name."
+}
+
 variable "talos-disk-image-url" {
   type        = string
   description = "URL to the image of the disk, XZ-compressed."
