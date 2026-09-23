@@ -21,7 +21,7 @@ spec:
             secretName: klodd
       containers:
         - name: klodd
-          image: ghcr.io/tjcsec/klodd:master
+          image: ghcr.io/tjcsec/klodd:master@sha256:c09d401740eacb413b2dc99939888ee9bfc903690ffc73bd24d36d4659bf0e64
           volumeMounts:
             - name: config
               mountPath: /app/config/
