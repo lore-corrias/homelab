@@ -103,20 +103,21 @@ spec:
         port: 443
         exposedPort: 443
         protocol: TCP
-        tls:
-          enabled: true
+        http:
+          tls:
+            enabled: true
 
     service:
       type: LoadBalancer
       annotations: {}
 
     # Logging configuration
-    logs:
-      general:
-        level: INFO
-      access:
-        enabled: true
-        format: json
+    log:
+      level: INFO
+
+    accessLog:
+      enabled: true
+      format: json
 
     # Prometheus metrics
     metrics:
