@@ -100,6 +100,14 @@
             mkNodeExporter
             ;
         };
+
+        gawain = import ./nodes/gawain.nix {
+          inherit
+            nixpkgs
+            sops-nix
+            topology
+            ;
+        };
       };
     in
     {

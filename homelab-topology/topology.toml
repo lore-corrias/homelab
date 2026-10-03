@@ -368,12 +368,6 @@ host = "dockervm"
 port = 8084
 visibility = "tailnet"
 
-[services.rss]
-subdomain = "rss"
-host = "dockervm"
-port = 8084
-visibility = "tailnet"
-
 [services.immich]
 subdomain = "foto"
 host = "zero"

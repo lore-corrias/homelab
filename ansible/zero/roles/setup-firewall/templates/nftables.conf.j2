@@ -21,9 +21,10 @@ table inet filter {
     iifname "{{ firewall.wired_interface }}" udp sport 547 udp dport 546 accept
 
     # Allow traffic from port 22 only if passing through the
-    # bastion host via SSH jumping
+    # bastion host via SSH jumping OR via tailscale
     # New connections are rate limited
     ct state new iifname "{{ firewall.wired_interface }}" ip saddr {{ firewall.bastion_host_address }} tcp dport 22 limit rate {{ firewall.ssh_rpm_limit }}/minute burst {{ firewall.ssh_burst_limit }} packets accept
+    ct state new iifname "{{ firewall.tailscale_interface }}" tcp dport 22 limit rate {{ firewall.ssh_rpm_limit }}/minute burst {{ firewall.ssh_burst_limit }} packets accept
 
     # Allow TCP/UDP ports for the reverse proxy host, so that it can access them
     {% if firewall.allowed_tcp_ports.reverse_proxy | length > 0 %}

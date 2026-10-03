@@ -1,0 +1,87 @@
+# Edit this configuration file to define what should be installed on
+# your system. Help is available in the configuration.nix(5) man page, on
+# https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
+
+{
+  pkgs,
+  homelabTopology,
+  ...
+}:
+
+{
+  imports = [
+    ./hardware-configuration.nix
+    ./host.nix
+    ./prometheus.nix
+  ];
+
+  boot.tmp.cleanOnBoot = true;
+  zramSwap.enable = true;
+
+  # Open ports in the firewall.
+  networking = {
+    hostName = "gawain";
+    domain = "";
+
+    firewall = {
+      enable = true;
+
+      allowedTCPPorts = [
+        22
+      ];
+
+      # interfaces."tailscale0".allowedTCPPorts = [
+      #   # Allow SSH connections via Tailscale
+      #   22
+      #   # Allow node exporter connections via Tailscale
+      #   homelabTopology.monitoring.targets.forgejo-runner-node.port
+      # ];
+    };
+    # networking.firewall.allowedUDPPorts = [ ... ];
+    # Or disable the firewall altogether.
+  };
+
+  system.stateVersion = "26.05";
+
+  # Select internationalisation properties.
+  i18n.defaultLocale = "en_US.UTF-8";
+
+  time.timeZone = homelabTopology.site.time_zone;
+
+  # Enable SSH disabling password and root authentication
+  services.openssh = {
+    enable = true;
+    settings = {
+      PasswordAuthentication = false;
+      PermitRootLogin = "yes";
+    };
+  };
+
+  users.users = {
+    # Add root key to redeploy the image
+    root.openssh.authorizedKeys.keys = [
+      homelabTopology.ssh.public_key
+    ];
+  };
+
+  security.sudo.wheelNeedsPassword = true;
+
+  # Install some utilities
+  environment.systemPackages = with pkgs; [
+    git
+    vim
+    curl
+  ];
+
+  # Allow remote updates with flakes and non-root users
+  nix.settings = {
+    trusted-users = [
+      "root"
+      "@wheel"
+    ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+  };
+}
