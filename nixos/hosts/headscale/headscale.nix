@@ -13,9 +13,9 @@ let
   headplaneService = homelabTopology.services.headplane;
   headscaleDomain = "https://${headscaleService.subdomain}.${homelabTopology.site.base_domain}";
   headscaleBaseDomain = homelabTopology.site.base_domain;
-  localAddress = primaryAddress homelabTopology.hosts.nixos_headscale;
-  reverseProxyAddress = primaryAddress homelabTopology.hosts.nixos_caddy;
-  reverseProxyVpnAddress = homelabTopology.hosts.nixos_caddy.vpn_ip;
+  localAddress = primaryAddress homelabTopology.hosts.headscale;
+  reverseProxyAddress = primaryAddress homelabTopology.hosts.caddy;
+  reverseProxyVpnAddress = homelabTopology.hosts.caddy.vpn_ip;
   routerVpnAddress = homelabTopology.hosts.router.vpn_ip;
   traefikVpnAddress = homelabTopology.kubernetes.traefik.vpn_ip;
   headscalePolicy = pkgs.replaceVars ./policy.hujson {

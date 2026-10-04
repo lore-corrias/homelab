@@ -14,7 +14,7 @@ resource "proxmox_download_file" "nixos-image" {
 # Resource creating the actual VM with NixOS. The specifications of it
 # are defined as variables
 resource "proxmox_virtual_environment_vm" "nixos-docker-vm" {
-  name        = local.nixos_docker.hostname
+  name        = local.docker_vm.hostname
   description = "NixOS VM containing all Docker laboratories."
   tags        = ["lancelot", "docker"]
 

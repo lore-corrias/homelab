@@ -15,7 +15,7 @@
   },
   "docker-compose": {
     "managerFilePatterns": [
-      "/^nixos/docker/composes/komodo\\.yaml$/"
+      "/^nixos/hosts/docker-vm/composes/komodo\\.yaml$/"
     ]
   },
   "kubernetes": {
@@ -33,7 +33,7 @@
       "customType": "regex",
       "description": "Track Forgejo runner container images",
       "managerFilePatterns": [
-        "/^nixos/forgejo-runner/forgejo-runner\\.nix$/"
+        "/^nixos/hosts/forgejo-runner/forgejo-runner\\.nix$/"
       ],
       "matchStrings": [
         "docker://(?<depName>ghcr\\.io/catthehacker/ubuntu):(?<currentValue>[^@\\s\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
@@ -61,7 +61,7 @@
       ],
       "postUpgradeTasks": {
         "commands": ["bash scripts/update-caddy-plugin-hash.sh"],
-        "fileFilters": ["nixos/caddy/caddy.nix"],
+        "fileFilters": ["nixos/hosts/caddy/caddy.nix"],
         "executionMode": "branch"
       }
     },

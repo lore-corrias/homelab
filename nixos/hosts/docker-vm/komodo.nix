@@ -2,12 +2,12 @@
   config,
   pkgs,
   homelabTopology,
-  topologyHelpers,
   ...
 }:
 
 let
-  dockerAddress = topologyHelpers.getHostPrimaryAddress homelabTopology.hosts.dockervm.hostname;
+  dockerHost = homelabTopology.hosts.docker-vm;
+  dockerAddress = dockerHost.interfaces.${dockerHost.primary_interface}.address;
 
   komodoService = homelabTopology.services.komodo;
   komodoDir = "/home/lore/komodo";

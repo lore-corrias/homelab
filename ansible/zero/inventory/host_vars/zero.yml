@@ -83,14 +83,14 @@ firewall:
   ssh_burst_limit: 5
   reverse_proxy_address: >-
     {{
-      homelab_topology["hosts"]["nixos_caddy"]["interfaces"][
-        homelab_topology["hosts"]["nixos_caddy"]["primary_interface"]
+      homelab_topology["hosts"]["caddy"]["interfaces"][
+        homelab_topology["hosts"]["caddy"]["primary_interface"]
       ]["address"]
     }}
   reverse_proxy_subnet_length: >-
     {{
-      homelab_topology["hosts"]["nixos_caddy"]["interfaces"][
-        homelab_topology["hosts"]["nixos_caddy"]["primary_interface"]
+      homelab_topology["hosts"]["caddy"]["interfaces"][
+        homelab_topology["hosts"]["caddy"]["primary_interface"]
       ]["prefix_length"]
     }}
   allowed_tcp_ports:

@@ -4,6 +4,7 @@
   headplane,
   topology,
   mkNodeExporter,
+  ...
 }:
 {
   deployment = {
@@ -14,7 +15,7 @@
   imports = [
     (nixpkgs + "/nixos/modules/virtualisation/proxmox-lxc.nix")
     (mkNodeExporter topology.monitoring.targets.headscale-node.port)
-    ../headscale/configuration.nix
+    ./configuration.nix
     sops-nix.nixosModules.sops
     {
       # NixOS 26.05 also ships a Headplane module with incompatible options.

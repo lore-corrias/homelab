@@ -4,6 +4,7 @@
   disko,
   topology,
   mkNodeExporter,
+  ...
 }:
 {
   deployment = {
@@ -14,9 +15,9 @@
   imports = [
     (nixpkgs + "/nixos/modules/profiles/qemu-guest.nix")
     (mkNodeExporter topology.monitoring.targets.caddy-node.port)
-    ../caddy/configuration.nix
+    ./configuration.nix
     sops-nix.nixosModules.sops
     disko.nixosModules.disko
-    ../caddy/disk-config.nix
+    ./disk-config.nix
   ];
 }

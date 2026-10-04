@@ -13,14 +13,14 @@ locals {
 
   lancelot_wan_interface = local.hosts.lancelot.interfaces.eth0
 
-  nixos_docker = local.hosts.dockervm
+  docker_vm = local.hosts["docker-vm"]
 
-  caddy = local.hosts.nixos_caddy
+  caddy = local.hosts.caddy
 
-  forgejo_runner           = local.hosts.nixos_forgejo_runner
+  forgejo_runner           = local.hosts["forgejo-runner"]
   forgejo_runner_interface = local.forgejo_runner.interfaces[local.forgejo_runner.primary_interface]
 
-  headscale           = local.hosts.nixos_headscale
+  headscale           = local.hosts.headscale
   headscale_interface = local.headscale.interfaces[local.headscale.primary_interface]
 
   bastion           = local.hosts.bastion
