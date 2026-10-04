@@ -9,37 +9,58 @@ on:
 
 jobs:
   build:
-    name: Build ${{ matrix.display_name }}
+    name: Build changed NixOS nodes
     runs-on: ubuntu-latest
     timeout-minutes: 60
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - display_name: NixOS Caddy
-            node: caddy
-          - display_name: NixOS Docker
-            node: docker-vm
-          - display_name: NixOS Forgejo runner
-            node: forgejo-runner
-          - display_name: NixOS Headscale
-            node: headscale
 
     steps:
       - name: Check out repository
         uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install Nix
         uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342 # v31
         with:
           enable_kvm: false
 
-      - name: Build Colmena node
-        run: >-
-          nix run ./nixos#colmena-cli --
-          build
-          --config ./nixos/flake.nix
-          --on ${{ matrix.node }}
+      - name: Build changed Colmena nodes
+        env:
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          nodes=(caddy docker-vm forgejo-runner headscale)
+          base_dir="$(mktemp -d)"
+          rmdir "$base_dir"
+          cleanup() {
+            git worktree remove --force "$base_dir" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
+
+          changed_nodes=()
+          for node in "${nodes[@]}"; do
+            toplevel_attr="colmenaHive.nodes.${node}.config.system.build.toplevel"
+            base_drv="$(nix eval --raw "$base_dir/nixos#${toplevel_attr}.drvPath")"
+            current_drv="$(nix eval --raw "./nixos#${toplevel_attr}.drvPath")"
+
+            if [[ "$base_drv" != "$current_drv" ]]; then
+              changed_nodes+=("$node")
+            fi
+          done
+
+          if (( ${#changed_nodes[@]} == 0 )); then
+            printf '%s\n' 'No NixOS nodes changed.'
+            exit 0
+          fi
+
+          node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          printf 'Building changed NixOS nodes: %s\n' "$node_filter"
+
+          nix run ./nixos#colmena-cli -- \
+            build \
+            --config ./nixos/flake.nix \
+            --on "$node_filter" \
+            --parallel 0

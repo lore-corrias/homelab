@@ -43,7 +43,7 @@ jobs:
             --accept-dns=true
           ping: 100.64.0.1
 
-      - name: Deploy NixOS fleet
+      - name: Deploy changed NixOS nodes
         env:
           NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
           NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
@@ -63,7 +63,28 @@ jobs:
           trap 'ssh-agent -k >/dev/null' EXIT
           ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
 
+          nodes=(caddy docker-vm forgejo-runner gawain headscale)
+          changed_nodes=()
+          for node in "${nodes[@]}"; do
+            toplevel_attr="colmenaHive.nodes.${node}.config.system.build.toplevel"
+            desired_system="$(nix eval --raw "./nixos#${toplevel_attr}")"
+            current_system="$(ssh -o BatchMode=yes "root@${node}" readlink -f /run/current-system)"
+
+            if [[ "$desired_system" != "$current_system" ]]; then
+              changed_nodes+=("$node")
+            fi
+          done
+
+          if (( ${#changed_nodes[@]} == 0 )); then
+            printf '%s\n' 'No NixOS nodes need deployment.'
+            exit 0
+          fi
+
+          node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          printf 'Deploying changed NixOS nodes: %s\n' "$node_filter"
+
           nix run ./nixos#colmena-cli -- \
             apply \
             --config ./nixos/flake.nix \
-            --parallel 1
+            --on "$node_filter" \
+            --parallel 0
