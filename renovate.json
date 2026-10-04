@@ -1,6 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  // enable merge confidence badges and extend the recommended configs
+  "extends": [
+    "config:recommended",
+    "mergeConfidence:all-badges"
+  ],
+  // disable hourly limit for prs
   "prHourlyLimit": 0,
   "rebaseWhen": "behind-base-branch",
   "enabledManagers": [
@@ -13,11 +18,13 @@
   "nix": {
     "enabled": true
   },
+  // group docker-compose updates for komodo services
   "docker-compose": {
     "managerFilePatterns": [
       "/^nixos/docker/composes/komodo\\.yaml$/"
     ]
   },
+  // check updates for k8s pods
   "kubernetes": {
     "managerFilePatterns": [
       "/^kubernetes\\/(?:clusters\\/homelab|infrastructure)\\/.*\\.ya?ml$/"
