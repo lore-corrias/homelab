@@ -6,6 +6,5 @@ namespace: renovatebot
 
 resources:
   - ./namespace.yaml
-  - ./renovate-configs.yaml
   - ./renovate-cron.yaml
   - ./secret.sops.yaml
