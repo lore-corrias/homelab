@@ -351,6 +351,16 @@ subdomain = "rss"
 visibility = "tailnet"
 caddy_target = "kubernetes"
 
+[services.mindwtrapp]
+subdomain = "mindwtr"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
+[services.mindwtrcloud]
+subdomain = "mindwtr-cloud"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
 [services.router_ui]
 subdomain = "router"
 host = "router"
