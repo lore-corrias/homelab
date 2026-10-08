@@ -6,6 +6,7 @@ namespace: mindwtr
 
 resources:
   - ./namespace.yaml
+  - ./secrets.sops.yaml
   - ./mindwtr-app-deployment.yaml
   - ./mindwtr-app-httproute.yaml
   - ./mindwtr-app-service.yaml
