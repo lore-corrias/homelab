@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: mindwtr-cloud
+  name: mindwtr-cloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mindwtr-cloud
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: mindwtr-cloud
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - env:
+            - name: MINDWTR_CLOUD_AUTH_TOKENS
+              valueFrom:
+                secretKeyRef:
+                  name: mindwtr-secrets
+                  key: MINDWTR_CLOUD_AUTH_TOKENS
+            - name: MINDWTR_CLOUD_CORS_ORIGIN
+              value: https://mindwtr.lorecorrias.dev
+          image: ghcr.io/dongdongbh/mindwtr-cloud:1.3.4@sha256:8d3281f99858130475a1f37552bad0ca2cf274f53c4022a9915878433792c2a1
+          name: mindwtr-cloud
+          ports:
+            - containerPort: 8787
+              protocol: TCP
+          resources:
+            limits:
+              memory: "536870912"
+          volumeMounts:
+            - mountPath: /app/cloud_data
+              name: mindwtr-cloud-volume
+      hostname: mindwtr-cloud
+      restartPolicy: Always
+      volumes:
+        - name: mindwtr-cloud-volume
+          persistentVolumeClaim:
+            claimName: mindwtr-cloud-volume

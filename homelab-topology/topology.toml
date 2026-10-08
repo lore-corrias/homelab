@@ -144,12 +144,13 @@ network = "wan"
 address = "192.168.0.137"
 prefix_length = 24
 
-[hosts.dockervm]
+[hosts.docker-vm]
 enabled = true
 hostname = "dockervm"
 primary_interface = "eth0"
+colmena_managed = true
 
-[hosts.dockervm.interfaces.eth0]
+[hosts.docker-vm.interfaces.eth0]
 network = "vlan10"
 address = "192.168.10.2"
 prefix_length = 24
@@ -164,34 +165,37 @@ network = "vlan10"
 address = "192.168.10.3"
 prefix_length = 24
 
-[hosts.nixos_forgejo_runner]
+[hosts.forgejo-runner]
 enabled = true
 hostname = "nixos-forgejo-runner"
 primary_interface = "eth0"
+colmena_managed = true
 
-[hosts.nixos_forgejo_runner.interfaces.eth0]
+[hosts.forgejo-runner.interfaces.eth0]
 network = "vlan10"
 address = "192.168.10.4"
 prefix_length = 24
 
-[hosts.nixos_headscale]
+[hosts.headscale]
 enabled = true
 hostname = "nixos-headscale"
 primary_interface = "eth0"
 vpn_ip = "100.64.0.12"
+colmena_managed = true
 
-[hosts.nixos_headscale.interfaces.eth0]
+[hosts.headscale.interfaces.eth0]
 network = "vlan10"
 address = "192.168.10.5"
 prefix_length = 24
 
-[hosts.nixos_caddy]
+[hosts.caddy]
 enabled = true
 hostname = "nixos-caddy"
 primary_interface = "ens18"
 vpn_ip = "100.64.0.1"
+colmena_managed = true
 
-[hosts.nixos_caddy.interfaces.ens18]
+[hosts.caddy.interfaces.ens18]
 network = "vlan30"
 address = "192.168.30.2"
 prefix_length = 24
@@ -243,6 +247,11 @@ hostname = "guren"
 kind = "physical_machine"
 managers = []
 
+[hosts.gawain]
+enabled = true
+hostname = "gawain"
+colmena_managed = true
+
 # ============================= KUBERNETES ===========================
 
 [kubernetes.configs]
@@ -277,7 +286,7 @@ vpn_ip = "100.64.0.36"
 
 [services.komodo]
 subdomain = "komodo"
-host = "dockervm"
+host = "docker-vm"
 port = 9120
 visibility = "tailnet"
 
@@ -289,11 +298,11 @@ visibility = "tailnet"
 
 [services.headscale]
 subdomain = "vpn"
-host = "nixos_headscale"
+host = "headscale"
 port = 8080
 
 [services.headplane]
-host = "nixos_headscale"
+host = "headscale"
 port = 3000
 path_prefix = "/admin"
 
@@ -358,13 +367,13 @@ vpn_ip = "100.64.0.16"
 
 [services.cwa]
 subdomain = "books"
-host = "dockervm"
+host = "docker-vm"
 port = 8083
 visibility = "tailnet"
 
 [services.shelfmark]
 subdomain = "shelf"
-host = "dockervm"
+host = "docker-vm"
 port = 8084
 visibility = "tailnet"
 

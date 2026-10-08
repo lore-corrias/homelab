@@ -5,7 +5,7 @@
 }:
 
 let
-  headscaleHost = homelabTopology.hosts.nixos_headscale;
+  headscaleHost = homelabTopology.hosts.headscale;
   headscaleAddress = headscaleHost.vpn_ip;
 in
 {

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/kustomization.json
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mindwtr
+
+resources:
+  - ./namespace.yaml
+  - ./secrets.sops.yaml
+  - ./mindwtr-app-deployment.yaml
+  - ./mindwtr-app-httproute.yaml
+  - ./mindwtr-app-service.yaml
+  - ./mindwtr-cloud-deployment.yaml
+  - ./mindwtr-cloud-httproute.yaml
+  - ./mindwtr-cloud-service.yaml
+  - ./mindwtr-cloud-volume.yaml

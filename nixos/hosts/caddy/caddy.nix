@@ -125,7 +125,7 @@ in
       # Allow the Prometheus host to reach the metrics port
       # "http://:2019" = {
       #   extraConfig = ''
-      #     bind ${homelabTopology.hosts.nixos_caddy.vpn_ip}
+      #     bind ${homelabTopology.hosts.caddy.vpn_ip}
       #
       #     @not_prometheus not remote_ip ${homelabTopology.services.grafana.vpn_ip}
       #     respond @not_prometheus 403

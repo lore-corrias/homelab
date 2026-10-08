@@ -11,19 +11,42 @@
 }:
 
 let
-  dockerHost = homelabTopology.hosts.dockervm;
-  dynamicNetworks = topologyHelpers.getSystemdHostInterfaces dockerHost.interfaces;
+  caddyHost = homelabTopology.hosts.caddy;
+
+  # Get the list of interfaces and build the network configuration
+  dynamicNetworks = topologyHelpers.getSystemdHostInterfaces caddyHost.interfaces;
 in
 {
   imports = [
-    ./hardware-configuration.nix
-    ./komodo.nix
     ./sops.nix
+    ./caddy.nix
     ./tailscale.nix
   ];
 
-  # networking.firewall.allowedUDPPorts = [ ... ];
-  # Or disable the firewall altogether.
+  networking = {
+    hostName = caddyHost.hostname;
+    useDHCP = false;
+    useNetworkd = true;
+
+    firewall = {
+      enable = true;
+      allowedTCPPorts = [
+        80
+        443
+        5201
+      ];
+      interfaces."tailscale0".allowedTCPPorts = [
+        22
+        5201
+        homelabTopology.stream_routes.forgejo_ssh.listen_port
+        # Allow node exporter and caddy metrics connections via Tailscale
+        homelabTopology.monitoring.targets.caddy-node.port
+        homelabTopology.monitoring.targets.caddy.port
+      ];
+    };
+  };
+
+  systemd.network.networks = dynamicNetworks;
 
   # This option defines the first version of NixOS you have installed on this particular machine,
   # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
@@ -44,53 +67,17 @@ in
   # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
   system.stateVersion = "26.05"; # Did you read the comment?
 
-  # Specify that the GRUB partition is under /dev/sda
+  # Select internationalisation properties.
+  i18n.defaultLocale = "en_US.UTF-8";
+
   boot.loader = {
     systemd-boot.enable = false;
-
     grub = {
       enable = true;
       device = lib.mkForce "";
       devices = lib.mkForce [ "/dev/sda" ];
     };
   };
-
-  # Select internationalisation properties.
-  i18n.defaultLocale = "en_US.UTF-8";
-  console = {
-    font = "Lat2-Terminus16";
-    keyMap = "it";
-  };
-
-  networking = {
-    hostName = dockerHost.hostname;
-    useDHCP = false;
-    useNetworkd = true;
-
-    # Open ports in the firewall.
-    firewall = {
-      enable = true;
-
-      allowedTCPPorts = [
-        homelabTopology.services.komodo.port
-        # Allow reaching services ports
-        homelabTopology.services.cwa.port
-        homelabTopology.services.shelfmark.port
-      ];
-
-      interfaces."tailscale0".allowedTCPPorts = [
-        # Allow SSH connections via Tailscale
-        22
-        # Allow node exporter and cadvisor connections via Tailscale
-        homelabTopology.monitoring.targets.docker-vm-node.port
-        homelabTopology.monitoring.targets.docker-vm-cadvisor.port
-      ];
-    };
-  };
-
-  # Use networkd to manage networks
-  # Configure a static address under VLAN `10`
-  systemd.network.networks = dynamicNetworks;
 
   time.timeZone = homelabTopology.site.time_zone;
 
@@ -103,28 +90,7 @@ in
     };
   };
 
-  # Define a user account.
-  users.groups.lore = {
-    gid = 1000;
-  };
   users.users = {
-    lore = {
-      # To make sure that docker services stay alive after logout
-      linger = true;
-      group = "lore";
-      uid = 1000;
-      isNormalUser = true;
-      # Enable sudo and docker for the user.
-      extraGroups = [
-        "wheel"
-        "docker"
-      ];
-      # Configure the keys used to log into the user.
-      openssh.authorizedKeys.keys = [
-        homelabTopology.ssh.public_key
-      ];
-    };
-
     # Add root key to redeploy the image
     root.openssh.authorizedKeys.keys = [
       homelabTopology.ssh.public_key
@@ -133,22 +99,6 @@ in
 
   security.sudo.wheelNeedsPassword = true;
 
-  # Set up rootless docker: https://wiki.nixos.org/wiki/Docker#Rootless_Docker
-  virtualisation.docker = {
-    # Disable the system wide Docker daemon
-    enable = false;
-
-    rootless = {
-      enable = true;
-      setSocketVariable = true;
-      daemon.settings = {
-        # Default location for rootless docker's data
-        data-root = "/home/lore/.local/docker";
-      };
-    };
-  };
-
-  # Enable qemu-guest-agent to let Proxmox query the state of the VM
   services.qemuGuest.enable = true;
 
   # Install some utilities

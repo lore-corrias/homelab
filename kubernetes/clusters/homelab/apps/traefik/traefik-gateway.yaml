@@ -24,6 +24,7 @@ spec:
                   - klodd
                   - karakeep
                   - miniflux
+                  - mindwtr
 
     - name: websecure
       protocol: HTTPS

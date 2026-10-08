@@ -14,10 +14,10 @@ This repository contains the topology of my Homelab. It collects configurations 
 Currently, this repository declaratively manages various different hosts:
 
 - With Nix:
-    - [`nixos-caddy`](./nixos/caddy/README.md): a NixOS VM hosting `Caddy` as the lab's reverse proxy
-    - [`nixos-docker`](./nixos/docker/README.md): a VM running a Docker laboratory hosting various different services
-    - [`nixos-forgejo-runner`](./nixos/forgejo-runner/README.md): a linux LXC running the actions runner for Forgejo
-    - [`nixos-headscale`](./nixos/headscale/README.md): a linux LXC running Headscale + Headplane, for the homelab's VPN
+    - [`caddy`](./nixos/hosts/caddy/README.md): a NixOS VM hosting `Caddy` as the lab's reverse proxy
+    - [`docker-vm`](./nixos/hosts/docker-vm/README.md): a VM running a Docker laboratory hosting various different services
+    - [`forgejo-runner`](./nixos/hosts/forgejo-runner/README.md): a linux LXC running the actions runner for Forgejo
+    - [`headscale`](./nixos/hosts/headscale/README.md): a linux LXC running Headscale + Headplane, for the homelab's VPN
 - With OpenTofu:
     - [Lancelot's OpenTofu configurations](./tofu/lancelot/README.md), to define the specifics of the machine mentioned above
 - With Ansible:

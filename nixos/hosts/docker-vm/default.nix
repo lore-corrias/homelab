@@ -3,6 +3,7 @@
   disko,
   topology,
   mkNodeExporter,
+  ...
 }:
 {
   deployment = {
@@ -12,9 +13,9 @@
 
   imports = [
     (mkNodeExporter topology.monitoring.targets.docker-vm-node.port)
-    ../docker/configuration.nix
+    ./configuration.nix
     sops-nix.nixosModules.sops
     disko.nixosModules.disko
-    ../docker/disk-config.nix
+    ./disk-config.nix
   ];
 }

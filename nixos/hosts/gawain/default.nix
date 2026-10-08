@@ -1,7 +1,7 @@
 {
   nixpkgs,
   sops-nix,
-  topology,
+  ...
 }:
 {
   # Important: Oracle machine is arm
@@ -16,7 +16,7 @@
   };
 
   imports = [
-    ../gawain/configuration.nix
+    ./configuration.nix
     sops-nix.nixosModules.sops
   ];
 }

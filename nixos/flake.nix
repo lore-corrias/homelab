@@ -49,6 +49,7 @@
     }:
     let
       system = "x86_64-linux";
+      lib = nixpkgs.lib;
       topology = builtins.fromTOML (builtins.readFile "${homelab_topology}/topology.toml");
 
       specialArgs = {
@@ -62,53 +63,25 @@
           inherit nodePort;
         };
 
-      nodes = {
-        caddy = import ./nodes/caddy.nix {
+      managedNodeNames = lib.attrNames (
+        lib.filterAttrs (_: host: host.colmena_managed or false) topology.hosts
+      );
+
+      mkNode =
+        name:
+        import (./hosts + "/${name}") {
           inherit
             nixpkgs
             sops-nix
             disko
-            topology
-            mkNodeExporter
-            ;
-        };
-
-        docker-vm = import ./nodes/docker.nix {
-          inherit
-            sops-nix
-            disko
-            topology
-            mkNodeExporter
-            ;
-        };
-
-        forgejo-runner = import ./nodes/forgejo-runner.nix {
-          inherit
-            nixpkgs
-            sops-nix
-            topology
-            mkNodeExporter
-            ;
-        };
-
-        headscale = import ./nodes/headscale.nix {
-          inherit
-            nixpkgs
-            sops-nix
             headplane
             topology
             mkNodeExporter
             ;
         };
 
-        gawain = import ./nodes/gawain.nix {
-          inherit
-            nixpkgs
-            sops-nix
-            topology
-            ;
-        };
-      };
+      nodes = lib.genAttrs managedNodeNames mkNode;
+
     in
     {
       colmena = {

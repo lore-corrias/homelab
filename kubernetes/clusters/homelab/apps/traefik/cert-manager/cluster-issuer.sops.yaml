@@ -4,7 +4,7 @@ metadata:
     name: letsencrypt
 spec:
     acme:
-        email: ENC[AES256_GCM,data:Jt0zotQcUmkUBzwLbaXikT/RSyr2EVYVYM0=,iv:mRDEuZ4NabnQSdawL6SOvYLAeyT64BPzmL6Ad6XvxZM=,tag:hNh8zkgECeKsYJVraHEFgQ==,type:str]
+        email: ENC[AES256_GCM,data:8ltLVbf2mXAh68ZVnyLa/mo=,iv:ZE6ck+z6Dx/V08Tj3r9ueLUpaDqeNfKHi3thF9H9ZUQ=,tag:+Y8C+XvJNQeKwri9YuKSDQ==,type:str]
         server: https://acme-v02.api.letsencrypt.org/directory
         privateKeySecretRef:
             name: letsencrypt-account
@@ -26,6 +26,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
     encrypted_regex: ^(email)$
-    lastmodified: "2026-09-14T18:21:33Z"
-    mac: ENC[AES256_GCM,data:D/gEx5noE+DovgQaKf4/DA/YJuIo/79Qw7p+UgZQBwYNKfC6RfkfOWJUXRlL4OFEIy8Iumk+k6SjQVjeNrVxh1wodL+QlA6uyFwn7g/fFkqP5EiAwMCp3ZyZ3PgWdKMnyi3OakkiBZ4QwXWhelJtqhQoJmt3w+hPZBiU6IoNboU=,iv:QIrgx8xrQ+WL6geNB9UNSytNNlKY3Dtmc/Ehlx7PAyU=,tag:RRbzK7ByXXxccQw/hIqFKQ==,type:str]
+    lastmodified: "2026-10-06T07:32:46Z"
+    mac: ENC[AES256_GCM,data:IWvNcDQATft0TtTLLB914fnnl6d5nPZjeJ1+Hjs+SOBedsrp+Gw+5nvsH4u1dYugeGwiAFuCoda5NU18w+bA8WSQuVQ4W4NUA4y/FQbq+IcL9Pymzo7N30AXXwyujtL/+Q5m8lVsUZlxuwGAEKANKsGhessR7mpJjavdAtXuV1c=,iv:SpajO0xhobMkCTCiI2q+ATtb4oP8yG+aSA2D+JRZPLU=,tag:HngzMRq5r4c1iUOAOMs6aQ==,type:str]
     version: 3.13.2
