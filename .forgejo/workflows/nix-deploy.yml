@@ -43,8 +43,7 @@ jobs:
             --accept-dns=true
           ping: 100.64.0.1
 
-      - name: Deploy NixOS fleet
-        shell: bash
+      - name: Deploy changed NixOS nodes
         env:
           NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
           NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
@@ -64,36 +63,26 @@ jobs:
           trap 'ssh-agent -k >/dev/null' EXIT
           ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
 
-          nodes_json="$(nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames)"
-          mapfile -t nodes < <(jq --raw-output '.[]' <<<"$nodes_json")
+          nodes=(caddy docker-vm forgejo-runner gawain headscale)
           changed_nodes=()
-
           for node in "${nodes[@]}"; do
-            node_data="$(
-              nix eval --json ./nixos#colmenaHive.nodes --apply "nodes: let node = nodes.\"${node}\"; in {
-                targetHost = node.config.deployment.targetHost;
-                targetPort = node.config.deployment.targetPort;
-                targetUser = node.config.deployment.targetUser;
-                toplevel = toString node.config.system.build.toplevel;
-              }"
-            )"
-            target_host="$(jq --raw-output '.targetHost' <<<"$node_data")"
-            target_port="$(jq --raw-output '.targetPort // 22' <<<"$node_data")"
-            target_user="$(jq --raw-output '.targetUser' <<<"$node_data")"
-            desired_toplevel="$(jq --raw-output '.toplevel' <<<"$node_data")"
-            active_toplevel="$(ssh -p "$target_port" "${target_user}@${target_host}" readlink -f /run/current-system)"
+            toplevel_attr="colmenaHive.nodes.${node}.config.system.build.toplevel"
+            desired_system="$(nix eval --raw "./nixos#${toplevel_attr}")"
+            current_system="$(ssh -o BatchMode=yes "root@${node}" readlink -f /run/current-system)"
 
-            if [[ "$desired_toplevel" != "$active_toplevel" ]]; then
+            if [[ "$desired_system" != "$current_system" ]]; then
               changed_nodes+=("$node")
             fi
           done
 
           if (( ${#changed_nodes[@]} == 0 )); then
-            printf '%s\n' 'No Colmena nodes need deployment.'
+            printf '%s\n' 'No NixOS nodes need deployment.'
             exit 0
           fi
 
           node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          printf 'Deploying changed NixOS nodes: %s\n' "$node_filter"
+
           nix run ./nixos#colmena-cli -- \
             apply \
             --config ./nixos/flake.nix \

@@ -154,22 +154,7 @@
     {
       "action": "accept",
       "src": ["group:admin"],
-      "proto": "tcp",
-      "dst": [
-        "tag:reverse-proxy:*",
-        "tag:internal:*",
-        "tag:metrics:*",
-      ],
-    },
-    {
-      "action": "accept",
-      "src": ["group:admin"],
-      "proto": "udp",
-      "dst": [
-        "tag:reverse-proxy:*",
-        "tag:internal:*",
-        "tag:metrics:*",
-      ],
+      "dst": ["*:*"],
     },
 
     // Allow connections to the DNS server of the router
@@ -199,11 +184,7 @@
       "action": "accept",
       "src": ["group:admin"],
       "proto": "icmp",
-      "dst": [
-        "tag:internal:*",
-        "tag:reverse-proxy:*",
-        "tag:metrics:*"
-      ],
+      "dst": ["*:*"],
     },
   ],
 }

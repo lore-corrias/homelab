@@ -19,6 +19,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install Nix
         uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342 # v31
@@ -26,43 +27,39 @@ jobs:
           enable_kvm: false
 
       - name: Build changed Colmena nodes
-        shell: bash
+        env:
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
 
+          nodes=(caddy docker-vm forgejo-runner headscale)
           base_dir="$(mktemp -d)"
-          trap 'git worktree remove --force "$base_dir" >/dev/null || true' EXIT
-          git worktree add --detach "$base_dir" "${{ forgejo.event.pull_request.base.sha }}" >/dev/null
+          rmdir "$base_dir"
+          cleanup() {
+            git worktree remove --force "$base_dir" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null
 
-          nodes_json="$(nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames)"
-          mapfile -t nodes < <(jq --raw-output '.[]' <<<"$nodes_json")
           changed_nodes=()
-
           for node in "${nodes[@]}"; do
-            build_on_target="$(
-              nix eval --raw ./nixos#colmenaHive.nodes \
-                --apply "nodes: if (nodes.\"${node}\".config.deployment.buildOnTarget or false) then \"true\" else \"false\""
-            )"
-            [[ "$build_on_target" == true ]] && continue
+            toplevel_attr="colmenaHive.nodes.${node}.config.system.build.toplevel"
+            base_drv="$(nix eval --raw "$base_dir/nixos#${toplevel_attr}.drvPath")"
+            current_drv="$(nix eval --raw "./nixos#${toplevel_attr}.drvPath")"
 
-            current_drv="$(
-              nix eval --raw ./nixos#colmenaHive.nodes \
-                --apply "nodes: nodes.\"${node}\".config.system.build.toplevel.drvPath"
-            )"
-            if ! base_drv="$(
-              nix eval --raw "$base_dir/nixos#colmenaHive.nodes" \
-                --apply "nodes: nodes.\"${node}\".config.system.build.toplevel.drvPath" 2>/dev/null
-            )" || [[ "$current_drv" != "$base_drv" ]]; then
+            if [[ "$base_drv" != "$current_drv" ]]; then
               changed_nodes+=("$node")
             fi
           done
 
           if (( ${#changed_nodes[@]} == 0 )); then
-            printf '%s\n' 'No locally built Colmena nodes changed.'
+            printf '%s\n' 'No NixOS nodes changed.'
             exit 0
           fi
 
           node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          printf 'Building changed NixOS nodes: %s\n' "$node_filter"
+
           nix run ./nixos#colmena-cli -- \
             build \
             --config ./nixos/flake.nix \

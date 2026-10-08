@@ -6,4 +6,5 @@ resources:
   # - ./srdnlen_instancer
   - ./karakeep
   - ./miniflux
+  - ./renovatebot
   - ./mindwtr
