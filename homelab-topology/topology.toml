@@ -351,6 +351,11 @@ subdomain = "rss"
 visibility = "tailnet"
 caddy_target = "kubernetes"
 
+[services.deptracker]
+subdomain = "dependency-track"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
 [services.router_ui]
 subdomain = "router"
 host = "router"
