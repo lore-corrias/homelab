@@ -1,6 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  // enable merge confidence badges and extend the recommended configs
+  "extends": [
+    "config:recommended",
+    "mergeConfidence:all-badges"
+  ],
+  // disable hourly limit for prs
   "prHourlyLimit": 0,
   "rebaseWhen": "behind-base-branch",
   "enabledManagers": [
@@ -13,11 +18,13 @@
   "nix": {
     "enabled": true
   },
+  // group docker-compose updates for komodo services
   "docker-compose": {
     "managerFilePatterns": [
       "/^nixos/hosts/docker-vm/composes/komodo\\.yaml$/"
     ]
   },
+  // check updates for k8s pods
   "kubernetes": {
     "managerFilePatterns": [
       "/^kubernetes\\/(?:clusters\\/homelab|infrastructure)\\/.*\\.ya?ml$/"
@@ -53,92 +60,37 @@
       "groupName": "all Nix flake inputs"
     },
     {
-      "description": "Regenerate the Caddy plugin source hash after NixOS fleet flake updates",
-      "matchManagers": ["nix"],
-      "matchFileNames": [
-        "nixos/flake.nix",
-        "nixos/flake.lock"
-      ],
-      "postUpgradeTasks": {
-        "commands": ["bash scripts/update-caddy-plugin-hash.sh"],
-        "fileFilters": ["nixos/hosts/caddy/caddy.nix"],
-        "executionMode": "branch"
-      }
-    },
-    {
       "description": "Group all Docker image updates into one pull request",
       "matchDatasources": ["docker"],
       "groupName": "all Docker image updates",
-      "separateMajorMinor": false
+      "separateMajorMinor": true
     },
     {
-      "description": "Group Karakeep updates into one pull request",
-      "matchFileNames": ["kubernetes/clusters/homelab/apps/karakeep/**"],
-      "groupName": "karakeep",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group Traefik updates into one pull request",
-      "matchFileNames": ["kubernetes/clusters/homelab/apps/traefik/*.yaml"],
-      "groupName": "traefik",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group cert-manager updates into one pull request",
+      "description": "Group Kubernetes updates, separating major from minor and patch updates",
       "matchFileNames": [
-        "kubernetes/clusters/homelab/apps/traefik/cert-manager/**"
+        "kubernetes/clusters/homelab/**",
+        "kubernetes/infrastructure/**"
       ],
-      "groupName": "cert-manager",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group whoami updates into one pull request",
-      "matchFileNames": [
-        "kubernetes/clusters/homelab/apps/traefik/whoami/**"
-      ],
-      "groupName": "whoami",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group Alloy updates into one pull request",
-      "matchFileNames": [
-        "kubernetes/clusters/homelab/monitoring/alloy/**"
-      ],
-      "groupName": "alloy",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group CTFd updates into one pull request",
-      "matchFileNames": [
-        "kubernetes/clusters/homelab/apps/srdnlen_instancer/ctfd/**"
-      ],
-      "groupName": "ctfd",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group Klodd updates into one pull request",
-      "matchFileNames": [
-        "kubernetes/clusters/homelab/apps/srdnlen_instancer/klodd/**"
-      ],
-      "groupName": "klodd",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group Longhorn updates into one pull request",
-      "matchFileNames": ["kubernetes/infrastructure/longhorn/**"],
-      "groupName": "longhorn",
-      "separateMajorMinor": false
-    },
-    {
-      "description": "Group MetalLB updates into one pull request",
-      "matchFileNames": ["kubernetes/infrastructure/metallb/**"],
-      "groupName": "metallb",
-      "separateMajorMinor": false
+      "groupName": "all Kubernetes updates",
+      "separateMajorMinor": true
     },
     {
       "description": "Pin Docker images to digests",
       "matchDatasources": ["docker"],
       "pinDigests": true
+    },
+    {
+      "description": "Do not add Docker digest pins to homelab manifests",
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["kubernetes/clusters/homelab/**"],
+      "pinDigests": false
+    },
+    {
+      "description": "Disable Docker digest-only updates in homelab manifests",
+      "matchDatasources": ["docker"],
+      "matchFileNames": ["kubernetes/clusters/homelab/**"],
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "enabled": false
     },
     {
       "description": "Keep InfluxDB on the 1.x release line",

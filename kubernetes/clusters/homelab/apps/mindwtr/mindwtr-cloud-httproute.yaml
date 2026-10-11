@@ -1,0 +1,38 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mindwtr-cloud-http
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: default
+      sectionName: web
+  hostnames:
+    - mindwtr-cloud.${BASE_DOMAIN}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mindwtr-cloud-https
+spec:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: default
+      sectionName: websecure
+  hostnames:
+    - mindwtr-cloud.${BASE_DOMAIN}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: mindwtr-cloud
+          port: 8787

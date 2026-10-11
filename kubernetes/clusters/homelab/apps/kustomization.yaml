@@ -7,3 +7,5 @@ resources:
   - ./karakeep
   - ./miniflux
   - ./dependency-tracker
+  - ./renovatebot
+  - ./mindwtr

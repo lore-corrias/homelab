@@ -25,6 +25,7 @@ spec:
                   - karakeep
                   - miniflux
                   - dependency-tracker
+                  - mindwtr
 
     - name: websecure
       protocol: HTTPS

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: mindwtr-cloud
+  name: mindwtr-cloud
+spec:
+  ports:
+    - name: "8787"
+      port: 8787
+      targetPort: 8787
+  selector:
+    app: mindwtr-cloud

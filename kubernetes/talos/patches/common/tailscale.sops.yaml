@@ -2,7 +2,7 @@ apiVersion: v1alpha1
 kind: ExtensionServiceConfig
 name: tailscale
 environment:
-    - ENC[AES256_GCM,data:+P6t0pAv+Dm5DMLK3WKxiBT8VMufFxxsgtZJ0GLtIhYD7/pEcpBi4YEYvFMzwguJkyFN0DHzClgkHAfe98GjYLEVJkkI+d0rNddeEn6qwOmr+9s8FTMEl6YoHHNhCmSUm/57,iv:nXE6C+TBhFIVseqgjOIYjL0GdPZtj3iOy+tgxrBGLmo=,tag:qlO5P6unOBDz11/6DVEZFg==,type:str]
+    - ENC[AES256_GCM,data:oLg9yfxr0JgxIxQnZLlW6TBh1acA1klHb4ifMVx8N7dmMIyg2NgBN6HbGAh0SE2+1vDnJSIqgLDuKQau8gH/cZjGR/UCfejloF8u2pi5b3g4N0m44SCzSrFETZjDA0MlwCRR,iv:qYOybyJDYNL4mKnM5vnrESw7xXTUC6YWHRvYeZy9NCc=,tag:HkEfJthGR3Gz0UWY38K43g==,type:str]
     - ENC[AES256_GCM,data:HZQBHkf6Do3U+LJ8mZnV30AHtMZ08FFiW3+RWeshaCgENSuDbI4lhyU6DzyUmfDfwmNv1XwNHJg=,iv:wkLj7dUNBMFexD71dx9Xpw5IpM869idOxzuWL3BWFhI=,tag:UVeZdroOlFiaNxVDshLuJw==,type:str]
     - ENC[AES256_GCM,data:8wc7Qsc1nFyE6mynKNFIChSv,iv:JBpdjAyfElak4llZngDCMHcL0J1dhM+a/mzhkIte8T8=,tag:fFz+oeGAjK+mP35HHHF5Kw==,type:str]
 sops:
@@ -17,6 +17,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age15u30ark0hq8lvfwka2ukhaw7q5x0gwxyx0302lsuhw03txkacu9q3jetlh
     encrypted_regex: ^(environment)$
-    lastmodified: "2026-09-09T15:40:39Z"
-    mac: ENC[AES256_GCM,data:BXmaL+OwXLowVT/7nQ2RAsu4jWWvYBfabQV6Oj5CCp6mQlWwWwr7hTtKmwyxeJmBgSkJ1L2JRSxtRFHFPsXbrcI7Uci6G8EHhj4O6jJ4HWQ8TOWS6vYRX2tmXk0QkyazoRDV6oa7COa15bkZyp98ig81I/nCFe+GPs+z7HT7Ud4=,iv:Nkgavy/kwrwB6t18bKmVhvYw6mt7pIouIyt+C9NeIzg=,tag:59KAjFhK5SWJNA0waRuf/Q==,type:str]
+    lastmodified: "2026-10-04T20:32:40Z"
+    mac: ENC[AES256_GCM,data:M3jIeoQw/EtCGzNvJ7PiJ/+7mz6WE8HxrLVnTgXyH6ebuVn3NSZiKIPhJfAMZERxTtr+mFp/HwHhdgiLySGzbnSHoq2dkL4HCFrqtOkES7dZ4PvSREXybv3Q9OQVQHq087wFr+P9gjMTAZ0voWk8B3Cb5H/ApMY5Jk88yESwVdE=,iv:S9+u4Hk366JDHwcJ5jV6K5CFngDW5fZeCYDQBAafuow=,tag:5BpLbKgx5iGh/AsgKglYCA==,type:str]
     version: 3.13.2
