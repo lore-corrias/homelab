@@ -43,7 +43,8 @@ jobs:
             --accept-dns=true
           ping: 100.64.0.1
 
-      - name: Deploy NixOS fleet
+      - name: Detect changed Colmena nodes
+        id: detect
         shell: bash
         env:
           NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
@@ -88,14 +89,36 @@ jobs:
             fi
           done
 
-          if (( ${#changed_nodes[@]} == 0 )); then
+          has_changes=false
+          if (( ${#changed_nodes[@]} > 0 )); then
+            has_changes=true
+          else
             printf '%s\n' 'No Colmena nodes need deployment.'
-            exit 0
           fi
 
+          changed_nodes_json="$(jq --null-input --compact-output '$ARGS.positional' --args "${changed_nodes[@]}")"
           node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          {
+            printf 'has_changes=%s\n' "$has_changes"
+            printf 'nodes=%s\n' "$changed_nodes_json"
+            printf 'node_filter=%s\n' "$node_filter"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Deploy changed Colmena nodes
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.detect.outputs.node_filter }}
+          NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null' EXIT
+          ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
+
           nix run ./nixos#colmena-cli -- \
             apply \
             --config ./nixos/flake.nix \
-            --on "$node_filter" \
+            --on "$NODE_FILTER" \
             --parallel 0

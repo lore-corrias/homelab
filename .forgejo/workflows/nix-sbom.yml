@@ -1,0 +1,78 @@
+name: Refresh NixOS SBOMs
+
+on:
+  schedule:
+    - cron: "43 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: nixos-sbom-refresh
+  cancel-in-progress: false
+
+jobs:
+  sbom:
+    name: Refresh locally built NixOS SBOMs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@v31
+        with:
+          enable_kvm: false
+
+      - name: Select locally built Colmena nodes
+        id: select
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          nodes_json="$(
+            nix eval --json ./nixos#colmenaHive.nodes \
+              --apply 'nodes: builtins.filter
+                (name: !((builtins.getAttr name nodes).config.deployment.buildOnTarget or false))
+                (builtins.attrNames nodes)'
+          )"
+          has_nodes="$(jq --raw-output 'length > 0' <<<"$nodes_json")"
+          node_filter="$(jq --raw-output 'join(",")' <<<"$nodes_json")"
+          {
+            printf 'has_nodes=%s\n' "$has_nodes"
+            printf 'nodes=%s\n' "$nodes_json"
+            printf 'node_filter=%s\n' "$node_filter"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Build selected Colmena nodes
+        if: ${{ steps.select.outputs.has_nodes == 'true' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.select.outputs.node_filter }}
+        run: |
+          set -euo pipefail
+
+          nix run ./nixos#colmena-cli -- \
+            build \
+            --config ./nixos/flake.nix \
+            --on "$NODE_FILTER" \
+            --parallel 0
+
+      - name: Generate NixOS SBOMs
+        id: sbom
+        if: ${{ steps.select.outputs.has_nodes == 'true' }}
+        uses: ./.forgejo/actions/generate-sboms
+        with:
+          nodes: ${{ steps.select.outputs.nodes }}
+          output-directory: ${{ runner.temp }}/nixos-sbom
+
+      - name: Upload NixOS SBOMs
+        if: ${{ steps.sbom.outcome == 'success' }}
+        uses: https://github.com/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        with:
+          name: nixos-sbom-refresh-${{ forgejo.run_id }}
+          path: ${{ steps.sbom.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 7

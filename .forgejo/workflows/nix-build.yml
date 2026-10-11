@@ -3,6 +3,7 @@ name: Validate NixOS fleet
 on:
   pull_request:
     paths:
+      - ".forgejo/actions/generate-sboms/**"
       - ".forgejo/workflows/nix-build.yml"
       - "homelab-topology/**"
       - "nixos/**"
@@ -15,24 +16,27 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: https://github.com/actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Install Nix
-        uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342 # v31
+        uses: https://github.com/cachix/install-nix-action@v31
         with:
           enable_kvm: false
 
-      - name: Build changed Colmena nodes
+      - name: Detect changed Colmena nodes
+        id: detect
         shell: bash
+        env:
+          PR_BASE_SHA: ${{ forgejo.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
 
           base_dir="$(mktemp -d)"
           trap 'git worktree remove --force "$base_dir" >/dev/null || true' EXIT
-          git worktree add --detach "$base_dir" "${{ forgejo.event.pull_request.base.sha }}" >/dev/null
+          git worktree add --detach "$base_dir" "$PR_BASE_SHA" >/dev/null
 
           nodes_json="$(nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames)"
           mapfile -t nodes < <(jq --raw-output '.[]' <<<"$nodes_json")
@@ -57,14 +61,49 @@ jobs:
             fi
           done
 
-          if (( ${#changed_nodes[@]} == 0 )); then
+          has_changes=false
+          if (( ${#changed_nodes[@]} > 0 )); then
+            has_changes=true
+          else
             printf '%s\n' 'No locally built Colmena nodes changed.'
-            exit 0
           fi
 
+          changed_nodes_json="$(jq --null-input --compact-output '$ARGS.positional' --args "${changed_nodes[@]}")"
           node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
+          {
+            printf 'has_changes=%s\n' "$has_changes"
+            printf 'nodes=%s\n' "$changed_nodes_json"
+            printf 'node_filter=%s\n' "$node_filter"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Build changed Colmena nodes
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.detect.outputs.node_filter }}
+        run: |
+          set -euo pipefail
+
           nix run ./nixos#colmena-cli -- \
             build \
             --config ./nixos/flake.nix \
-            --on "$node_filter" \
+            --on "$NODE_FILTER" \
             --parallel 0
+
+      - name: Generate NixOS SBOMs
+        id: sbom
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
+        uses: ./.forgejo/actions/generate-sboms
+        with:
+          nodes: ${{ steps.detect.outputs.nodes }}
+          output-directory: ${{ runner.temp }}/nixos-sbom
+
+      - name: Upload NixOS SBOMs
+        id: upload
+        if: ${{ steps.sbom.outcome == 'success' }}
+        uses: https://github.com/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        with:
+          name: nixos-sbom-pr-${{ forgejo.event.pull_request.number }}-${{ forgejo.run_id }}
+          path: ${{ steps.sbom.outputs.directory }}
+          if-no-files-found: error
+          retention-days: 7
