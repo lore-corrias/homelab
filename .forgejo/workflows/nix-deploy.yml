@@ -43,7 +43,9 @@ jobs:
             --accept-dns=true
           ping: 100.64.0.1
 
-      - name: Deploy changed NixOS nodes
+      - name: Detect changed Colmena nodes
+        id: detect
+        shell: bash
         env:
           NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
           NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
@@ -63,28 +65,60 @@ jobs:
           trap 'ssh-agent -k >/dev/null' EXIT
           ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
 
-          nodes=(caddy docker-vm forgejo-runner gawain headscale)
+          nodes_json="$(nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames)"
+          mapfile -t nodes < <(jq --raw-output '.[]' <<<"$nodes_json")
           changed_nodes=()
-          for node in "${nodes[@]}"; do
-            toplevel_attr="colmenaHive.nodes.${node}.config.system.build.toplevel"
-            desired_system="$(nix eval --raw "./nixos#${toplevel_attr}")"
-            current_system="$(ssh -o BatchMode=yes "root@${node}" readlink -f /run/current-system)"
 
-            if [[ "$desired_system" != "$current_system" ]]; then
+          for node in "${nodes[@]}"; do
+            node_data="$(
+              nix eval --json ./nixos#colmenaHive.nodes --apply "nodes: let node = nodes.\"${node}\"; in {
+                targetHost = node.config.deployment.targetHost;
+                targetPort = node.config.deployment.targetPort;
+                targetUser = node.config.deployment.targetUser;
+                toplevel = toString node.config.system.build.toplevel;
+              }"
+            )"
+            target_host="$(jq --raw-output '.targetHost' <<<"$node_data")"
+            target_port="$(jq --raw-output '.targetPort // 22' <<<"$node_data")"
+            target_user="$(jq --raw-output '.targetUser' <<<"$node_data")"
+            desired_toplevel="$(jq --raw-output '.toplevel' <<<"$node_data")"
+            active_toplevel="$(ssh -p "$target_port" "${target_user}@${target_host}" readlink -f /run/current-system)"
+
+            if [[ "$desired_toplevel" != "$active_toplevel" ]]; then
               changed_nodes+=("$node")
             fi
           done
 
-          if (( ${#changed_nodes[@]} == 0 )); then
-            printf '%s\n' 'No NixOS nodes need deployment.'
-            exit 0
+          has_changes=false
+          if (( ${#changed_nodes[@]} > 0 )); then
+            has_changes=true
+          else
+            printf '%s\n' 'No Colmena nodes need deployment.'
           fi
 
+          changed_nodes_json="$(jq --null-input --compact-output '$ARGS.positional' --args "${changed_nodes[@]}")"
           node_filter="$(IFS=,; printf '%s' "${changed_nodes[*]}")"
-          printf 'Deploying changed NixOS nodes: %s\n' "$node_filter"
+          {
+            printf 'has_changes=%s\n' "$has_changes"
+            printf 'nodes=%s\n' "$changed_nodes_json"
+            printf 'node_filter=%s\n' "$node_filter"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Deploy changed Colmena nodes
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.detect.outputs.node_filter }}
+          NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null' EXIT
+          ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
 
           nix run ./nixos#colmena-cli -- \
             apply \
             --config ./nixos/flake.nix \
-            --on "$node_filter" \
+            --on "$NODE_FILTER" \
             --parallel 0

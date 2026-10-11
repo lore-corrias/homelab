@@ -24,6 +24,7 @@ spec:
                   - klodd
                   - karakeep
                   - miniflux
+                  - dependency-tracker
                   - mindwtr
 
     - name: websecure

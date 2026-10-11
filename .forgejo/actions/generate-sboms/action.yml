@@ -1,0 +1,61 @@
+name: Generate NixOS SBOMs
+description: Generate and validate runtime CycloneDX SBOMs for selected Colmena nodes.
+
+inputs:
+  nodes:
+    description: JSON array of Colmena node names.
+    required: true
+  flake-path:
+    description: Path to the checked-out Colmena flake.
+    default: ./nixos
+  output-directory:
+    description: Directory where SBOMs and the flake lock file are written.
+    required: true
+
+outputs:
+  directory:
+    description: Directory containing the generated SBOMs.
+    value: ${{ steps.generate.outputs.directory }}
+
+runs:
+  using: composite
+  steps:
+    - name: Generate and validate SBOMs
+      id: generate
+      shell: bash
+      env:
+        NODES_JSON: ${{ inputs.nodes }}
+        FLAKE_PATH: ${{ inputs.flake-path }}
+        SBOM_DIR: ${{ inputs.output-directory }}
+      run: |
+        set -euo pipefail
+
+        jq --exit-status '
+          type == "array" and length > 0
+          and all(.[]; type == "string" and length > 0)
+        ' <<<"$NODES_JSON" >/dev/null
+
+        install --directory "$SBOM_DIR"
+        cp "${FLAKE_PATH%/}/flake.lock" "$SBOM_DIR/flake.lock"
+
+        mapfile -t nodes < <(jq --raw-output '.[]' <<<"$NODES_JSON")
+        for node in "${nodes[@]}"; do
+          node_dir="$SBOM_DIR/$node"
+          install --directory "$node_dir"
+
+          nix run --inputs-from "$FLAKE_PATH" nixpkgs#sbomnix -- \
+            "${FLAKE_PATH%/}#colmenaHive.nodes.${node}.config.system.build.toplevel" \
+            --cdx "$node_dir/sbom.cdx.json" \
+            --spdx --csv
+
+          jq --exit-status '
+            .bomFormat == "CycloneDX"
+            and (.components | type == "array")
+            and (.components | length > 0)
+            and (.dependencies | type == "array")
+            and (.dependencies | length > 0)
+          ' "$node_dir/sbom.cdx.json" >/dev/null
+          printf 'Validated SBOM for %s.\n' "$node"
+        done
+
+        printf 'directory=%s\n' "$SBOM_DIR" >>"$GITHUB_OUTPUT"
