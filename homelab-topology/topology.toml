@@ -250,7 +250,7 @@ managers = []
 [hosts.gawain]
 enabled = true
 hostname = "gawain"
-colmena_managed = true
+colmena_managed = false
 
 # ============================= KUBERNETES ===========================
 
