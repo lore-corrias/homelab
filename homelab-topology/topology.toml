@@ -148,7 +148,7 @@ prefix_length = 24
 enabled = true
 hostname = "dockervm"
 primary_interface = "eth0"
-colmena_managed = true
+colmena_managed = false
 
 [hosts.docker-vm.interfaces.eth0]
 network = "vlan10"

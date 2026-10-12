@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   deploy:
+    if: ${{ forgejo.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -26,6 +27,7 @@ jobs:
       - name: Check out repository
         uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Install Nix
@@ -33,58 +35,52 @@ jobs:
         with:
           enable_kvm: false
 
-      - name: Connect to Headscale
-        uses: https://github.com/tailscale/github-action@v4
-        with:
-          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
-          use-cache: "false"
-          args: >-
-            --login-server=https://vpn.lorecorrias.dev
-            --accept-dns=true
-          ping: 100.64.0.1
-
       - name: Detect changed Colmena nodes
         id: detect
         shell: bash
         env:
-          NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
-          NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
+          BASE_SHA: ${{ forgejo.event.before }}
         run: |
           set -euo pipefail
 
-          if [[ -z "$NIXOS_DEPLOY_SSH_KEY" || -z "$NIXOS_KNOWN_HOSTS" ]]; then
-            printf '%s\n' 'NIXOS_DEPLOY_SSH_KEY and NIXOS_KNOWN_HOSTS must be configured as repository secrets.' >&2
-            exit 1
+          # Manual runs and initial pushes have no usable before revision.
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA=""
+            printf '%s\n' 'No previous-push revision; selecting the full Colmena fleet.'
           fi
 
-          install --directory --mode=700 "$HOME/.ssh"
-          printf '%s\n' "$NIXOS_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
-
-          eval "$(ssh-agent -s)"
-          trap 'ssh-agent -k >/dev/null' EXIT
-          ssh-add - <<<"$NIXOS_DEPLOY_SSH_KEY"
+          if [[ -n "$BASE_SHA" ]]; then
+            if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+              base_dir="$(mktemp -d)"
+              trap 'git worktree remove --force "$base_dir" >/dev/null 2>&1 || rmdir "$base_dir" 2>/dev/null || true' EXIT
+              if ! git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null; then
+                printf '%s\n' 'Could not check out the previous-push revision; selecting the full fleet.' >&2
+                BASE_SHA=""
+              fi
+            else
+              printf '%s\n' 'Previous-push revision is absent from Git history; selecting the full fleet.'
+              BASE_SHA=""
+            fi
+          fi
 
           nodes_json="$(nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames)"
           mapfile -t nodes < <(jq --raw-output '.[]' <<<"$nodes_json")
           changed_nodes=()
 
           for node in "${nodes[@]}"; do
-            node_data="$(
-              nix eval --json ./nixos#colmenaHive.nodes --apply "nodes: let node = nodes.\"${node}\"; in {
-                targetHost = node.config.deployment.targetHost;
-                targetPort = node.config.deployment.targetPort;
-                targetUser = node.config.deployment.targetUser;
-                toplevel = toString node.config.system.build.toplevel;
-              }"
-            )"
-            target_host="$(jq --raw-output '.targetHost' <<<"$node_data")"
-            target_port="$(jq --raw-output '.targetPort // 22' <<<"$node_data")"
-            target_user="$(jq --raw-output '.targetUser' <<<"$node_data")"
-            desired_toplevel="$(jq --raw-output '.toplevel' <<<"$node_data")"
-            active_toplevel="$(ssh -p "$target_port" "${target_user}@${target_host}" readlink -f /run/current-system)"
+            if [[ -z "$BASE_SHA" ]]; then
+              changed_nodes+=("$node")
+              continue
+            fi
 
-            if [[ "$desired_toplevel" != "$active_toplevel" ]]; then
+            current_drv="$(
+              nix eval --raw ./nixos#colmenaHive.nodes \
+                --apply "nodes: nodes.\"${node}\".config.system.build.toplevel.drvPath"
+            )"
+            if ! base_drv="$(
+              nix eval --raw "$base_dir/nixos#colmenaHive.nodes" \
+                --apply "nodes: nodes.\"${node}\".config.system.build.toplevel.drvPath" 2>/dev/null
+            )" || [[ "$current_drv" != "$base_drv" ]]; then
               changed_nodes+=("$node")
             fi
           done
@@ -104,14 +100,35 @@ jobs:
             printf 'node_filter=%s\n' "$node_filter"
           } >>"$GITHUB_OUTPUT"
 
+      - name: Connect to Headscale
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
       - name: Deploy changed Colmena nodes
         if: ${{ steps.detect.outputs.has_changes == 'true' }}
         shell: bash
         env:
           NODE_FILTER: ${{ steps.detect.outputs.node_filter }}
           NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
+          NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+
+          if [[ -z "$NIXOS_DEPLOY_SSH_KEY" || -z "$NIXOS_KNOWN_HOSTS" ]]; then
+            printf '%s\n' 'NIXOS_DEPLOY_SSH_KEY and NIXOS_KNOWN_HOSTS must be configured as repository secrets.' >&2
+            exit 1
+          fi
+
+          install --directory --mode=700 "$HOME/.ssh"
+          printf '%s\n' "$NIXOS_KNOWN_HOSTS" >"$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
 
           eval "$(ssh-agent -s)"
           trap 'ssh-agent -k >/dev/null' EXIT
