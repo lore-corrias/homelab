@@ -24,6 +24,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nixos-vex = {
+      url = "github:datosh/nixos-vex";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     homelab_topology = {
       url = "path:../homelab-topology";
       flake = false;
@@ -43,6 +48,7 @@
       sops-nix,
       disko,
       headplane,
+      nixos-vex,
       homelab_topology,
       nixos_topology_helpers,
       ...
@@ -91,7 +97,10 @@
         };
 
         defaults = {
-          imports = [ ./modules/colmena-deploy-access.nix ];
+          imports = [
+            ./modules/colmena-deploy-access.nix
+            nixos-vex.nixosModules.default
+          ];
         };
       }
       // nodes;

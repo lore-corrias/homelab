@@ -60,7 +60,7 @@ jobs:
             --on "$NODE_FILTER" \
             --parallel 0
 
-      - name: Generate NixOS SBOMs
+      - name: Generate NixOS SBOMs and VEX
         id: sbom
         if: ${{ steps.select.outputs.has_nodes == 'true' }}
         uses: ./.forgejo/actions/generate-sboms
@@ -68,8 +68,8 @@ jobs:
           nodes: ${{ steps.select.outputs.nodes }}
           output-directory: ${{ runner.temp }}/nixos-sbom
 
-      - name: Upload NixOS SBOMs
-        if: ${{ steps.sbom.outcome == 'success' }}
+      - name: Upload NixOS SBOMs and VEX
+        if: ${{ always() && steps.sbom.outputs.directory != '' }}
         uses: https://github.com/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
         with:
           name: nixos-sbom-refresh-${{ forgejo.run_id }}
