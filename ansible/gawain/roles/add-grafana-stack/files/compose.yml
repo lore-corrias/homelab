@@ -7,7 +7,7 @@ volumes:
 
 services:
   tailscale:
-    image: tailscale/tailscale:stable@sha256:2667499ed87ae29218f292556ba062918402dd5e92e93637af14867e4df12dd3
+    image: tailscale/tailscale:stable@sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065
     container_name: tailscale
     restart: unless-stopped
     environment:
@@ -24,7 +24,7 @@ services:
       - sys_module
 
   prometheus:
-    image: prom/prometheus:main@sha256:af6bc0678dd8b82cba4efde79ae1325357c86c2dda8e94452205aaecb1c0ecf5
+    image: prom/prometheus:main@sha256:0ec99422832abe5a359c2f4e34c1b662924d0602bb76da0dac1877944e8c4f18
     container_name: prometheus
     restart: unless-stopped
     volumes:
@@ -61,7 +61,7 @@ services:
     network_mode: service:tailscale
 
   grafana:
-    image: grafana/grafana:13.0-slim@sha256:8a5f0686dceb85bc673c7c6d580eb1bc513ebabc85313849a1e53b5a526dc9cd
+    image: grafana/grafana:13.0-slim@sha256:2466f2454c975a323b3da9314012e260d097f08f02b68141af41b123a863d391
     container_name: grafana
     restart: unless-stopped
     depends_on:
@@ -78,7 +78,7 @@ services:
     network_mode: service:tailscale
 
   influxdb:
-    image: docker.io/library/influxdb:1.13.1@sha256:3e3913d3b7512d1749922c8183bbf2a76973dd9f98e1a1e3249c652ec1576fc0
+    image: docker.io/library/influxdb:1.13.1@sha256:1126a8335b2dd106c5360b9f493c365d9b548100ad68791b4b421dc9f408f8d3
     container_name: influxdb
     restart: unless-stopped
     environment:
