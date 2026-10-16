@@ -44,6 +44,11 @@ table inet filter {
     ct state new iifname "{{ firewall.tailscale_interface }}" udp dport { {{ firewall.allowed_udp_ports.tailscale | join(', ') }} } accept
     {% endif %}
 
+    # Allow traffic for these ports from any source
+    {% if firewall.allowed_tcp_ports.all | length > 0 %}
+    ct state new iifname "{{ firewall.wired_interface }}" tcp dport { {{ firewall.allowed_tcp_ports.all | join(', ') }} } accept
+    {% endif %}
+
     # Handle icmp packets
     iifname "{{ firewall.wired_interface }}" jump icmp_input
   }

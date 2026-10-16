@@ -110,6 +110,7 @@ firewall:
           homelab_topology["monitoring"]["targets"]["zero-smartctl"]["port"],
         ]
       }}
+    all: [5001]
   allowed_udp_ports:
     reverse_proxy: []
     tailscale: []
