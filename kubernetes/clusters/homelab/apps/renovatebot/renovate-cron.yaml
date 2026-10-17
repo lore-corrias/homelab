@@ -10,6 +10,8 @@ spec:
     spec:
       template:
         spec:
+          securityContext:
+            fsGroup: 12021
           containers:
             - image: renovate/renovate:44.165.3@sha256:dc5851d4f6019568a573be14129b889113e897507a4db856fb5699eaa4648849
               name: renovate-bot
@@ -18,7 +20,19 @@ spec:
               env:
                 - name: LOG_LEVEL
                   value: info
+                - name: RENOVATE_CUSTOM_ENV_VARIABLES
+                  value: >-
+                    {"NIX_REMOTE":"local?store=/nix/store&state=/nix/var/nix",
+                     "NIX_CONFIG":"substituters = https://cache.nixos.org?store=/nix/store"}
+                - name: RENOVATE_ALLOWED_COMMANDS
+                  value: '["^bash scripts/update-caddy-hash\\.sh$"]'
               envFrom:
                 - secretRef:
                     name: renovate-env
+              volumeMounts:
+                - name: nix
+                  mountPath: /nix
+          volumes:
+            - name: nix
+              emptyDir: {}
           restartPolicy: Never
