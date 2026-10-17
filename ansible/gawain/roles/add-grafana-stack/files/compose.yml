@@ -7,7 +7,7 @@ volumes:
 
 services:
   tailscale:
-    image: tailscale/tailscale:stable@sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065
+    image: tailscale/tailscale:stable@sha256:87c55d6be56ad85b3d8bceca5f87f73de288c609131460dd1be1874c250cc41d
     container_name: tailscale
     restart: unless-stopped
     environment:
@@ -24,7 +24,7 @@ services:
       - sys_module
 
   prometheus:
-    image: prom/prometheus:main@sha256:0ec99422832abe5a359c2f4e34c1b662924d0602bb76da0dac1877944e8c4f18
+    image: prom/prometheus:main@sha256:713f6c3f719dea191c2ba85338c003acbefc7e8efa6d837ed32bcafaff015ed1
     container_name: prometheus
     restart: unless-stopped
     volumes:
@@ -61,7 +61,7 @@ services:
     network_mode: service:tailscale
 
   grafana:
-    image: grafana/grafana:13.0-slim@sha256:2466f2454c975a323b3da9314012e260d097f08f02b68141af41b123a863d391
+    image: grafana/grafana:13.0-slim@sha256:4b9a8713b96e40bfc7e4a37346d9bdca2f36c92e342c6bca32df1db2a225f491
     container_name: grafana
     restart: unless-stopped
     depends_on:
