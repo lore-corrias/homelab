@@ -1,23 +1,111 @@
-name: publish-flux-artifact
+name: Validate and publish Flux manifests
 
 on:
   push:
     branches:
       - 'main'
+  pull_request:
+    paths:
+      - ".forgejo/workflows/flux-ci.yml"
+      - "kubernetes/**"
+  workflow_dispatch:
 
 concurrency:
-  group: flux-artifact-main
+  group: flux-ci-${{ forgejo.event_name }}-${{ forgejo.event.pull_request.number || forgejo.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  packages: write
 
 env:
   OCI_REPO: "oci://git.lorecorrias.dev/lore-corrias/homelab/manifests"
 
 jobs:
+  validate:
+    name: Validate Kubernetes ${{ matrix.kubernetes-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # TODO: manage this via renovatebot
+        kubernetes-version: ["1.36.2"]
+    env:
+      KUBERNETES_VERSION: ${{ matrix.kubernetes-version }}
+      KUBECONFIG: /dev/null
+      RENDERED_DIR: ci-rendered-kubernetes-${{ matrix.kubernetes-version }}
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up flate
+        uses: https://github.com/home-operations/flate/action@v0.6.5
+        with:
+          base: ""
+
+        # Creates a rendered version of the Flux configuration to be fed to Pluto/kubeconfirm
+        # using Flate
+      - name: Render Flux manifests and Helm charts
+        id: render
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Create a temporary dir to generate the render
+          source_dir="$(mktemp -d)"
+          trap 'rm -rf "$source_dir"' EXIT
+          cp -a kubernetes/clusters kubernetes/infrastructure "$source_dir/"
+          git init --quiet "$source_dir"
+          mkdir -p "$RENDERED_DIR"
+
+          # Avoid flate from recursively rendering the oci repository
+          mv "$source_dir/clusters/homelab/flux-system/oci-repository.yaml" "$RENDERED_DIR/"
+          sed -i '\|^  - ./oci-repository.yaml$|d' \
+            "$source_dir/clusters/homelab/flux-system/kustomization.yaml"
+
+          # Strip SOPS metadata from the generated validation output
+          TMPDIR="$source_dir" flate build all \
+            --path "$source_dir/clusters/homelab/flux-system" \
+            --base '' \
+            --kube-version "$KUBERNETES_VERSION" \
+            --skip-crds=false --skip-secrets=false \
+            --no-progress --output json \
+            | jq --exit-status --raw-output '.[] | "---\n" + (del(.sops) | tojson)' \
+            > "$RENDERED_DIR/manifests.yaml"
+
+      - name: Check removed Kubernetes APIs
+        uses: docker://us-docker.pkg.dev/fairwinds-ops/oss/pluto:v5.24.4
+        with:
+          entrypoint: /pluto
+          args: >-
+            detect-files
+            --directory ${{ env.RENDERED_DIR }}
+            --target-versions k8s=v${{ env.KUBERNETES_VERSION }}
+            --ignore-deprecations
+            --output wide
+
+      - name: Validate native and custom resource schemas
+        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
+        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0
+        with:
+          entrypoint: /kubeconform
+          args: >-
+            -strict -summary
+            -skip CustomResourceDefinition
+            -kubernetes-version ${{ env.KUBERNETES_VERSION }}
+            -schema-location default
+            -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+            ${{ env.RENDERED_DIR }}
+
   publish:
+    needs: validate
+    if: ${{ forgejo.event_name == 'push' && forgejo.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      packages: write
     runs-on: ubuntu-latest
     enable-openid-connect: true
     steps:
