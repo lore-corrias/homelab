@@ -57,7 +57,13 @@
     {
       "description": "Group all Nix flake input updates into one pull request",
       "matchManagers": ["nix"],
-      "groupName": "all Nix flake inputs"
+      "groupName": "all Nix flake inputs",
+      "postUpgradeTasks": {
+        "commands": ["bash scripts/update-caddy-hash.sh"],
+        "executionMode": "branch",
+        "fileFilters": ["nixos/hosts/caddy/caddy.nix"],
+        "installTools": { "nix": {} }
+      }
     },
     {
       "description": "Group all Docker image updates into one pull request",

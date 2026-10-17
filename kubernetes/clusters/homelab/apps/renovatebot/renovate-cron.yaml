@@ -18,6 +18,8 @@ spec:
               env:
                 - name: LOG_LEVEL
                   value: info
+                - name: RENOVATE_ALLOWED_COMMANDS
+                  value: '["^bash scripts/update-caddy-hash\\.sh$"]'
               envFrom:
                 - secretRef:
                     name: renovate-env
