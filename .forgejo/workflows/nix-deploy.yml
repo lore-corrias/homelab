@@ -20,7 +20,7 @@ permissions:
 jobs:
   deploy:
     if: ${{ forgejo.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: nix-latest
     timeout-minutes: 60
 
     steps:
@@ -29,11 +29,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Install Nix
-        uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342
-        with:
-          enable_kvm: false
 
       - name: Detect changed Colmena nodes
         id: detect
