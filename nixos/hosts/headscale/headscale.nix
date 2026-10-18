@@ -29,8 +29,8 @@ let
 
   isKubernetesService = service: (service.caddy_target or "direct") == "kubernetes";
   privateServiceDomain = service: "${service.subdomain}.${homelabTopology.site.base_domain}";
-  privateServiceAddress = service:
-    if isKubernetesService service then traefikVpnAddress else reverseProxyVpnAddress;
+  privateServiceAddress =
+    service: if isKubernetesService service then traefikVpnAddress else reverseProxyVpnAddress;
 in
 {
   services = {
@@ -72,12 +72,11 @@ in
             "1.0.0.1"
           ];
 
-          extra_records =
-            map (service: {
-              name = privateServiceDomain service;
-              type = "A";
-              value = privateServiceAddress service;
-            }) privateServices;
+          extra_records = map (service: {
+            name = privateServiceDomain service;
+            type = "A";
+            value = privateServiceAddress service;
+          }) privateServices;
         };
         # This relay is appended to the public DERP map as a low-latency fallback.
         derp.server = {
@@ -92,6 +91,9 @@ in
 
     headplane = {
       enable = true;
+      package = pkgs.headplane.override {
+        pnpm_10 = pkgs.pnpm_10_latest;
+      };
       settings = {
         server = {
           base_url = headscaleDomain;
