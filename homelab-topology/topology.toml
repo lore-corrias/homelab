@@ -398,6 +398,12 @@ host = "zero"
 port = 2283
 visibility = "tailnet"
 
+[services.atticd]
+subdomain = "atticd"
+host = "forgejo-runner"
+port = 8080
+visibility = "tailnet"
+
 [stream_routes.forgejo_ssh]
 listen_port = 22222
 host = "zero"
