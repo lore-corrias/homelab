@@ -29,5 +29,14 @@
 
       restartUnits = [ "tailscaled.service" ];
     };
+
+    secrets.atticd = {
+      sopsFile = ./secrets/atticd.env;
+      format = "dotenv";
+      key = "";
+      mode = "0400";
+
+      restartUnits = [ "atticd.service" ];
+    };
   };
 }
