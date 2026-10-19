@@ -26,6 +26,11 @@ spec:
       targetPath: database.user
 
   values:
+    config:
+      extraEnv:
+        - name: N8N_PROXY_HOPS
+          value: 1
+
     replicaCount: 1
 
     secretRefs:
@@ -68,10 +73,10 @@ spec:
     resources:
       main:
         requests:
-          memory: "256Mi"
+          memory: "512Mi"
           cpu: "200m"
         limits:
-          memory: "512Mi"
+          memory: "2Gi"
           cpu: "500m"
 
       worker:
