@@ -7,7 +7,7 @@ metadata:
 spec:
   parentRefs:
     - name: traefik-gateway
-      namepsace: default
+      namespace: default
       sectionName: web
   hostnames:
     - n8n.${BASE_DOMAIN}
@@ -26,7 +26,7 @@ metadata:
 spec:
   parentRefs:
     - name: traefik-gateway
-      namepsace: default
+      namespace: default
       sectionName: websecure
   hostnames:
     - n8n.${BASE_DOMAIN}
