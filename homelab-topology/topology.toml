@@ -366,6 +366,11 @@ subdomain = "mindwtr-cloud"
 visibility = "tailnet"
 caddy_target = "kubernetes"
 
+[services.n8n]
+subdomain = "n8n"
+visibility = "tailnet"
+caddy_target = "kubernetes"
+
 [services.router_ui]
 subdomain = "router"
 host = "router"

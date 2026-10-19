@@ -1,0 +1,99 @@
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: n8n
+  namespace: n8n
+spec:
+  interval: 15m
+  releaseName: n8n
+
+  chart:
+    spec:
+      chart: n8n
+      version: "1.16.0"
+      sourceRef:
+        kind: HelmRepository
+        name: n8n
+        namespace: flux-system
+      interval: 1h
+
+  valuesFrom:
+    - kind: Secret
+      name: postgres-secret
+      valuesKey: POSTGRES_NON_ROOT_USER
+      targetPath: database.user
+
+  values:
+    replicaCount: 1
+
+    secretRefs:
+      existingSecret: "n8n-core-secrets"
+
+    # Basic deployment settings
+    queueMode:
+      enabled: true
+      workerReplicaCount: 2
+      workerConcurrency: 10
+
+    database:
+      # postgres is hosted separately from the helmrelease
+      type: postgresdb
+      useExternal: true
+      host: n8n-postgres
+      port: 5432
+      database: n8n
+      passwordSecret:
+        name: postgres-secret
+        key: POSTGRES_NON_ROOT_PASSWORD
+
+    redis:
+      # postgres is hosted separately from the helmrelease
+      enabled: true
+      useExternal: true
+      host: n8n-redis-master
+      passwordSecret:
+        name: redis-secret
+        key: REDIS_NON_ROOT_PASSWORD
+
+    webhookProcessor:
+      enabled: true
+      replicaCount: 2
+      disableProductionWebhooksOnMainProcess: true
+
+    webhook:
+      url: "https://n8n.${BASE_DOMAIN}"
+
+    resources:
+      main:
+        requests:
+          memory: "256Mi"
+          cpu: "200m"
+        limits:
+          memory: "512Mi"
+          cpu: "500m"
+
+      worker:
+        requests:
+          memory: "256Mi"
+          cpu: "200m"
+        limits:
+          memory: "512Mi"
+          cpu: "500m"
+
+      webhookProcessor:
+        requests:
+          memory: "256Mi"
+          cpu: "200m"
+        limits:
+          memory: "512Mi"
+          cpu: "500m"
+
+    strategy:
+      type: Recreate
+
+    persistence:
+      enabled: true
+      storageClassName: longhorn
+      size: 2Gi

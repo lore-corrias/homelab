@@ -26,6 +26,7 @@ spec:
                   - miniflux
                   - dependency-tracker
                   - mindwtr
+                  - n8n
 
     - name: websecure
       protocol: HTTPS

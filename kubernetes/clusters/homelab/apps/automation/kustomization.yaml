@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - dependency-tracker
   - renovatebot
+  - n8n

@@ -1,0 +1,46 @@
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: postgresql
+  namespace: n8n
+spec:
+  interval: 15m
+  releaseName: postgresql
+
+  chart:
+    spec:
+      chart: postgresql
+      version: "18.12.4"
+      sourceRef:
+        kind: HelmRepository
+        name: bitnami
+        namespace: flux-system
+      interval: 1h
+
+  valuesFrom:
+    - kind: Secret
+      name: postgres-secret
+      valuesKey: POSTGRES_NON_ROOT_USER
+      targetPath: auth.username
+
+  values:
+    fullnameOverride: n8n-postgres
+    # do not replicate the psql node
+    architecture: standalone
+
+    auth:
+      enablePostgresUser: true
+      # Create the n8n db and non-root user
+      database: n8n
+      existingSecret: postgres-secret
+      secretKeys:
+        adminPasswordKey: POSTGRES_PASSWORD
+        userPasswordKey: POSTGRES_NON_ROOT_PASSWORD
+
+    primary:
+      persistence:
+        enabled: true
+        storageClass: longhorn
+        size: 8Gi
