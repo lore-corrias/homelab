@@ -35,7 +35,7 @@ services:
       - db
 
   tailscale:
-    image: tailscale/tailscale:stable@sha256:87c55d6be56ad85b3d8bceca5f87f73de288c609131460dd1be1874c250cc41d
+    image: tailscale/tailscale:stable@sha256:b11583ad2e93e4671128538c88cf11f460444a5d7e449311dd1933a400ab849d
     container_name: tailscale
     restart: unless-stopped
     environment:
@@ -58,7 +58,7 @@ services:
       - sys_module
 
   db:
-    image: postgres:18@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+    image: postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6
     restart: always
     environment:
       - POSTGRES_USER=forgejo
