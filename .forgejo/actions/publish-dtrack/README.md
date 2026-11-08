@@ -1,6 +1,6 @@
 # Publish NixOS SBOMs to Dependency-Track
 
-Publishes the output of `generate-sboms` with `scripts/dtrack_publish.py`. Each
+Publishes the output of `generate-sboms` with `scripts/dtrack.py publish`. Each
 Colmena node is a Dependency-Track project named after the node, under the
 `nixos-fleet` collection project. A project version is the store hash of the
 node's system output, read from the SBOM root's `nix:output_path`.
