@@ -1,4 +1,4 @@
-# Managed by Ansible from homelab-topology/topology.toml. Do not edit directly.
+# Managed by Ansible from homelab-topology/*.toml. Do not edit directly.
 {% set monitoring = homelab_topology.monitoring | default({}) %}
 {% set targets = monitoring.targets | default({}) %}
 {% set job_options = add_grafana_stack_prometheus_job_options | default({}) %}

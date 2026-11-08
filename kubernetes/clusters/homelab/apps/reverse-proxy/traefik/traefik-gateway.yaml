@@ -1,0 +1,50 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: traefik-gateway
+  namespace: default
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: web
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: &allowed_namespaces
+                  - default
+                  - flux-system
+                  - ctfd
+                  - klodd
+                  - karakeep
+                  - miniflux
+                  - dependency-tracker
+                  - mindwtr
+                  - n8n
+
+    - name: websecure
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${BASE_DOMAIN}"
+
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: wildcard-tls
+
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: *allowed_namespaces

@@ -1,0 +1,14 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - helmrelease-n8n.yaml
+  - helmrelease-postgresql.yaml
+  - helmrelease-redis.yaml
+  - helmrepos.yaml
+  - n8n-core-secrets.sops.yaml
+  - namespace.yaml
+  - postgres-secret.sops.yaml
+  - redis-secret.sops.yaml
+  - httproute-n8n.yaml

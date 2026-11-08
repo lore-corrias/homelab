@@ -1,0 +1,27 @@
+[kubernetes.configs]
+base_worker_hostname = "k8s-"
+controller_hostname = "k8s-controller"
+workers = ["worker1", "worker2"]
+
+[kubernetes.controller]
+cpu_cores = 4
+memory_size = 8192
+disk_size = 100
+
+[kubernetes.workers.worker1]
+worker_index = 1
+cpu_cores = 4
+memory_size = 8192
+disk_size = 100
+
+[kubernetes.workers.worker2]
+worker_index = 2
+cpu_cores = 4
+memory_size = 8192
+disk_size = 100
+
+[kubernetes.load_balancer]
+address = "192.168.10.254"
+
+[kubernetes.traefik]
+vpn_ip = "100.64.0.36"

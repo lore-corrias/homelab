@@ -1,0 +1,72 @@
+# `scheme` defaults to "http" in every consumer, so it is omitted.
+
+[monitoring]
+scrape_interval = "30s"
+
+[monitoring.targets.headscale]
+job = "headscale"
+address = "headscale.tailnet.lorecorrias.dev"
+port = 9250
+
+[monitoring.targets.docker-vm-node]
+job = "node"
+address = "docker-vm.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "dockervm", role = "docker" }
+
+[monitoring.targets.docker-vm-cadvisor]
+job = "cadvisor"
+address = "docker-vm.tailnet.lorecorrias.dev"
+port = 8080
+labels = { site = "lancelot", host = "dockervm", role = "docker" }
+
+[monitoring.targets.forgejo-runner-node]
+job = "node"
+address = "forgejo-runner.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-forgejo-runner", role = "runner" }
+
+[monitoring.targets.headscale-node]
+job = "node"
+address = "headscale.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-headscale", role = "vpn" }
+
+[monitoring.targets.caddy-node]
+job = "node"
+address = "caddy.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "nixos-caddy", role = "reverse-proxy" }
+
+[monitoring.targets.forgejo]
+job = "forgejo"
+address = "git.tailnet.lorecorrias.dev"
+port = 3000
+
+[monitoring.targets.pfsense]
+job = "pfsense-node"
+address = "router.tailnet.lorecorrias.dev"
+port = 9100
+
+[monitoring.targets.zero]
+job = "node"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9100
+labels = { host = "zero" }
+
+[monitoring.targets.zero-zfs]
+job = "zfs"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9134
+labels = { host = "zero" }
+
+[monitoring.targets.zero-smartctl]
+job = "smartctl"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9633
+labels = { host = "zero" }
+
+[monitoring.targets.caddy]
+job = "caddy"
+address = "caddy.tailnet.lorecorrias.dev"
+port = 2019

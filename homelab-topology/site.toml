@@ -1,0 +1,9 @@
+# General configs
+
+[ssh]
+public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYG89383gDF4LJsKvwaxdzcNbisiCb5UDhg/z5FevBw lore@fedora"
+
+[site]
+base_domain = "lorecorrias.dev"
+time_zone = "Europe/Rome"
+tailnet_subdomain = "tailnet"

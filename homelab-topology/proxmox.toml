@@ -1,0 +1,7 @@
+[proxmox]
+node_host = "lancelot"
+node_name = "pve"
+homelab_bridge = "vmbr1"
+homelab_bridge_ports = ["enx001060de8bcb"]
+wan_bridge = "vmbr0"
+wan_bridge_ports = ["nic0"]

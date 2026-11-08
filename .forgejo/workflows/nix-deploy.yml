@@ -20,7 +20,7 @@ permissions:
 jobs:
   deploy:
     if: ${{ forgejo.ref == 'refs/heads/main' }}
-    runs-on: nix-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
@@ -29,6 +29,29 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@630ae543ea3a38a9a4166f03376c02c50f408342
+        with:
+          enable_kvm: false
+
+      - name: Setup Attic cache
+        uses: https://github.com/ryanccn/attic-action@v0
+        with:
+          inputs-from: ./nixos
+          endpoint: ${{ secrets.ATTIC_ENDPOINT }}
+          cache: ${{ secrets.ATTIC_CACHE }}
+          token: ${{ secrets.ATTIC_TOKEN }}
 
       - name: Detect changed Colmena nodes
         id: detect
@@ -94,17 +117,6 @@ jobs:
             printf 'nodes=%s\n' "$changed_nodes_json"
             printf 'node_filter=%s\n' "$node_filter"
           } >>"$GITHUB_OUTPUT"
-
-      - name: Connect to Headscale
-        if: ${{ steps.detect.outputs.has_changes == 'true' }}
-        uses: https://github.com/tailscale/github-action@v4
-        with:
-          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
-          use-cache: "false"
-          args: >-
-            --login-server=https://vpn.lorecorrias.dev
-            --accept-dns=true
-          ping: 100.64.0.1
 
       - name: Deploy changed Colmena nodes
         if: ${{ steps.detect.outputs.has_changes == 'true' }}

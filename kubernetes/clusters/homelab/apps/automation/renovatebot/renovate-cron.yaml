@@ -1,0 +1,38 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate-bot
+spec:
+  schedule: "@hourly"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          securityContext:
+            fsGroup: 12021
+          containers:
+            - image: renovate/renovate:44.181.0@sha256:1a06e15f2d8bc08342828ec43c0a90de0ac9192900f513af90e77765e0991b6d
+              name: renovate-bot
+              args:
+                - lore-corrias/homelab
+              env:
+                - name: LOG_LEVEL
+                  value: info
+                - name: RENOVATE_CUSTOM_ENV_VARIABLES
+                  value: >-
+                    {"NIX_REMOTE":"local?store=/nix/store&state=/nix/var/nix",
+                     "NIX_CONFIG":"substituters = https://cache.nixos.org?store=/nix/store"}
+                - name: RENOVATE_ALLOWED_COMMANDS
+                  value: '["^bash scripts/update-caddy-hash\\.sh$"]'
+              envFrom:
+                - secretRef:
+                    name: renovate-env
+              volumeMounts:
+                - name: nix
+                  mountPath: /nix
+          volumes:
+            - name: nix
+              emptyDir: {}
+          restartPolicy: Never

@@ -14,6 +14,7 @@
     ./forgejo-runner.nix
     ./docker.nix
     ./tailscale.nix
+    ./atticd.nix
   ];
 
   # Open ports in the firewall.
@@ -25,6 +26,11 @@
       22
       # Allow node exporter connections via Tailscale
       homelabTopology.monitoring.targets.forgejo-runner-node.port
+    ];
+
+    allowedTCPPorts = [
+      # Allow attic connections from Caddy
+      homelabTopology.services.atticd.port
     ];
   };
   # networking.firewall.allowedUDPPorts = [ ... ];

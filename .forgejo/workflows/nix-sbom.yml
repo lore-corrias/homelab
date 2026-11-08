@@ -1,8 +1,17 @@
-name: Refresh NixOS SBOMs
+name: Publish NixOS SBOMs
 
 on:
-  schedule:
-    - cron: "43 3 * * 0"
+  push:
+    branches:
+      - main
+    paths:
+      - ".forgejo/actions/generate-sboms/**"
+      - ".forgejo/actions/publish-dtrack/**"
+      - ".forgejo/workflows/nix-sbom.yml"
+      - "homelab-topology/**"
+      - "nixos/**"
+      - "scripts/dtrack_publish.py"
+      - "scripts/openvex_to_cyclonedx.py"
   workflow_dispatch:
 
 concurrency:
@@ -11,8 +20,8 @@ concurrency:
 
 jobs:
   sbom:
-    name: Refresh locally built NixOS SBOMs
-    runs-on: nix-latest
+    name: Publish locally built NixOS SBOMs
+    runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
@@ -20,6 +29,29 @@ jobs:
         uses: https://github.com/actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@v31
+        with:
+          enable_kvm: false
+
+      - name: Setup Attic cache
+        uses: https://github.com/ryanccn/attic-action@v0
+        with:
+          inputs-from: ./nixos
+          endpoint: ${{ secrets.ATTIC_ENDPOINT }}
+          cache: ${{ secrets.ATTIC_CACHE }}
+          token: ${{ secrets.ATTIC_TOKEN }}
 
       - name: Select locally built Colmena nodes
         id: select
@@ -71,3 +103,12 @@ jobs:
           path: ${{ steps.sbom.outputs.directory }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish NixOS SBOMs and VEX to Dependency-Track
+        if: ${{ steps.select.outputs.has_nodes == 'true' }}
+        uses: ./.forgejo/actions/publish-dtrack
+        with:
+          nodes: ${{ steps.select.outputs.nodes }}
+          sbom-directory: ${{ steps.sbom.outputs.directory }}
+          url: https://dependency-track.lorecorrias.dev
+          api-key: ${{ secrets.DTRACK_API_KEY }}

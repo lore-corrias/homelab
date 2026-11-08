@@ -1,0 +1,27 @@
+[services]
+# Exposed through Caddy
+komodo = { subdomain = "komodo", host = "docker-vm", port = 9120, visibility = "tailnet" }
+forgejo = { subdomain = "git", host = "zero", port = 3000, visibility = "tailnet" }
+headscale = { subdomain = "vpn", host = "headscale", port = 8080 }
+headplane = { host = "headscale", port = 3000, path_prefix = "/admin" }
+router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "tailnet" }
+grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.16" }
+cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet" }
+shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet" }
+immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet" }
+atticd = { subdomain = "atticd", host = "forgejo-runner", port = 8080, visibility = "tailnet" }
+
+# Exposed through Traefik in Kubernetes
+longhorn = { subdomain = "longhorn", visibility = "tailnet", caddy_target = "kubernetes" }
+whoami = { subdomain = "whoami", visibility = "tailnet", caddy_target = "kubernetes" }
+fluxoperator = { subdomain = "flux", visibility = "tailnet", caddy_target = "kubernetes" }
+flux_receiver = { subdomain = "flux-receiver", visibility = "tailnet", caddy_target = "kubernetes" }
+karakeep = { subdomain = "karakeep", visibility = "tailnet", caddy_target = "kubernetes" }
+rss = { subdomain = "rss", visibility = "tailnet", caddy_target = "kubernetes" }
+deptracker = { subdomain = "dependency-track", visibility = "tailnet", caddy_target = "kubernetes" }
+mindwtrapp = { subdomain = "mindwtr", visibility = "tailnet", caddy_target = "kubernetes" }
+mindwtrcloud = { subdomain = "mindwtr-cloud", visibility = "tailnet", caddy_target = "kubernetes" }
+n8n = { subdomain = "n8n", visibility = "tailnet", caddy_target = "kubernetes" }
+
+[stream_routes]
+forgejo_ssh = { listen_port = 22222, host = "zero", port = 22222, visibility = "tailnet" }
