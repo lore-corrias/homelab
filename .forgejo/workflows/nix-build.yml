@@ -2,16 +2,27 @@ name: Validate NixOS fleet
 
 on:
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
     paths:
       - ".forgejo/actions/generate-sboms/**"
+      - ".forgejo/actions/preview-dtrack/**"
       - ".forgejo/workflows/nix-build.yml"
       - "homelab-topology/**"
       - "nixos/**"
+      - "scripts/dtrack.py"
       - "scripts/openvex_to_cyclonedx.py"
+
+env:
+  DTRACK_URL: https://dependency-track.lorecorrias.dev
 
 jobs:
   build:
     name: Build changed NixOS nodes
+    if: ${{ forgejo.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -59,8 +70,9 @@ jobs:
 
           refresh_artifacts=false
           if ! git diff --quiet "$PR_BASE_SHA" HEAD -- \
-            .forgejo/actions/generate-sboms .forgejo/workflows/nix-build.yml \
-            scripts/openvex_to_cyclonedx.py; then
+            .forgejo/actions/generate-sboms .forgejo/actions/preview-dtrack \
+            .forgejo/workflows/nix-build.yml \
+            scripts/dtrack.py scripts/openvex_to_cyclonedx.py; then
             refresh_artifacts=true
             printf '%s\n' 'SBOM/VEX generation changed; refreshing all locally built nodes.'
           fi
@@ -143,3 +155,43 @@ jobs:
           path: ${{ steps.sbom.outputs.directory }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Comment vulnerability changes
+        uses: ./.forgejo/actions/preview-dtrack
+        with:
+          nodes: ${{ steps.detect.outputs.nodes }}
+          sbom-directory: ${{ steps.sbom.outputs.directory }}
+          pr: ${{ forgejo.event.pull_request.number }}
+          url: ${{ env.DTRACK_URL }}
+          api-key: ${{ secrets.DTRACK_API_KEY }}
+          forgejo-token: ${{ secrets.FORGEJO_COMMENT_TOKEN || forgejo.token }}
+
+  cleanup:
+    name: Delete Dependency-Track PR versions
+    if: ${{ forgejo.event.action == 'closed' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@v31
+        with:
+          enable_kvm: false
+
+      - name: Delete PR versions
+        shell: bash
+        env:
+          DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+          PR_NUMBER: ${{ forgejo.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          nix run --no-write-lock-file --inputs-from ./nixos nixpkgs#uv -- \
+            run --no-project scripts/dtrack.py cleanup \
+            --url "$DTRACK_URL" \
+            --pr "$PR_NUMBER"
