@@ -1,0 +1,71 @@
+# Guren remains a planned host until its network assignment is known.
+
+[hosts.lancelot]
+enabled = true
+hostname = "pve"
+primary_interface = "eth0"
+interfaces.eth0 = { network = "wan", address = "192.168.0.137", prefix_length = 24 }
+
+[hosts.docker-vm]
+enabled = true
+hostname = "dockervm"
+primary_interface = "eth0"
+colmena_managed = false
+interfaces.eth0 = { network = "vlan10", address = "192.168.10.2", prefix_length = 24 }
+
+[hosts.zero]
+enabled = true
+hostname = "zero"
+primary_interface = "eth0"
+interfaces.eth0 = { network = "vlan10", address = "192.168.10.3", prefix_length = 24 }
+
+[hosts.forgejo-runner]
+enabled = true
+hostname = "nixos-forgejo-runner"
+primary_interface = "eth0"
+colmena_managed = true
+interfaces.eth0 = { network = "vlan10", address = "192.168.10.4", prefix_length = 24 }
+
+[hosts.headscale]
+enabled = true
+hostname = "nixos-headscale"
+primary_interface = "eth0"
+vpn_ip = "100.64.0.12"
+colmena_managed = true
+interfaces.eth0 = { network = "vlan10", address = "192.168.10.5", prefix_length = 24 }
+
+[hosts.caddy]
+enabled = true
+hostname = "nixos-caddy"
+primary_interface = "ens18"
+vpn_ip = "100.64.0.1"
+colmena_managed = true
+interfaces.ens18 = { network = "vlan30", address = "192.168.30.2", prefix_length = 24 }
+
+[hosts.bastion]
+enabled = true
+hostname = "bastion"
+primary_interface = "eth0"
+interfaces.eth0 = { network = "vlan99", address = "192.168.99.2", prefix_length = 24 }
+
+[hosts.router]
+enabled = true
+hostname = "router"
+primary_interface = "vtnet0"
+vpn_ip = "100.64.0.5"
+interfaces.vtnet0 = { network = "wan", address = "192.168.0.73", prefix_length = 24 }
+interfaces.vtnet1 = { network = "lan", address = "192.168.1.1", prefix_length = 24 }
+interfaces.vtnet1_10 = { network = "vlan10", address = "192.168.10.1", prefix_length = 24 }
+interfaces.vtnet1_30 = { network = "vlan30", address = "192.168.30.1", prefix_length = 24 }
+interfaces.vtnet1_99 = { network = "vlan99", address = "192.168.99.1", prefix_length = 24 }
+
+[hosts.guren]
+enabled = false
+hostname = "guren"
+kind = "physical_machine"
+managers = []
+
+[hosts.gawain]
+enabled = true
+hostname = "gawain"
+colmena_managed = false

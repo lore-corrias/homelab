@@ -8,9 +8,10 @@ The infrastructure specifications for Lancelot, the main core of my Homelab host
 ## Shared Topology
 
 Network, host identity, and public service facts are read from the shared
-`homelab-topology/topology.toml` inventory through the TOML provider. The
-default source is the sibling checkout at `../../homelab-topology`; set the
-`topology_file` variable when a pinned checkout lives elsewhere. Credentials
+`homelab-topology/*.toml` inventory through the TOML provider, one data source
+instance per file merged into `local.topology`. The default source is the
+sibling checkout at `../../homelab-topology`; set the `topology_dir` variable
+when a pinned checkout lives elsewhere. Credentials
 and other secrets remain in the SOPS-encrypted `.env` file.
 
 ## Terraform

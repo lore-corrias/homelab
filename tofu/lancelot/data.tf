@@ -11,9 +11,8 @@ data "sops_file" "proxmox_persistent_secrets" {
 }
 
 # Shared, non-secret topology consumed by Tofu and the host configurations.
+# One instance per TOML file; they are merged in locals.tf.
 data "toml_file" "homelab_topology" {
-  input = file(coalesce(
-    var.topology_file,
-    "${path.module}/../../homelab-topology/topology.toml",
-  ))
+  for_each = fileset(local.topology_dir, "*.toml")
+  input    = file("${local.topology_dir}/${each.value}")
 }

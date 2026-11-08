@@ -1,7 +1,7 @@
 ## Shared topology
-variable "topology_file" {
+variable "topology_dir" {
   type        = string
-  description = "Optional path to the shared homelab topology TOML file."
+  description = "Optional path to the shared homelab topology directory of TOML files."
   default     = null
   nullable    = true
 }

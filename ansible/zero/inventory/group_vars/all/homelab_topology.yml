@@ -1,9 +1,13 @@
 ---
 # The topology checkout is shared by every infrastructure consumer. Override
 # this path only when the pinned checkout lives somewhere else on the controller.
-homelab_topology_file: "{{ inventory_dir }}/../../../homelab-topology/topology.toml"
+# Every TOML file owns distinct top-level keys, so a shallow combine is enough;
+# overlaps are rejected by the NixOS flake evaluation in CI.
+homelab_topology_dir: "{{ inventory_dir }}/../../../homelab-topology"
 homelab_topology: >-
   {{
-    lookup('ansible.builtin.file', homelab_topology_file)
-    | community.general.from_toml
+    query('ansible.builtin.file',
+      *query('ansible.builtin.fileglob', homelab_topology_dir ~ '/*.toml'))
+    | map('community.general.from_toml')
+    | combine
   }}

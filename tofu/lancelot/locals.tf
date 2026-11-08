@@ -1,5 +1,9 @@
 locals {
-  topology = data.toml_file.homelab_topology.content
+  topology_dir = coalesce(var.topology_dir, "${path.module}/../../homelab-topology")
+
+  # Every topology file owns distinct top-level keys, so a shallow merge is
+  # enough. Overlaps are rejected by the NixOS flake evaluation in CI.
+  topology = merge([for file in data.toml_file.homelab_topology : file.content]...)
 
   proxmox            = local.topology.proxmox
   networks           = local.topology.networks

@@ -20,7 +20,7 @@ This Ansible repository contains a number of roles, which are run from the `conf
 
 Zero-specific variables are under `inventory/host_vars/zero.yml`. Shared
 network, host, and service values are loaded from the pinned
-`homelab-topology/topology.toml` checkout.
+`homelab-topology/*.toml` checkout.
 
 ## Directory Structure
 
