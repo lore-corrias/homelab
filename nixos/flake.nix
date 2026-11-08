@@ -119,6 +119,9 @@
           imports = [
             ./modules/colmena-deploy-access.nix
             nixos-vex.nixosModules.default
+            (import ./modules/local-vex.nix {
+              baseline = "${nixos-vex}/vex/baseline.openvex.json";
+            })
           ];
         };
       }

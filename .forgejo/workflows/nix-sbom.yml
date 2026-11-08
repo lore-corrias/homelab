@@ -1,8 +1,17 @@
-name: Refresh NixOS SBOMs
+name: Publish NixOS SBOMs
 
 on:
-  schedule:
-    - cron: "43 3 * * 0"
+  push:
+    branches:
+      - main
+    paths:
+      - ".forgejo/actions/generate-sboms/**"
+      - ".forgejo/actions/publish-dtrack/**"
+      - ".forgejo/workflows/nix-sbom.yml"
+      - "homelab-topology/**"
+      - "nixos/**"
+      - "scripts/dtrack_publish.py"
+      - "scripts/openvex_to_cyclonedx.py"
   workflow_dispatch:
 
 concurrency:
@@ -11,7 +20,7 @@ concurrency:
 
 jobs:
   sbom:
-    name: Refresh locally built NixOS SBOMs
+    name: Publish locally built NixOS SBOMs
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -94,3 +103,12 @@ jobs:
           path: ${{ steps.sbom.outputs.directory }}
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish NixOS SBOMs and VEX to Dependency-Track
+        if: ${{ steps.select.outputs.has_nodes == 'true' }}
+        uses: ./.forgejo/actions/publish-dtrack
+        with:
+          nodes: ${{ steps.select.outputs.nodes }}
+          sbom-directory: ${{ steps.sbom.outputs.directory }}
+          url: https://dependency-track.lorecorrias.dev
+          api-key: ${{ secrets.DTRACK_API_KEY }}
