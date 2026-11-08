@@ -21,7 +21,7 @@ reverse_proxy = "caddy"
 
 [firewall.interface_groups.ISOLATED_VLANS]
 descr = "Group containing all VLANs to be isolated from one another"
-networks = ["vlan10", "vlan20", "vlan30"]
+networks = ["vlan10", "vlan20", "vlan30", "vlan40"]
 
 [firewall.aliases.PRIVATE_NETWORKS]
 type = "network"
@@ -30,7 +30,7 @@ descr = "Private networks according to RFC 1918."
 
 [firewall.aliases.MANAGED_VLANS]
 type = "network"
-networks = ["vlan30", "vlan20", "vlan10"]
+networks = ["vlan40", "vlan30", "vlan20", "vlan10"]
 descr = "Networks of the VLANs to be managed by administrators."
 
 # ============================= TAILSCALE =============================

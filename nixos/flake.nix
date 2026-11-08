@@ -42,6 +42,8 @@
       url = "path:./topology-helpers";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =
@@ -55,6 +57,7 @@
       nixos-vex,
       homelab_topology,
       nixos_topology_helpers,
+      nixpkgs-unstable,
       ...
     }:
     let
@@ -84,6 +87,10 @@
       specialArgs = {
         homelabTopology = topology;
         topologyHelpers = nixos_topology_helpers.lib topology;
+        pkgs-unstable = import nixpkgs-unstable {
+          system = "x86_64-linux";
+          config.allowUnfree = true;
+        };
       };
 
       mkNodeExporter =
