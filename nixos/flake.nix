@@ -56,7 +56,26 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
-      topology = builtins.fromTOML (builtins.readFile "${homelab_topology}/topology.toml");
+
+      # Every TOML file in homelab-topology owns distinct top-level keys, so a
+      # shallow merge rebuilds the whole topology. Overlaps abort evaluation
+      # instead of letting a later file silently override an earlier one.
+      topologyFiles = lib.attrNames (
+        lib.filterAttrs (
+          name: type: type == "regular" && lib.hasSuffix ".toml" name
+        ) (builtins.readDir homelab_topology)
+      );
+      topology = lib.foldl' (
+        merged: file:
+        let
+          content = builtins.fromTOML (builtins.readFile "${homelab_topology}/${file}");
+          overlaps = lib.intersectLists (lib.attrNames merged) (lib.attrNames content);
+        in
+        if overlaps != [ ] then
+          throw "homelab-topology/${file} redefines: ${lib.concatStringsSep ", " overlaps}"
+        else
+          merged // content
+      ) { } topologyFiles;
 
       specialArgs = {
         homelabTopology = topology;

@@ -7,7 +7,7 @@ The specifications for the NixOS virtual machine running the Caddy reverse proxy
 
 ## NixOS
 
-The shared `homelab-topology/topology.toml` inventory supplies Caddy's domains,
+The shared `homelab-topology/*.toml` inventory supplies Caddy's domains,
 backend addresses, and service ports. `caddy.nix` exposes those values as
 `TOPOLOGY_*` environment variables for the Caddyfile. SOPS contains only the
 Cloudflare token and other credentials.

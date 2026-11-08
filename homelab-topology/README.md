@@ -2,6 +2,22 @@
 
 This directory holds a TOML configuration that defines the current topology of the Homelab, so that it can act as a single source of truth among different tools that require the same variables.
 
+## Files
+
+The topology is split into one file per section. Every consumer reads all the `*.toml` files in this directory and merges their top-level keys:
+
+| File | Sections |
+|---|---|
+| `site.toml` | `site`, `ssh` |
+| `monitoring.toml` | `monitoring` |
+| `proxmox.toml` | `proxmox` |
+| `networks.toml` | `networks` |
+| `hosts.toml` | `hosts` |
+| `kubernetes.toml` | `kubernetes` |
+| `services.toml` | `services`, `stream_routes` |
+
+The merge is shallow: a top-level section must be defined in exactly one file. The NixOS flake (`nixos/flake.nix`) aborts evaluation when two files define the same section, while OpenTofu and Ansible silently keep one of them, so rely on the Nix build in CI to catch mistakes. New files must be tracked by git (at least with `git add --intent-to-add`) before Nix can see them.
+
 ## Structure
 
 The TOML is structured among some main roots:
@@ -27,7 +43,7 @@ Contains the values required for grafana + prometheus to scrape monitoring from 
     - `job`: the Prometheus job under which results of the scrape are saved
     - `address`: the host reachable by Prometheus to scrape metrics
     - `port`: the port reachable by Prometheus to scrape metrics
-    - `scheme`: the scheme used by Prometheus to scrape metrics
+    - `scheme`: the scheme used by Prometheus to scrape metrics. Defaults to `http` **(optional)**
     - `labels`: an optional map of labels added in the Prometheus job to identify results
 
 ### Proxmox
@@ -56,9 +72,12 @@ Contains the (virtual) networks of the homelab:
 Contains the definition of the hosts running in the homelab:
 
 - `hosts.<host_name>`:
+    - `enabled`: a boolean telling whether the host currently exists in the homelab
     - `hostname`: a string containing the hostname
     - `primary_interface`: a string with the name of the primary network interface of the host. `hosts.<host_name>.interfaces.<primary_interface>` must be defined
     - `vpn_ip`: a string with the address of the host in Tailscale, if connected **(optional)**
+    - `colmena_managed`: a boolean telling whether the host is deployed by the Colmena hive in `nixos/flake.nix`. Defaults to `false` **(optional)**
+    - `kind`, `managers`: placeholders for the planned `guren` host, not consumed yet **(optional)**
     - `hosts.<host_name>.interfaces.<interface>`: a map with the configuration of a network interface:
         - `network`: a string with the name of the network. `networks.<network>` must exist
         - `address`: a string with the address of this interface
@@ -70,6 +89,33 @@ Contains the definition of the services under the homelab hosts:
 
 - `services.<service_name>`:
     - `subdomain`: a string containing the subdomain used to connect to the service with Caddy, if possible **(optional)**
-    - `host`: a string containing the host running the service. `hosts.<host>` must exist
-    - `port`: a number containing the port at which the service listens for connections
+    - `host`: a string containing the host running the service. `hosts.<host>` must exist. Not needed for Kubernetes services **(optional)**
+    - `port`: a number containing the port at which the service listens for connections. Not needed for Kubernetes services **(optional)**
     - `visibility`: a string describing whether the service is reachable only via VPN or not. If not configured, access is allowed via Internet. **(optional)**
+    - `caddy_target`: `kubernetes` when the service is exposed by Traefik in the cluster instead of Caddy. Defaults to `direct` **(optional)**
+    - `caddy_managed`: set to `false` to keep Caddy from generating a virtual host for the service. Defaults to `true` **(optional)**
+    - `vpn_ip`: a Tailscale address Caddy proxies to instead of the host's primary address **(optional)**
+    - `path_prefix`: a path under which the service is served on another service's domain **(optional)**
+
+### Stream routes
+
+Contains raw TCP routes proxied by Caddy's layer4 module:
+
+- `stream_routes.<route_name>`:
+    - `listen_port`: a number containing the port Caddy listens on
+    - `host`: a string containing the host receiving the traffic. `hosts.<host>` must exist
+    - `port`: a number containing the port on the target host
+    - `visibility`: same meaning as for services **(optional)**
+
+### Kubernetes
+
+Contains the sizing of the Talos cluster provisioned by OpenTofu:
+
+- `configs`: the hostnames of the controller and the workers, plus the list of worker keys
+- `controller`, `workers.<worker>`: `cpu_cores`, `memory_size` (MiB) and `disk_size` (GiB) of each node. Workers also have a `worker_index`, added to the base VM ID
+- `load_balancer.address`: the address of the cluster load balancer
+- `traefik.vpn_ip`: the Tailscale address of Traefik
+
+## Style
+
+Small entries (networks, interfaces, services) are written as single-line inline tables. Inline tables cannot span multiple lines or be extended later in the file, so switch an entry back to a `[section]` table when it grows too long.
