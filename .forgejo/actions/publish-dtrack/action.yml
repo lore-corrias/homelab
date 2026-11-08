@@ -42,7 +42,7 @@ runs:
         mapfile -t nodes < <(jq --raw-output '.[]' <<<"$NODES_JSON")
         for node in "${nodes[@]}"; do
           nix run --no-write-lock-file --inputs-from "$flake_dir" nixpkgs#uv -- \
-            run --no-project "$repository_root/scripts/dtrack_publish.py" \
+            run --no-project "$repository_root/scripts/dtrack.py" publish \
             --url "$DTRACK_URL" \
             --project "$node" \
             --parent "$DTRACK_PARENT" \

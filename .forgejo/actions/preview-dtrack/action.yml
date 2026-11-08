@@ -1,0 +1,78 @@
+name: Preview NixOS vulnerability changes
+description: Diff each changed node's PR version against its running Dependency-Track version and comment on the PR.
+
+inputs:
+  nodes:
+    description: JSON array of changed Colmena node names; may be empty.
+    required: true
+  sbom-directory:
+    description: Directory written by the generate-sboms action; unused when no nodes changed.
+    default: ""
+  pr:
+    description: Pull request number.
+    required: true
+  url:
+    description: Dependency-Track base URL.
+    required: true
+  api-key:
+    description: Dependency-Track API key.
+    required: true
+  forgejo-token:
+    description: Token allowed to comment on the pull request.
+    required: true
+  threshold:
+    description: Lowest severity listed outside the collapsed sections.
+    default: HIGH
+  parent:
+    description: Parent collection project holding the node projects.
+    default: nixos-fleet
+  flake-path:
+    description: Path to the checked-out Colmena flake, used to pin uv.
+    default: ./nixos
+
+runs:
+  using: composite
+  steps:
+    - name: Diff and comment
+      shell: bash
+      env:
+        NODES_JSON: ${{ inputs.nodes }}
+        SBOM_DIR: ${{ inputs.sbom-directory }}
+        PR_NUMBER: ${{ inputs.pr }}
+        DTRACK_URL: ${{ inputs.url }}
+        DTRACK_API_KEY: ${{ inputs.api-key }}
+        DTRACK_PARENT: ${{ inputs.parent }}
+        FORGEJO_TOKEN: ${{ inputs.forgejo-token }}
+        FORGEJO_URL: ${{ forgejo.server_url }}
+        REPOSITORY: ${{ forgejo.repository }}
+        THRESHOLD: ${{ inputs.threshold }}
+        FLAKE_PATH: ${{ inputs.flake-path }}
+      run: |
+        set -euo pipefail
+
+        flake_dir="$(realpath "$FLAKE_PATH")"
+        repository_root="$(git -C "$flake_dir" rev-parse --show-toplevel)"
+        dtrack() {
+          nix run --no-write-lock-file --inputs-from "$flake_dir" nixpkgs#uv -- \
+            run --no-project "$repository_root/scripts/dtrack.py" "$@"
+        }
+
+        reports="$(mktemp -d)"
+        mapfile -t nodes < <(jq --raw-output '.[]' <<<"$NODES_JSON")
+        for node in "${nodes[@]}"; do
+          dtrack preview \
+            --url "$DTRACK_URL" \
+            --parent "$DTRACK_PARENT" \
+            --project "$node" \
+            --pr "$PR_NUMBER" \
+            --sbom "$SBOM_DIR/$node/sbom.cdx.json" \
+            --vex "$SBOM_DIR/$node/vex.cdx.json" \
+            --output "$reports/$node.json"
+        done
+
+        dtrack comment \
+          --reports "$reports" \
+          --forgejo-url "$FORGEJO_URL" \
+          --repository "$REPOSITORY" \
+          --pr "$PR_NUMBER" \
+          --threshold "$THRESHOLD"

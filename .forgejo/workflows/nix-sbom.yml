@@ -10,7 +10,7 @@ on:
       - ".forgejo/workflows/nix-sbom.yml"
       - "homelab-topology/**"
       - "nixos/**"
-      - "scripts/dtrack_publish.py"
+      - "scripts/dtrack.py"
       - "scripts/openvex_to_cyclonedx.py"
   workflow_dispatch:
 
