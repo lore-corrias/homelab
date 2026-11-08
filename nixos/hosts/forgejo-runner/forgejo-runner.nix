@@ -22,6 +22,7 @@ in
       labels = [
         "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:7cf0c248d11d5fa156acd3738965fe118ad686da273edb4891474b812eecd4c0"
         "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:7cf0c248d11d5fa156acd3738965fe118ad686da273edb4891474b812eecd4c0"
+        "nix-latest:docker://ghcr.io/joschi/forgejo-nix@sha256:29a5942eb8facbcf57354ace953ab3145ee7946fff6303eefefd6aca66013e0d"
         ## optionally provide native execution on the host:
         # "native:host"
       ];
