@@ -158,6 +158,8 @@ jobs:
 
       - name: Comment vulnerability changes
         uses: ./.forgejo/actions/preview-dtrack
+        # Dependency-Track is informational, an outage must not block merging
+        continue-on-error: true
         with:
           nodes: ${{ steps.detect.outputs.nodes }}
           sbom-directory: ${{ steps.sbom.outputs.directory }}
