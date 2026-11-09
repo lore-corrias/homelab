@@ -25,7 +25,9 @@ spec:
                     {"NIX_REMOTE":"local?store=/nix/store&state=/nix/var/nix",
                      "NIX_CONFIG":"substituters = https://cache.nixos.org?store=/nix/store"}
                 - name: RENOVATE_ALLOWED_COMMANDS
-                  value: '["^bash scripts/update-caddy-hash\\.sh$"]'
+                  value: >-
+                    ["^bash scripts/update-caddy-hash\\.sh$",
+                     "^nix --extra-experimental-features 'nix-command flakes' flake lock \\./nixos$"]
               envFrom:
                 - secretRef:
                     name: renovate-env

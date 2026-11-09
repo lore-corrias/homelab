@@ -7,7 +7,10 @@
   ],
   // disable hourly limit for prs
   "prHourlyLimit": 0,
-  "rebaseWhen": "behind-base-branch",
+  // only rebase automerging PRs when behind, others only when conflicted
+  "rebaseWhen": "auto",
+  // merge from Renovate once every reported check is green, branch protection has no per-path required checks
+  "platformAutomerge": false,
   "enabledManagers": [
     "nix",
     "docker-compose",
@@ -47,11 +50,24 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      // the nix manager only refreshes the locked commit, it never bumps a tag ref
+      "description": "Track Nix flake inputs pinned to release tags",
+      "managerFilePatterns": [
+        "/^nixos/flake\\.nix$/"
+      ],
+      "matchStrings": [
+        "url = \"github:(?<depName>[^/\"]+/[^/\"]+)/(?<currentValue>v\\d[^\"]*)\";"
+      ],
+      "datasourceTemplate": "github-tags"
     }
   ],
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["at any time"]
+    "schedule": ["before 4am on Monday"],
+    "automerge": true
   },
   "packageRules": [
     {
@@ -66,9 +82,24 @@
       }
     },
     {
+      "description": "Relock the flake after bumping a pinned flake input tag",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["nixos/flake.nix"],
+      "minimumReleaseAge": "3 days",
+      "postUpgradeTasks": {
+        "commands": ["nix --extra-experimental-features 'nix-command flakes' flake lock ./nixos"],
+        "executionMode": "branch",
+        "fileFilters": ["nixos/flake.lock"],
+        "installTools": { "nix": {} }
+      }
+    },
+    {
       "description": "Group all Docker image updates into one pull request",
       "matchDatasources": ["docker"],
       "groupName": "all Docker image updates",
+      "minimumReleaseAge": "3 days",
+      // GHCR, Codeberg and floating tags have no release timestamp and would be held forever
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "separateMajorMinor": true
     },
     {
@@ -78,6 +109,8 @@
         "kubernetes/infrastructure/**"
       ],
       "groupName": "all Kubernetes updates",
+      "minimumReleaseAge": "3 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
       "separateMajorMinor": true
     },
     {
@@ -103,6 +136,61 @@
       "matchDatasources": ["docker"],
       "matchPackageNames": ["docker.io/library/influxdb"],
       "allowedVersions": "/^1\\./"
+    },
+    {
+      "description": "Automerge non-major updates once CI and the release age check pass",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "Only open major updates after approval on the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      // a group only automerges when every update in it does, so these get their own weekly group
+      "description": "Keep stateful, core and CI-critical dependencies in a weekly manual review group",
+      "matchDepNames": [
+        "/postgres/",
+        "/mongo/",
+        "/influxdb/",
+        "/valkey/",
+        "redis",
+        "longhorn",
+        "cert-manager",
+        "traefik",
+        "/tailscale\\/tailscale$/",
+        "ghcr.io/catthehacker/ubuntu",
+        "codeberg.org/forgejo/forgejo",
+        "zhaofengli/colmena",
+        "tale/headplane"
+      ],
+      "groupName": "updates needing review",
+      "schedule": ["before 4am on Monday"],
+      "automerge": false
+    },
+    {
+      "description": "Review digest updates of floating tags, they can point at any new build",
+      "matchUpdateTypes": ["digest"],
+      "matchCurrentValue": "/(^|-)(latest|main|stable|release|edge)(-|$)/",
+      "groupName": "updates needing review",
+      "schedule": ["before 4am on Monday"],
+      "automerge": false
+    },
+    {
+      "description": "Review Ansible-managed images, no CI covers them",
+      "matchFileNames": ["ansible/**"],
+      "groupName": "updates needing review",
+      "schedule": ["before 4am on Monday"],
+      "automerge": false
+    },
+    {
+      "description": "Update renovate itself once a week",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["renovate/renovate"],
+      "groupName": "renovate image",
+      "schedule": ["before 4am on Monday"],
+      "automerge": false
     }
   ]
 }

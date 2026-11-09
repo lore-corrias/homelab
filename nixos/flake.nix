@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     colmena = {
-      url = "github:zhaofengli/colmena";
+      url = "github:zhaofengli/colmena/v0.5.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -15,12 +15,12 @@
     };
 
     disko = {
-      url = "github:nix-community/disko";
+      url = "github:nix-community/disko/v1.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     headplane = {
-      url = "github:tale/headplane";
+      url = "github:tale/headplane/v0.8.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
