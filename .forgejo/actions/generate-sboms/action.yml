@@ -64,7 +64,7 @@ runs:
             nix build --no-link --print-out-paths --no-write-lock-file \
               "${node_ref}.system.build.vexFeed"
           )"
-          nix run --no-write-lock-file --inputs-from "$flake_ref" nixpkgs#sbomnix -- \
+          nix run --no-write-lock-file --inputs-from "$flake_ref" sbomnix -- \
             "${node_ref}.system.build.toplevel" \
             --cdx "$node_dir/sbom.cdx.json" \
             --spdx --csv
