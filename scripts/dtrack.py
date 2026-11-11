@@ -198,6 +198,28 @@ def promote(client, name, project_uuid, running_tag, pr_tag):
         )
 
 
+def inventory(bom):
+    """Component identities of a CycloneDX BOM, ignoring bom-refs and metadata."""
+    return {
+        # Empty and missing values both mean unknown on either side.
+        (
+            component.get("name"),
+            component.get("version") or None,
+            component.get("purl") or None,
+        )
+        for component in bom.get("components") or []
+    }
+
+
+def published_inventory(client, project_uuid):
+    bom = client.request(
+        "GET",
+        f"/v1/bom/cyclonedx/project/{project_uuid}",
+        params={"format": "json", "variant": "inventory"},
+    )
+    return inventory(bom)
+
+
 def publish(client, args):
     version = system_version(args.sbom)
     deadline = time.monotonic() + args.wait_timeout
@@ -206,8 +228,15 @@ def publish(client, args):
     latest = client.request(
         "GET", f"/v1/project/latest/{args.project}", allow_missing=True
     )
-    if latest is not None and latest.get("version") == version:
-        log(f"{args.project} {version} is already the latest version; skipping SBOM.")
+    # The same system can yield a different SBOM when the generator changes, so
+    # an unchanged version is only skipped when its inventory matches as well.
+    if (
+        latest is not None
+        and latest.get("version") == version
+        and published_inventory(client, latest["uuid"])
+        == inventory(json.loads(args.sbom.read_text(encoding="utf-8")))
+    ):
+        log(f"{args.project} {version} already has this inventory; skipping SBOM.")
         project_uuid = latest["uuid"]
     else:
         # Uploaded without the running tag: notification rules scoped to that

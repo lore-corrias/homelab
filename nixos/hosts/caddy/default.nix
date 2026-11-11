@@ -19,5 +19,6 @@
     sops-nix.nixosModules.sops
     disko.nixosModules.disko
     ./disk-config.nix
+    ./vex.nix
   ];
 }

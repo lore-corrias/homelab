@@ -3,6 +3,344 @@
   "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json",
   "author": "lore-corrias",
   "timestamp": "2026-11-08T00:00:00Z",
-  "version": 1,
-  "statements": []
+  "version": 2,
+  "statements": [
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2013-4391-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2013-4391",
+        "name": "CVE-2013-4391"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 208. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2015-7510-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2015-7510",
+        "name": "CVE-2015-7510"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases from 2015, fixed upstream that year (nss-mymachines). The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2016-10156-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2016-10156",
+        "name": "CVE-2016-10156"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd 228. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2017-1000082-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2017-1000082",
+        "name": "CVE-2017-1000082"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd 233 and earlier. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2017-15908-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2017-15908",
+        "name": "CVE-2017-15908"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd 223 through 235. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2017-18078-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2017-18078",
+        "name": "CVE-2017-18078"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 237. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2017-9217-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2017-9217",
+        "name": "CVE-2017-9217"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases through 233. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2017-9445-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2017-9445",
+        "name": "CVE-2017-9445"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases through 233. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-15686-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-15686",
+        "name": "CVE-2018-15686"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 240. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-15687-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-15687",
+        "name": "CVE-2018-15687"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 240. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-15688-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-15688",
+        "name": "CVE-2018-15688"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 240. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-16864-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-16864",
+        "name": "CVE-2018-16864"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 241. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-16865-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-16865",
+        "name": "CVE-2018-16865"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 241. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-21029-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-21029",
+        "name": "CVE-2018-21029"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd 239 through 245. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2018-6954-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2018-6954",
+        "name": "CVE-2018-6954"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases through 237. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2019-3842-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2019-3842",
+        "name": "CVE-2019-3842"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 242. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2019-3843-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2019-3843",
+        "name": "CVE-2019-3843"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 242. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2019-3844-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2019-3844",
+        "name": "CVE-2019-3844"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 242. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2020-1712-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2020-1712",
+        "name": "CVE-2020-1712"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 245. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2022-2526-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2022-2526",
+        "name": "CVE-2022-2526"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 252. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    },
+    {
+      "@id": "https://git.lorecorrias.dev/lore-corrias/homelab/src/branch/main/nixos/vex/local.openvex.json#CVE-2023-26604-systemd",
+      "vulnerability": {
+        "@id": "https://nvd.nist.gov/vuln/detail/CVE-2023-26604",
+        "name": "CVE-2023-26604"
+      },
+      "products": [
+        {
+          "@id": "pkg:nix/systemd"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "Affects systemd releases before 247. The fleet runs systemd 260 or later. The versionless pkg:nix/systemd component is a symlink wrapper around the real systemd package; NVD's CPE match treats its missing version as any version.",
+      "status_notes": "Versionless purl deliberate: the wrapper has no version, and every affected range ends far below the packaged systemd release."
+    }
+  ],
+  "last_updated": "2026-11-10T00:00:00Z"
 }

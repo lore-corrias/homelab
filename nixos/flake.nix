@@ -29,6 +29,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Only used by CI to generate SBOMs. Not following nixpkgs: sbomnix 1.8+
+    # reads pname/version from __structuredAttrs, which 26.05's 1.7.6 does not.
+    sbomnix.url = "github:tiiuae/sbomnix/v1.10.0";
+
     homelab_topology = {
       url = "path:../homelab-topology";
       flake = false;

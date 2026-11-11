@@ -5,7 +5,10 @@ defaults in `nixos/flake.nix`. Its revision is pinned in `nixos/flake.lock`.
 This action builds each selected node's `config.system.build.vexFeed` and
 generates its runtime CycloneDX SBOM from the same configuration. It converts
 the generated OpenVEX using `scripts/openvex_to_cyclonedx.py` and the matching
-SBOM. The converter runs through `uv` from the fleet's pinned Nixpkgs input.
+SBOM. sbomnix comes from the fleet flake's `sbomnix` input, which tracks upstream
+releases: Nixpkgs 26.05 ships 1.7.6, which loses the version of every
+`__structuredAttrs` derivation. The converter runs through `uv` from the fleet's
+pinned Nixpkgs input.
 
 Inputs:
 
