@@ -1,0 +1,5 @@
+collections:
+  - name: community.general
+    version: "13.2.0"
+  - name: pfsensible.core
+    version: "0.7.1"

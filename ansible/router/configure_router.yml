@@ -1,0 +1,8 @@
+---
+- name: Configure the pfSense router
+  hosts: router
+  gather_facts: false
+
+  roles:
+    - role: pfsense_firewall
+      tags: ["firewall"]

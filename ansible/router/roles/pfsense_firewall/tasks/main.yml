@@ -1,0 +1,35 @@
+---
+- name: Build the firewall configuration from the topology
+  ansible.builtin.set_fact:
+    pfsense_firewall_config: "{{ homelab_topology | pfsense_firewall }}"
+
+# Interfaces must exist before the groups and rules referencing them
+- name: Configure VLANs, interfaces and aliases
+  pfsensible.core.pfsense_aggregate:
+    aggregated_vlans: "{{ pfsense_firewall_config.vlans }}"
+    aggregated_interfaces: "{{ pfsense_firewall_config.interfaces }}"
+    aggregated_aliases: "{{ pfsense_firewall_config.aliases }}"
+    purge_vlans: "{{ pfsense_purge_vlans }}"
+    purge_aliases: "{{ pfsense_purge_aliases }}"
+    ignored_aliases: "{{ pfsense_unmanaged_aliases }}"
+
+- name: Configure interface groups
+  pfsensible.core.pfsense_interface_group:
+    name: "{{ item.name }}"
+    descr: "{{ item.descr }}"
+    members: "{{ item.members }}"
+  loop: "{{ pfsense_firewall_config.interface_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Rules created by port forwards follow their forward, so a purge must skip them
+- name: Configure filter rules and NAT
+  pfsensible.core.pfsense_aggregate:
+    aggregated_rules: >-
+      {{
+        pfsense_firewall_config.rules
+        + pfsense_removed_rules | map('combine', {'state': 'absent'})
+      }}
+    aggregated_nat_port_forwards: "{{ pfsense_firewall_config.nat_port_forwards }}"
+    purge_rules: "{{ pfsense_purge_rules }}"
+    ignored_rules: "{{ pfsense_unmanaged_rules + pfsense_firewall_config.nat_rule_names }}"

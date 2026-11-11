@@ -1,0 +1,38 @@
+---
+# pfSense is reached over the tailnet; SSH must be enabled (key-only) in
+# System > Advanced > Admin Access, with the key added to this user.
+ansible_host: "{{ homelab_topology['hosts']['router']['vpn_ip'] }}"
+ansible_user: admin
+# pfSense ships its own Python under /usr/local/bin
+ansible_python_interpreter: auto_silent
+
+# Items owned by pfSense packages: never modified, nor deleted by a purge.
+pfsense_unmanaged_aliases:
+  - pfB_PRI1_v4
+pfsense_unmanaged_rules:
+  - pfB_PRI1_v4 auto rule
+
+# Delete from pfSense what the topology does not declare. Enable one at a time,
+# only once a --check --diff run shows nothing unexpected. Interfaces and NAT
+# rules cannot be purged: the WAN/LAN interfaces and pfBlockerNG's DNSBL port
+# forwards are not described by the topology and would be deleted.
+pfsense_purge_aliases: false
+pfsense_purge_rules: false
+pfsense_purge_vlans: false
+
+# Rules to delete, identified by their name and pfSense interface name.
+pfsense_removed_rules:
+  # Added by `pfSsh.php playback enableallowallwan`: lets the whole home network
+  # reach every interface of the router
+  - { name: "Allow all ipv4+ipv6 via pfSsh.php", interface: WAN }
+  # Hand-written predecessors of the rules now generated from services.toml.
+  # They can be dropped from this list once the first run has removed them.
+  - { name: "Allow Caddy to reach Komodo", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach CWA", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach shelfmark", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach Headplane", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach Headscale", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach Forgejo on Zero", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach Forgejo's SSH port on Zero", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach Immich on Zero", interface: HOMELAB_VLAN30 }
+  - { name: "Allow Caddy to reach the Forgejo runner's Atticd endpoint", interface: HOMELAB_VLAN30 }

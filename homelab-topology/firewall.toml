@@ -1,0 +1,245 @@
+# Firewall policy of the pfSense router, applied by `ansible/router`.
+#
+# Interfaces are referenced by network name (see networks.toml and the router's
+# interfaces in hosts.toml), by interface group name, or by a group managed by a
+# pfSense package (e.g. `Tailscale`).
+#
+# Addresses (`source`, `destination`, `target`) accept, optionally prefixed by `!`:
+#   any, self                the router itself
+#   host:<host>              the host's firewall alias, or its primary address
+#   alias:<NAME>             any alias defined in pfSense
+#   net:<network>            the subnet of a network
+#   ip:<network>             the router's address on a network
+# Ports accept a number or service:<name>, monitoring:<target>.
+
+[firewall]
+# The host running pfSense and the reverse proxy whose upstream traffic crosses it.
+# A pass rule from the reverse proxy is generated for every Caddy-managed service
+# and stream route whose host sits on another network.
+host = "router"
+reverse_proxy = "caddy"
+
+[firewall.interface_groups.ISOLATED_VLANS]
+descr = "Group containing all VLANs to be isolated from one another"
+networks = ["vlan10", "vlan20", "vlan30"]
+
+[firewall.aliases.PRIVATE_NETWORKS]
+type = "network"
+addresses = ["192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8"]
+descr = "Private networks according to RFC 1918."
+
+[firewall.aliases.MANAGED_VLANS]
+type = "network"
+networks = ["vlan30", "vlan20", "vlan10"]
+descr = "Networks of the VLANs to be managed by administrators."
+
+# ============================= TAILSCALE =============================
+
+[[firewall.rules]]
+interface = "Tailscale"
+name = "Allow reaching the router's Node Exporter from Tailscale"
+protocol = "tcp"
+port = "monitoring:pfsense"
+log = true
+
+[[firewall.rules]]
+interface = "Tailscale"
+name = "Allow reaching the firewall's DNS from Tailscale"
+protocol = "tcp/udp"
+port = 53
+
+# Ansible manages the router over SSH via the tailnet; Headscale's ACLs restrict
+# who can reach the router there.
+[[firewall.rules]]
+interface = "Tailscale"
+name = "Allow SSH to the router from Tailscale for Ansible"
+protocol = "tcp"
+destination = "self"
+port = 22
+
+# ============================= ISOLATED VLANS =============================
+
+[[firewall.rules]]
+interface = "ISOLATED_VLANS"
+name = "Allow internet access while isolating VLANs"
+destination = "!alias:PRIVATE_NETWORKS"
+
+[[firewall.rules]]
+interface = "ISOLATED_VLANS"
+name = "Allow hosts in VLANs to rech pfSense's DNS server"
+protocol = "tcp/udp"
+destination = "self"
+port = 53
+
+[[firewall.rules]]
+interface = "ISOLATED_VLANS"
+name = "Allow hosts in VLANs to ping the router"
+protocol = "icmp"
+destination = "self"
+
+[[firewall.rules]]
+interface = "ISOLATED_VLANS"
+name = "Allow VLANs to reach the router's page"
+protocol = "tcp"
+destination = "self"
+port = "service:router_ui"
+
+[[firewall.rules]]
+interface = "ISOLATED_VLANS"
+name = "Allow connections for NAT-PMP protocol"
+protocol = "udp"
+destination = "self"
+port = 5351
+
+# ============================= LAN =============================
+
+[[firewall.rules]]
+interface = "lan"
+name = "Default allow LAN to any rule"
+source = "net:lan"
+
+[[firewall.rules]]
+interface = "lan"
+name = "Default allow LAN IPv6 to any rule"
+ipprotocol = "inet6"
+source = "net:lan"
+
+# ============================= VLAN 10 =============================
+
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow hosts under VLAN 10 to access the Caddy reverse proxy (HTTPS)"
+protocol = "tcp"
+source = "net:vlan10"
+destination = "host:caddy"
+port = 443
+
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow hosts under VLAN 10 to access the Caddy reverse proxy (HTTP)"
+protocol = "tcp"
+source = "net:vlan10"
+destination = "host:caddy"
+port = 80
+
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow Zero to the router's Iperf server"
+protocol = "tcp"
+source = "host:zero"
+destination = "self"
+port = 5001
+
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow router to Zero's Iperf server"
+protocol = "tcp"
+source = "ip:lan"
+destination = "host:zero"
+port = 5001
+
+# ============================= VLAN 99 (MANAGEMENT) =============================
+
+[[firewall.rules]]
+interface = "vlan99"
+name = "Allow bastion devices to manage VLANs"
+source = "host:bastion"
+destination = "alias:MANAGED_VLANS"
+
+[[firewall.rules]]
+interface = "vlan99"
+name = "Allow reaching the DNS server of the router."
+protocol = "tcp/udp"
+source = "host:bastion"
+destination = "ip:vlan99"
+port = 53
+
+[[firewall.rules]]
+interface = "vlan99"
+name = "Allow hosts in VLANs to ping the router"
+protocol = "icmp"
+source = "host:bastion"
+destination = "self"
+
+[[firewall.rules]]
+interface = "vlan99"
+name = "Allow internet access."
+source = "host:bastion"
+destination = "!alias:PRIVATE_NETWORKS"
+
+# ============================= VLAN 30 (REVERSE PROXY) =============================
+# Rules towards services are generated; these upstreams are not services.
+
+# Caddy's *.chall wildcard forwards challenge instances to Traefik
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach k8s' load balancer (port 80)"
+protocol = "tcp"
+source = "host:caddy"
+destination = "alias:TALOS_LOAD_BALANCER"
+port = 80
+log = true
+
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach k8s' load balancer (port 443)"
+protocol = "tcp"
+source = "host:caddy"
+destination = "alias:TALOS_LOAD_BALANCER"
+port = 443
+log = true
+
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach Tailscale's metrics endpoint"
+protocol = "tcp"
+source = "host:caddy"
+destination = "host:headscale"
+port = "monitoring:headscale"
+
+# ============================= PORT FORWARDS (WAN) =============================
+# Each forward also creates its associated filter rule, named "NAT <name>".
+
+[[firewall.port_forwards]]
+name = "Route port 222 to the Bastion's SSH service."
+interface = "wan"
+protocol = "tcp"
+port = 222
+target = "host:bastion"
+target_port = 22
+
+[[firewall.port_forwards]]
+name = "Expose Caddy's reverse proxy (HTTP) from the NixOS VM"
+interface = "wan"
+protocol = "tcp"
+port = 80
+target = "host:caddy"
+target_port = 80
+
+[[firewall.port_forwards]]
+name = "Expose Caddy's reverse proxy (HTTPS) from the NixOS VM"
+interface = "wan"
+protocol = "tcp"
+port = 443
+target = "host:caddy"
+target_port = 443
+
+[[firewall.port_forwards]]
+name = "Allow STUN connections to Headscale's host"
+interface = "wan"
+protocol = "udp"
+port = 3478
+target = "host:headscale"
+target_port = 3478
+natreflection = "purenat"
+
+[[firewall.port_forwards]]
+name = "Expose Caddy's reverse proxy (Forgejo's SSH) from the NixOS VM"
+interface = "wan"
+protocol = "tcp"
+port = 22222
+target = "host:caddy"
+target_port = 22222
+
+# Outbound NAT is not described here: pfsensible.core 0.7.1 drops the protocol of
+# outbound rules and cannot set the outbound NAT mode, so it stays managed by hand.
