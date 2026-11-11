@@ -1,0 +1,6 @@
+.logs/*
+*.retry
+__pycache__/
+.ansible/
+# pfSense configuration backups contain secrets: never commit them unencrypted
+*.xml

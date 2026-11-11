@@ -22,6 +22,7 @@ disk_size = 100
 
 [kubernetes.load_balancer]
 address = "192.168.10.254"
+firewall_alias = { name = "TALOS_LOAD_BALANCER", descr = "Address of the Talos k8s cluster." }
 
 [kubernetes.traefik]
 vpn_ip = "100.64.0.36"

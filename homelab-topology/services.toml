@@ -4,7 +4,8 @@ komodo = { subdomain = "komodo", host = "docker-vm", port = 9120, visibility = "
 forgejo = { subdomain = "git", host = "zero", port = 3000, visibility = "tailnet" }
 headscale = { subdomain = "vpn", host = "headscale", port = 8080 }
 headplane = { host = "headscale", port = 3000, path_prefix = "/admin" }
-router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "tailnet" }
+# The webConfigurator serves HTTPS with a self-signed certificate
+router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "tailnet", upstream_scheme = "https", upstream_tls_skip_verify = true }
 grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.16" }
 cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet" }
 shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet" }

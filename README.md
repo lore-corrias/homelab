@@ -6,7 +6,7 @@
 This repository contains the topology of my Homelab. It collects configurations for various different tools:
 
 - OpenTofu, to deploy the infrastructure on Lancelot's Proxmox
-- Ansible, to manage Zero
+- Ansible, to manage Zero and the pfSense router's firewall
 - Nix, for the configurations of my NixOS machines
 
 ## Current Devices
@@ -22,6 +22,7 @@ Currently, this repository declaratively manages various different hosts:
     - [Lancelot's OpenTofu configurations](./tofu/lancelot/README.md), to define the specifics of the machine mentioned above
 - With Ansible:
     - [Zero](./ansible/zero/README.md): the Ansible configuration of my Raspberry Pi 5
+    - [Router](./ansible/router/README.md): the firewall of the pfSense router, generated from the topology
 
 ## Automatic Checks
 

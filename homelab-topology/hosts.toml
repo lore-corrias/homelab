@@ -12,12 +12,14 @@ hostname = "dockervm"
 primary_interface = "eth0"
 colmena_managed = false
 interfaces.eth0 = { network = "vlan10", address = "192.168.10.2", prefix_length = 24 }
+firewall_alias = { name = "NIXOS_HOST", descr = "Address of the NixOS Docker VM" }
 
 [hosts.zero]
 enabled = true
 hostname = "zero"
 primary_interface = "eth0"
 interfaces.eth0 = { network = "vlan10", address = "192.168.10.3", prefix_length = 24 }
+firewall_alias = { name = "ZERO_HOST", descr = "Address of the Raspberry Pi 5 (Zero)" }
 
 [hosts.forgejo-runner]
 enabled = true
@@ -25,6 +27,7 @@ hostname = "nixos-forgejo-runner"
 primary_interface = "eth0"
 colmena_managed = true
 interfaces.eth0 = { network = "vlan10", address = "192.168.10.4", prefix_length = 24 }
+firewall_alias = { name = "FORGEJO_RUNNER", descr = "Address of the Forgejo runner's node" }
 
 [hosts.headscale]
 enabled = true
@@ -33,6 +36,7 @@ primary_interface = "eth0"
 vpn_ip = "100.64.0.12"
 colmena_managed = true
 interfaces.eth0 = { network = "vlan10", address = "192.168.10.5", prefix_length = 24 }
+firewall_alias = { name = "HEADSCALE_HOST", descr = "Address of the LXC container hosting Headscale and Headplane" }
 
 [hosts.caddy]
 enabled = true
@@ -41,23 +45,62 @@ primary_interface = "ens18"
 vpn_ip = "100.64.0.1"
 colmena_managed = true
 interfaces.ens18 = { network = "vlan30", address = "192.168.30.2", prefix_length = 24 }
+firewall_alias = { name = "CADDY_HOST", descr = "The address of the Caddy reverse proxy" }
 
 [hosts.bastion]
 enabled = true
 hostname = "bastion"
 primary_interface = "eth0"
 interfaces.eth0 = { network = "vlan99", address = "192.168.99.2", prefix_length = 24 }
+firewall_alias = { name = "BASTION_HOST", descr = "The actual address of the Bastion host." }
 
 [hosts.router]
 enabled = true
 hostname = "router"
 primary_interface = "vtnet0"
 vpn_ip = "100.64.0.5"
-interfaces.vtnet0 = { network = "wan", address = "192.168.0.73", prefix_length = 24 }
-interfaces.vtnet1 = { network = "lan", address = "192.168.1.1", prefix_length = 24 }
-interfaces.vtnet1_10 = { network = "vlan10", address = "192.168.10.1", prefix_length = 24 }
-interfaces.vtnet1_30 = { network = "vlan30", address = "192.168.30.1", prefix_length = 24 }
-interfaces.vtnet1_99 = { network = "vlan99", address = "192.168.99.1", prefix_length = 24 }
+
+# pfSense: the interface keys map to its ports (`vtnet1_10` is `vtnet1.10`, a
+# VLAN on `vtnet1`), `pfsense_descr` is the interface name shown in pfSense.
+[hosts.router.interfaces.vtnet0]
+network = "wan"
+address = "192.168.0.73"
+prefix_length = 24
+pfsense_descr = "WAN"
+
+[hosts.router.interfaces.vtnet1]
+network = "lan"
+address = "192.168.1.1"
+prefix_length = 24
+pfsense_descr = "LAN"
+
+[hosts.router.interfaces.vtnet1_10]
+network = "vlan10"
+address = "192.168.10.1"
+prefix_length = 24
+pfsense_descr = "HOMELAB_VLAN10"
+vlan_descr = "VLAN encompassing Guren and Lancelot's Docker VM."
+
+[hosts.router.interfaces.vtnet1_20]
+network = "vlan20"
+address = "192.168.20.1"
+prefix_length = 24
+pfsense_descr = "HOMELAB_VLAN20"
+vlan_descr = "VLAN to isolate the Homeassistant node inside Zero"
+
+[hosts.router.interfaces.vtnet1_30]
+network = "vlan30"
+address = "192.168.30.1"
+prefix_length = 24
+pfsense_descr = "HOMELAB_VLAN30"
+vlan_descr = "VLAN for the Caddy reverse proxy"
+
+[hosts.router.interfaces.vtnet1_99]
+network = "vlan99"
+address = "192.168.99.1"
+prefix_length = 24
+pfsense_descr = "HOMELAB_VLAN99"
+vlan_descr = "Management VLAN to access isolated devices for administration purposes."
 
 [hosts.guren]
 enabled = false
