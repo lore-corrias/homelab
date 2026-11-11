@@ -29,9 +29,22 @@ let
     let
       targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
     in
-    "${targetIp}:${toString svc.port}";
+    "${svc.upstream_scheme or "http"}://${targetIp}:${toString svc.port}";
 
-  serviceReverseProxy = svc: "reverse_proxy ${serviceUpstream svc}";
+  # Upstreams serving a self-signed certificate (e.g. pfSense's webConfigurator)
+  # are reached over TLS without verifying the certificate.
+  serviceReverseProxy =
+    svc:
+    if svc.upstream_tls_skip_verify or false then
+      ''
+        reverse_proxy ${serviceUpstream svc} {
+          transport http {
+            tls_insecure_skip_verify
+          }
+        }
+      ''
+    else
+      "reverse_proxy ${serviceUpstream svc}";
 
   # Create the virtualHost from the services
   dynamicVirtualHosts = lib.mapAttrs' (

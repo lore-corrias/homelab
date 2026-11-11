@@ -180,6 +180,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
       - name: Install Nix
         uses: https://github.com/cachix/install-nix-action@v31
         with:
