@@ -277,3 +277,26 @@ variable "headscale-lxc-ssh-pubkey" {
   type        = string
   description = "SSH public key authorized for the Headscale LXC root account."
 }
+
+## Ollama VM
+
+variable "llm-vm-ram" {
+  type        = number
+  description = "Size of the RAM to be allocated to the Ollama VM, in bytes."
+}
+
+variable "llm-vm-cores" {
+  type        = number
+  description = "Number of CPU cores allocated to the Ollama VM."
+}
+
+variable "llm-vm-id" {
+  type        = string
+  description = "ID of the Ollama VM."
+}
+
+variable "install-llm-vm-nixos" {
+  type        = bool
+  description = "Boot the NixOS installer ISO rather than the installed Ollama VM disk."
+  default     = false
+}

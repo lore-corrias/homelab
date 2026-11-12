@@ -38,7 +38,7 @@ ansible-playbook configure_router.yml
 
 ### Purging
 
-By default the playbook only creates and updates what the topology declares. The `pfsense_purge_*` variables in `inventory/host_vars/router.yml` also delete the aliases, rules and VLANs it does not declare: enable them one at a time after a clean `--check --diff`. Before purging aliases, give `llm_vm` a `firewall_alias` named `OLLAMA_HOST`, otherwise that alias is deleted.
+By default the playbook only creates and updates what the topology declares. The `pfsense_purge_*` variables in `inventory/host_vars/router.yml` also delete the aliases, rules and VLANs it does not declare: enable them one at a time after a clean `--check --diff`.
 
 ## Common changes
 

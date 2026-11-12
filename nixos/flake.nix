@@ -42,6 +42,8 @@
       url = "path:./topology-helpers";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =
@@ -55,6 +57,7 @@
       nixos-vex,
       homelab_topology,
       nixos_topology_helpers,
+      nixpkgs-unstable,
       ...
     }:
     let
@@ -84,6 +87,16 @@
       specialArgs = {
         homelabTopology = topology;
         topologyHelpers = nixos_topology_helpers.lib topology;
+        pkgs-unstable = import nixpkgs-unstable {
+          system = "x86_64-linux";
+          config = {
+            allowUnfree = true;
+            # Only used by llm_vm's ollama-cuda: compiling the CUDA kernels for
+            # its RTX 4050 (Ada, compute capability 8.9) alone, instead of every
+            # GPU generation, keeps the build within reach of the CI runner
+            cudaCapabilities = [ "8.9" ];
+          };
+        };
       };
 
       mkNodeExporter =
@@ -132,6 +145,10 @@
       // nodes;
 
       colmenaHive = colmena.lib.makeHive self.outputs.colmena;
+
+      # The hive's nodes are NixOS systems: exposed for tools that expect them,
+      # such as `nixos-anywhere --flake ./nixos#<node>` for the first install
+      nixosConfigurations = self.outputs.colmenaHive.nodes;
 
       packages.${system}.colmena-cli = colmena.packages.${system}.colmena;
     };

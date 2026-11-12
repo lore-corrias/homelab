@@ -95,6 +95,13 @@ prefix_length = 24
 pfsense_descr = "HOMELAB_VLAN30"
 vlan_descr = "VLAN for the Caddy reverse proxy"
 
+[hosts.router.interfaces.vtnet1_40]
+network = "vlan40"
+address = "192.168.40.1"
+prefix_length = 24
+pfsense_descr = "HOMELAB_VLAN40"
+vlan_descr = "VLAN isolating the LLM VM, which runs downloaded models and code."
+
 [hosts.router.interfaces.vtnet1_99]
 network = "vlan99"
 address = "192.168.99.1"
@@ -112,3 +119,11 @@ managers = []
 enabled = true
 hostname = "gawain"
 colmena_managed = false
+
+[hosts.llm_vm]
+enabled = true
+hostname = "llm-vm"
+primary_interface = "ens18"
+colmena_managed = true
+interfaces.ens18 = { network = "vlan40", address = "192.168.40.2", prefix_length = 24 }
+firewall_alias = { name = "OLLAMA_HOST", descr = "Address of the VM running Ollama" }

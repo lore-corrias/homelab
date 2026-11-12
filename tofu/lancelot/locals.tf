@@ -10,6 +10,7 @@ locals {
   hosts              = local.topology.hosts
   docker_network     = local.networks.vlan10
   caddy_network      = local.networks.vlan30
+  llm_network        = local.networks.vlan40
   management_network = local.networks.vlan99
   wan_network        = local.networks.wan
 
@@ -18,6 +19,8 @@ locals {
   lancelot_wan_interface = local.hosts.lancelot.interfaces.eth0
 
   docker_vm = local.hosts["docker-vm"]
+
+  llm_vm = local.hosts["llm_vm"]
 
   caddy = local.hosts.caddy
 
