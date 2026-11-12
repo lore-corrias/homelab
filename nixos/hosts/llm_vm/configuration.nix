@@ -19,6 +19,7 @@ in
     ./hardware-configuration.nix
     ./ollama.nix
     ./librechat.nix
+    ./litellm.nix
     ./disk-config.nix
     ./sops.nix
   ];
@@ -49,10 +50,10 @@ in
         22
       ];
 
-      # LibreChat and Ollama, reached by Caddy through pfSense
+      # LibreChat and LiteLLM, reached by Caddy through pfSense
       interfaces.${llmHost.primary_interface}.allowedTCPPorts = [
         homelabTopology.services.chat.port
-        config.services.ollama.port
+        homelabTopology.services.llm.port
       ];
     };
     # networking.firewall.allowedUDPPorts = [ ... ];

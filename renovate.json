@@ -53,6 +53,18 @@
     },
     {
       "customType": "regex",
+      "description": "Track the LiteLLM container image",
+      "managerFilePatterns": [
+        "/^nixos/hosts/llm_vm/litellm\\.nix$/"
+      ],
+      "matchStrings": [
+        "\"(?<depName>ghcr\\.io/berriai/litellm):(?<currentValue>[^@\\s\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
       // the nix manager only refreshes the locked commit, it never bumps a tag ref
       "description": "Track Nix flake inputs pinned to release tags",
       "managerFilePatterns": [
@@ -161,6 +173,7 @@
         "traefik",
         "/tailscale\\/tailscale$/",
         "ghcr.io/catthehacker/ubuntu",
+        "ghcr.io/berriai/litellm",
         "codeberg.org/forgejo/forgejo",
         "zhaofengli/colmena",
         "tale/headplane"

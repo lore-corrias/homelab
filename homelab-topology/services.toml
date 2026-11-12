@@ -12,7 +12,7 @@ shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility =
 immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet" }
 atticd = { subdomain = "atticd", host = "forgejo-runner", port = 8080, visibility = "tailnet" }
 chat = { subdomain = "chat", host = "llm_vm", visibility = "tailnet", port = 8080 }
-ollama = { subdomain = "ollama", host = "llm_vm", visibility = "tailnet", port = 11434 }
+llm = { subdomain = "llm", host = "llm_vm", visibility = "tailnet", port = 4000 }
 
 # Exposed through Traefik in Kubernetes
 longhorn = { subdomain = "longhorn", visibility = "tailnet", caddy_target = "kubernetes" }

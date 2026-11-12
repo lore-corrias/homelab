@@ -21,4 +21,6 @@ pfsense_purge_vlans: false
 
 # Rules to delete, identified by their name and pfSense interface name.
 pfsense_removed_rules:
+  # Ollama's API is no longer exposed: Caddy reaches LiteLLM (service `llm`) instead
+  - { name: "Allow caddy to reach ollama on llm_vm", interface: HOMELAB_VLAN30 }
   # - { name: "Allow Caddy to reach Komodo", interface: HOMELAB_VLAN30 }

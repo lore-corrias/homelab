@@ -1,0 +1,93 @@
+{
+  config,
+  pkgs,
+  homelabTopology,
+  ...
+}:
+let
+  llm = homelabTopology.services.llm;
+  ollama = "http://127.0.0.1:${toString config.services.ollama.port}";
+  postgres = config.services.postgresql;
+
+  # Every model Ollama loads, under its own name
+  configFile = (pkgs.formats.yaml { }).generate "litellm.yaml" {
+    model_list = map (model: {
+      model_name = model;
+      litellm_params = {
+        model = "ollama_chat/${model}";
+        api_base = ollama;
+      };
+    }) config.services.ollama.loadModels;
+    litellm_settings.drop_params = true;
+  };
+in
+{
+  # LiteLLM, reached through Caddy at llm.<base_domain>: an OpenAI-compatible
+  # gateway in front of Ollama, with per-app virtual keys stored in PostgreSQL.
+  # The nixpkgs package cannot use a database (NixOS/nixpkgs#432925), so this
+  # runs the official image, which ships the generated Prisma client.
+  virtualisation.oci-containers = {
+    backend = "podman";
+
+    containers.litellm = {
+      image = "ghcr.io/berriai/litellm:v1.108.6-lts@sha256:c64fe10f82a1f77906f88574f954317c50f67c617e0c97b70ac8fc61b74d3ec3";
+      pull = "missing";
+      cmd = [
+        "--config"
+        "/app/config.yaml"
+        "--host"
+        "0.0.0.0"
+        "--port"
+        (toString llm.port)
+      ];
+      # LITELLM_MASTER_KEY, LITELLM_SALT_KEY and DATABASE_URL
+      environmentFiles = [ config.sops.templates."litellm.env".path ];
+      volumes = [ "${configFile}:/app/config.yaml:ro" ];
+      # Reaches Ollama and PostgreSQL on localhost
+      extraOptions = [ "--network=host" ];
+    };
+  };
+
+  services.postgresql = {
+    enable = true;
+    ensureDatabases = [ "litellm" ];
+    ensureUsers = [
+      {
+        name = "litellm";
+        ensureDBOwnership = true;
+      }
+    ];
+  };
+
+  # The container logs in over localhost, where PostgreSQL asks for a password
+  systemd.services.litellm-db-password = {
+    description = "Set the password of LiteLLM's PostgreSQL role";
+    after = [ "postgresql-setup.service" ];
+    requires = [ "postgresql-setup.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "postgres";
+    };
+    # printf is a shell builtin: the password never shows up in a command line
+    script = ''
+      printf "ALTER ROLE litellm WITH PASSWORD '%s';\n" \
+        "$(cat ${config.sops.secrets."litellm/db_password".path})" |
+        ${postgres.package}/bin/psql -v ON_ERROR_STOP=1 -d postgres
+    '';
+  };
+
+  systemd.services.podman-litellm = {
+    after = [ "litellm-db-password.service" ];
+    requires = [ "litellm-db-password.service" ];
+  };
+
+  sops.templates."litellm.env".content = ''
+    LITELLM_MASTER_KEY=${config.sops.placeholder."litellm/master_key"}
+    LITELLM_SALT_KEY=${config.sops.placeholder."litellm/salt_key"}
+    DATABASE_URL=postgresql://litellm:${
+      config.sops.placeholder."litellm/db_password"
+    }@127.0.0.1:${toString postgres.settings.port}/litellm
+  '';
+}
