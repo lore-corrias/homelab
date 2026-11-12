@@ -20,6 +20,7 @@ in
     ./ollama.nix
     ./librechat.nix
     ./litellm.nix
+    ./whisper.nix
     ./disk-config.nix
     ./sops.nix
   ];
@@ -124,6 +125,9 @@ in
     open = true;
     modesetting.enable = true;
     nvidiaSettings = false;
+    # Keep the GPU initialised while no program uses it, so each model load
+    # skips reinitialising the driver. Costs a few watts: the GPU never powers off
+    nvidiaPersistenced = true;
     package = config.boot.kernelPackages.nvidiaPackages.stable;
   };
 }

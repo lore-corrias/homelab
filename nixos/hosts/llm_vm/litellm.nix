@@ -11,14 +11,37 @@ let
 
   # Every model Ollama loads, under its own name
   configFile = (pkgs.formats.yaml { }).generate "litellm.yaml" {
-    model_list = map (model: {
-      model_name = model;
-      litellm_params = {
-        model = "ollama_chat/${model}";
-        api_base = ollama;
-      };
-    }) config.services.ollama.loadModels;
+    model_list =
+      map (model: {
+        model_name = model;
+        litellm_params = {
+          model = "ollama_chat/${model}";
+          api_base = ollama;
+        };
+      }) config.services.ollama.loadModels
+      # Speech to text, served by whisper-server through llama-swap
+      # (whisper.nix): on the GPU, and on the CPU as a fallback
+      ++ map (name: {
+        model_name = name;
+        litellm_params = {
+          # Forwarded as the model name llama-swap starts the server under
+          model = "openai/${name}";
+          api_base = "http://127.0.0.1:${toString config.services.llama-swap.port}/v1";
+          # Not checked, but the OpenAI client needs one
+          api_key = "none";
+        };
+        model_info.mode = "audio_transcription";
+      }) (builtins.attrNames config.services.llama-swap.settings.models);
+    # The GPU server fails while Ollama's chat model fills the VRAM
+    router_settings.fallbacks = [ { whisper = [ "whisper-cpu" ]; } ];
     litellm_settings.drop_params = true;
+    general_settings = {
+      # No admin UI login with the master key: needs a database admin user
+      # with a password first. The master key keeps working for the API.
+      disable_env_credential_login = true;
+      # Only admins can sign in to the UI
+      ui_access_mode = "admin_only";
+    };
   };
 in
 {
