@@ -18,7 +18,9 @@ in
   imports = [
     ./hardware-configuration.nix
     ./ollama.nix
+    ./open-webui.nix
     ./disk-config.nix
+    ./sops.nix
   ];
 
   # UEFI boot (OVMF): systemd-boot installs into the ESP mounted at /boot.
@@ -42,9 +44,15 @@ in
     firewall = {
       enable = true;
 
-      allowedTCPPorts = [
+      interfaces."tailscale0".allowedTCPPorts = [
+        # Allow SSH connections via Tailscale
         22
-        11434
+      ];
+
+      # Open WebUI and Ollama, reached by Caddy through pfSense
+      interfaces.${llmHost.primary_interface}.allowedTCPPorts = [
+        config.services.open-webui.port
+        config.services.ollama.port
       ];
     };
     # networking.firewall.allowedUDPPorts = [ ... ];
@@ -71,6 +79,8 @@ in
   # Enable SSH disabling password and root authentication
   services.openssh = {
     enable = true;
+    # Only reachable through tailscale0, opened above
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       PermitRootLogin = "yes";

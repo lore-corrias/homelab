@@ -6,12 +6,13 @@
 {
   deployment = {
     targetUser = "root";
-    targetHost = "llm_vm";
+    targetHost = "llm-vm";
   };
 
   imports = [
     ./configuration.nix
     disko.nixosModules.disko
     sops-nix.nixosModules.sops
+    ./tailscale.nix
   ];
 }
