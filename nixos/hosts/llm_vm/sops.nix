@@ -11,6 +11,15 @@
 
     gnupg.sshKeyPaths = [ ];
 
+    secrets.librechat = {
+      sopsFile = ./secrets/librechat.env;
+      format = "dotenv";
+      key = "";
+      mode = "0400";
+
+      restartUnits = [ "librechat.service" ];
+    };
+
     secrets."tailscale/auth_key" = {
       sopsFile = ./secrets/tailscale_auth_key;
       format = "binary";

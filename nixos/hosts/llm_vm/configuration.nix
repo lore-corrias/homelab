@@ -18,7 +18,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ./ollama.nix
-    ./open-webui.nix
+    ./librechat.nix
     ./disk-config.nix
     ./sops.nix
   ];
@@ -49,9 +49,9 @@ in
         22
       ];
 
-      # Open WebUI and Ollama, reached by Caddy through pfSense
+      # LibreChat and Ollama, reached by Caddy through pfSense
       interfaces.${llmHost.primary_interface}.allowedTCPPorts = [
-        config.services.open-webui.port
+        homelabTopology.services.chat.port
         config.services.ollama.port
       ];
     };
