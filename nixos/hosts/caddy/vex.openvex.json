@@ -13,7 +13,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/sqlite@3.51.2"
+          "@id": "pkg:nix/sqlite"
         }
       ],
       "status": "not_affected",
@@ -29,7 +29,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/sqlite@3.51.2"
+          "@id": "pkg:nix/sqlite"
         }
       ],
       "status": "not_affected",
@@ -45,7 +45,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/sqlite@3.51.2"
+          "@id": "pkg:nix/sqlite"
         }
       ],
       "status": "not_affected",
@@ -61,7 +61,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/sqlite@3.51.2"
+          "@id": "pkg:nix/sqlite"
         }
       ],
       "status": "not_affected",
@@ -77,7 +77,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/sqlite@3.51.2"
+          "@id": "pkg:nix/sqlite"
         }
       ],
       "status": "not_affected",
@@ -93,7 +93,7 @@
       },
       "products": [
         {
-          "@id": "pkg:nix/glib@2.88.3"
+          "@id": "pkg:nix/glib"
         }
       ],
       "status": "not_affected",

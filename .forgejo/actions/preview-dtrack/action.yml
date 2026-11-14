@@ -1,5 +1,5 @@
-name: Preview NixOS vulnerability changes
-description: Diff each changed node's PR version against its running Dependency-Track version and comment on the PR.
+name: Gate NixOS vulnerability changes
+description: Diff each changed node's PR version against its running Dependency-Track version and fail when the PR introduces blocking findings or policy violations.
 
 inputs:
   nodes:
@@ -17,12 +17,12 @@ inputs:
   api-key:
     description: Dependency-Track API key.
     required: true
-  forgejo-token:
-    description: Token allowed to comment on the pull request.
-    required: true
-  threshold:
-    description: Lowest severity listed outside the collapsed sections.
-    default: HIGH
+  fail-on:
+    description: Lowest severity of an introduced, untriaged finding that fails the check.
+    default: CRITICAL
+  fail-on-violation:
+    description: Lowest state (FAIL, WARN or INFO) of an introduced policy violation that fails the check.
+    default: INFO
   parent:
     description: Parent collection project holding the node projects.
     default: nixos-fleet
@@ -33,7 +33,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Diff and comment
+    - name: Diff and gate
       shell: bash
       env:
         NODES_JSON: ${{ inputs.nodes }}
@@ -42,37 +42,39 @@ runs:
         DTRACK_URL: ${{ inputs.url }}
         DTRACK_API_KEY: ${{ inputs.api-key }}
         DTRACK_PARENT: ${{ inputs.parent }}
-        FORGEJO_TOKEN: ${{ inputs.forgejo-token }}
-        FORGEJO_URL: ${{ forgejo.server_url }}
-        REPOSITORY: ${{ forgejo.repository }}
-        THRESHOLD: ${{ inputs.threshold }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        FAIL_ON_VIOLATION: ${{ inputs.fail-on-violation }}
         FLAKE_PATH: ${{ inputs.flake-path }}
       run: |
         set -euo pipefail
 
         flake_dir="$(realpath "$FLAKE_PATH")"
         repository_root="$(git -C "$flake_dir" rev-parse --show-toplevel)"
-        dtrack() {
-          nix run --no-write-lock-file --inputs-from "$flake_dir" nixpkgs#uv -- \
-            run --no-project "$repository_root/scripts/dtrack.py" "$@"
-        }
 
-        reports="$(mktemp -d)"
+        # dtrack.py exits 3 when a node is blocked; any other failure means
+        # Dependency-Track could not be queried, which must not block merging.
+        blocked=()
         mapfile -t nodes < <(jq --raw-output '.[]' <<<"$NODES_JSON")
         for node in "${nodes[@]}"; do
-          dtrack preview \
+          status=0
+          nix run --no-write-lock-file --inputs-from "$flake_dir" nixpkgs#uv -- \
+            run --no-project "$repository_root/scripts/dtrack.py" preview \
             --url "$DTRACK_URL" \
             --parent "$DTRACK_PARENT" \
             --project "$node" \
             --pr "$PR_NUMBER" \
             --sbom "$SBOM_DIR/$node/sbom.cdx.json" \
             --vex "$SBOM_DIR/$node/vex.cdx.json" \
-            --output "$reports/$node.json"
+            --fail-on "$FAIL_ON" \
+            --fail-on-violation "$FAIL_ON_VIOLATION" || status=$?
+          case "$status" in
+            0) ;;
+            3) blocked+=("$node") ;;
+            *) printf '::warning::Could not check %s in Dependency-Track (exit %s); not blocking.\n' "$node" "$status" ;;
+          esac
         done
 
-        dtrack comment \
-          --reports "$reports" \
-          --forgejo-url "$FORGEJO_URL" \
-          --repository "$REPOSITORY" \
-          --pr "$PR_NUMBER" \
-          --threshold "$THRESHOLD"
+        if (( ${#blocked[@]} > 0 )); then
+          printf '::error::Blocked by new vulnerabilities or policy violations: %s\n' "${blocked[*]}"
+          exit 1
+        fi

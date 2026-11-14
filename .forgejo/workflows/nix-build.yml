@@ -156,17 +156,19 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Comment vulnerability changes
+      - name: Gate vulnerability changes
+        if: ${{ steps.detect.outputs.has_changes == 'true' }}
         uses: ./.forgejo/actions/preview-dtrack
-        # Dependency-Track is informational, an outage must not block merging
-        continue-on-error: true
+        # The action only fails on introduced findings or violations; it warns
+        # instead when Dependency-Track is unreachable.
         with:
           nodes: ${{ steps.detect.outputs.nodes }}
           sbom-directory: ${{ steps.sbom.outputs.directory }}
           pr: ${{ forgejo.event.pull_request.number }}
           url: ${{ env.DTRACK_URL }}
           api-key: ${{ secrets.DTRACK_API_KEY }}
-          forgejo-token: ${{ secrets.FORGEJO_COMMENT_TOKEN || forgejo.token }}
+          fail-on: CRITICAL
+          fail-on-violation: INFO
 
   cleanup:
     name: Delete Dependency-Track PR versions

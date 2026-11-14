@@ -3,12 +3,12 @@
 # requires-python = ">=3.10"
 # dependencies = ["requests==2.32.5"]
 # ///
-"""Publish NixOS SBOMs and VEX to Dependency-Track and report PR vulnerability changes.
+"""Publish NixOS SBOMs and VEX to Dependency-Track and gate PRs on their changes.
 
 publish  uploads a node's SBOM and VEX as its running version.
-preview  uploads them as a pull request version and diffs its findings against
-         the running version.
-comment  renders preview reports into a single, updated PR comment.
+preview  uploads them as a pull request version, diffs its findings and policy
+         violations against the running version, and exits with BLOCKED when
+         the PR introduces findings or violations at or above the thresholds.
 cleanup  deletes a pull request's versions.
 """
 
@@ -26,9 +26,12 @@ import requests
 # Matches the length of a Nix store path hash (base32, 160 bits).
 STORE_HASH_LENGTH = 32
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "UNASSIGNED")
+VIOLATION_STATES = ("FAIL", "WARN", "INFO")
 # Findings with these analysis states are already triaged and never reported.
 TRIAGED_STATES = {"NOT_AFFECTED", "FALSE_POSITIVE", "RESOLVED"}
-COMMENT_MARKER = "<!-- dtrack-sbom-diff -->"
+# Exit status of preview when the PR introduces blocking findings or violations;
+# any other nonzero status is an error talking to Dependency-Track.
+BLOCKED = 3
 
 
 class DependencyTrackError(Exception):
@@ -73,23 +76,33 @@ class Client:
                 )
             time.sleep(poll_interval)
 
-    def findings(self, project_uuid, page_size=500):
-        findings = []
+    def paged(self, path, params, page_size=500):
+        items = []
         page = 1
         while True:
             batch = self.request(
                 "GET",
-                f"/v1/finding/project/{project_uuid}",
+                path,
                 params={
-                    "suppressed": "false",
+                    **params,
                     "pageNumber": str(page),
                     "pageSize": str(page_size),
                 },
             )
-            findings.extend(batch)
+            items.extend(batch)
             if len(batch) < page_size:
-                return findings
+                return items
             page += 1
+
+    def findings(self, project_uuid):
+        return self.paged(
+            f"/v1/finding/project/{project_uuid}", {"suppressed": "false"}
+        )
+
+    def violations(self, project_uuid):
+        return self.paged(
+            f"/v1/violation/project/{project_uuid}", {"suppressed": "false"}
+        )
 
 
 def system_version(sbom_path):
@@ -295,7 +308,50 @@ def entries(indexed, keys):
     )
 
 
+def open_violations(violations):
+    """Index unsuppressed policy violations by (policy, condition, package)."""
+    indexed = {}
+    for violation in violations:
+        if (violation.get("analysis") or {}).get("isSuppressed"):
+            continue
+        condition = violation["policyCondition"]
+        policy = condition["policy"]
+        component = violation["component"]
+        package = "/".join(
+            part for part in (component.get("group"), component["name"]) if part
+        )
+        state = policy.get("violationState")
+        key = (policy["name"], condition["subject"], condition["value"], package)
+        entry = indexed.setdefault(
+            key,
+            {
+                "policy": policy["name"],
+                "state": state if state in VIOLATION_STATES else "INFO",
+                "condition": " ".join(
+                    (condition["subject"], condition["operator"], condition["value"])
+                ),
+                "package": package,
+                "versions": set(),
+            },
+        )
+        if component.get("version"):
+            entry["versions"].add(component["version"])
+    return indexed
+
+
+def at_least(rows, threshold):
+    limit = SEVERITIES.index(threshold)
+    above = [row for row in rows if SEVERITIES.index(row["severity"]) <= limit]
+    below = [row for row in rows if SEVERITIES.index(row["severity"]) > limit]
+    return above, below
+
+
+def package_label(row):
+    return " ".join([row["package"], *sorted(row["versions"])])
+
+
 def preview(client, args):
+    """Return False when the PR introduces findings or violations that block it."""
     version = pr_version(args.pr)
     deadline = time.monotonic() + args.wait_timeout
     parent_uuid = ensure_parent(client, args.parent)
@@ -322,30 +378,55 @@ def preview(client, args):
     import_vex(client, project_uuid, args.vex, deadline, args)
 
     proposed = open_findings(client.findings(project_uuid))
+    proposed_violations = open_violations(client.violations(project_uuid))
     running = client.request(
         "GET", f"/v1/project/latest/{args.project}", allow_missing=True
     )
-    report = {
-        "node": args.project,
-        "url": args.url.rstrip("/"),
-        "pr_project": project_uuid,
-        "running_project": None,
-        "running_version": None,
-    }
     if running is None:
-        report["new_host"] = entries(proposed, proposed)
+        # Nothing to compare against: every open finding counts as introduced.
+        log(f"{args.project} has no running version yet.")
+        current, current_violations = {}, {}
     else:
         current = open_findings(client.findings(running["uuid"]))
-        report.update(
-            running_project=running["uuid"],
-            running_version=running.get("version"),
-            introduced=entries(proposed, proposed.keys() - current.keys()),
-            fixed=entries(current, current.keys() - proposed.keys()),
-            unchanged=len(proposed.keys() & current.keys()),
+        current_violations = open_violations(client.violations(running["uuid"]))
+
+    introduced = entries(proposed, proposed.keys() - current.keys())
+    blocking, _ = at_least(introduced, args.fail_on)
+    limit = VIOLATION_STATES.index(args.fail_on_violation)
+    new_violations = sorted(
+        (
+            proposed_violations[key]
+            for key in proposed_violations.keys() - current_violations.keys()
+            if VIOLATION_STATES.index(proposed_violations[key]["state"]) <= limit
+        ),
+        key=lambda row: (VIOLATION_STATES.index(row["state"]), row["policy"]),
+    )
+
+    url = args.url.rstrip("/")
+    log(
+        f"{args.project}: {len(introduced)} findings introduced, "
+        f"{len(current.keys() - proposed.keys())} fixed, "
+        f"{len(proposed.keys() & current.keys())} unchanged; "
+        f"PR version {url}/projects/{project_uuid}"
+    )
+    for row in blocking:
+        log(
+            f"  {row['severity']} {row['id']} in {package_label(row)}: "
+            f"{url}/vulnerabilities/{row['source']}/{row['id']}"
         )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    log(f"Wrote vulnerability diff for {args.project} to {args.output}.")
+    for row in new_violations:
+        log(
+            f"  {row['state']} policy {row['policy']!r} ({row['condition']}) "
+            f"violated by {package_label(row)}"
+        )
+    if blocking or new_violations:
+        log(
+            f"{args.project} is blocked: {len(blocking)} findings at "
+            f"{args.fail_on} or above, {len(new_violations)} policy violations at "
+            f"{args.fail_on_violation} or above."
+        )
+        return False
+    return True
 
 
 def cleanup(client, args):
@@ -360,151 +441,6 @@ def cleanup(client, args):
         if child.get("version") == version:
             log(f"Deleting {child['name']} {version}.")
             client.request("DELETE", f"/v1/project/{child['uuid']}")
-
-
-def markdown_cell(value):
-    return str(value).replace("|", "\\|")
-
-
-def finding_table(rows, url):
-    lines = ["| Severity | Vulnerability | Package |", "| --- | --- | --- |"]
-    for row in rows:
-        link = f"[{row['id']}]({url}/vulnerabilities/{row['source']}/{row['id']})"
-        package = " ".join([row["package"], *row["versions"]])
-        lines.append(f"| {row['severity']} | {link} | {markdown_cell(package)} |")
-    return "\n".join(lines)
-
-
-def collapsed(summary, rows, url):
-    if not rows:
-        return []
-    return [
-        f"<details><summary>{summary}</summary>",
-        "",
-        finding_table(rows, url),
-        "",
-        "</details>",
-    ]
-
-
-def at_least(rows, threshold):
-    limit = SEVERITIES.index(threshold)
-    above = [row for row in rows if SEVERITIES.index(row["severity"]) <= limit]
-    below = [row for row in rows if SEVERITIES.index(row["severity"]) > limit]
-    return above, below
-
-
-def render_node(report, threshold):
-    url = report["url"]
-    pr_link = f"[PR version]({url}/projects/{report['pr_project']})"
-    lines = [f"### {report['node']}", ""]
-    if report["running_project"] is None:
-        above, below = at_least(report["new_host"], threshold)
-        lines += [
-            (
-                f"No running version yet: {len(report['new_host'])} open findings, "
-                f"{len(above)} {threshold} or above. {pr_link}"
-            ),
-        ]
-        return lines
-
-    running_link = f"[running]({url}/projects/{report['running_project']})"
-    introduced, fixed = report["introduced"], report["fixed"]
-    if not introduced and not fixed:
-        lines.append(
-            f"No vulnerability changes ({report['unchanged']} unchanged). "
-            f"{pr_link} · {running_link}"
-        )
-        return lines
-    above, below = at_least(introduced, threshold)
-    lines += [
-        (
-            f"**{len(introduced)} introduced** ({len(above)} {threshold} or above) · "
-            f"**{len(fixed)} fixed** · {report['unchanged']} unchanged · "
-            f"{pr_link} · {running_link}"
-        ),
-        "",
-    ]
-    if above:
-        lines += [finding_table(above, url), ""]
-    lines += collapsed(f"{len(below)} introduced below {threshold}", below, url)
-    lines += collapsed(f"{len(fixed)} fixed", fixed, url)
-    return lines
-
-
-def render_comment(reports, threshold):
-    lines = [COMMENT_MARKER, "## Dependency-Track vulnerability changes", ""]
-    if not reports:
-        lines.append("This PR no longer changes any locally built NixOS system.")
-        return "\n".join(lines) + "\n"
-    lines += [
-        (
-            "Open findings of each changed host compared with its running version. "
-            "Findings triaged as not affected, false positive or resolved are left out."
-        ),
-        "",
-    ]
-    for report in sorted(reports, key=lambda report: report["node"]):
-        lines += render_node(report, threshold) + [""]
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def comment(args):
-    token = os.environ.get("FORGEJO_TOKEN")
-    if not token:
-        raise ValueError("FORGEJO_TOKEN must be set")
-    reports = (
-        [
-            json.loads(path.read_text(encoding="utf-8"))
-            for path in sorted(args.reports.glob("*.json"))
-        ]
-        if args.reports.is_dir()
-        else []
-    )
-
-    session = requests.Session()
-    session.headers["Authorization"] = f"token {token}"
-    api = f"{args.forgejo_url.rstrip('/')}/api/v1/repos/{args.repository}"
-
-    def call(method, path, **kwargs):
-        response = session.request(
-            method, api + path, timeout=args.request_timeout, **kwargs
-        )
-        if not response.ok:
-            raise DependencyTrackError(
-                f"Forgejo {method} {path} returned {response.status_code}: "
-                f"{response.text[:500]}"
-            )
-        return response.json() if response.content else None
-
-    existing = None
-    page = 1
-    while existing is None:
-        batch = call(
-            "GET",
-            f"/issues/{args.pr}/comments",
-            params={"page": page, "limit": 50},
-        )
-        existing = next(
-            (item for item in batch if COMMENT_MARKER in (item.get("body") or "")),
-            None,
-        )
-        if len(batch) < 50:
-            break
-        page += 1
-
-    if not reports and existing is None:
-        log("No changed systems and no earlier comment; nothing to post.")
-        return
-    body = render_comment(reports, args.threshold)
-    if existing is None:
-        call("POST", f"/issues/{args.pr}/comments", json={"body": body})
-        log("Posted vulnerability comment.")
-    elif existing.get("body") != body:
-        call("PATCH", f"/issues/comments/{existing['id']}", json={"body": body})
-        log("Updated vulnerability comment.")
-    else:
-        log("Vulnerability comment is already up to date.")
 
 
 def dependency_track_options(parser):
@@ -546,47 +482,38 @@ def main():
         help="Tag carried only by the running version of each host",
     )
 
-    preview_parser = commands.add_parser("preview", help="Diff a pull request version")
+    preview_parser = commands.add_parser("preview", help="Gate a pull request version")
     dependency_track_options(preview_parser)
     upload_options(preview_parser)
     preview_parser.add_argument("--pr", type=int, required=True)
     preview_parser.add_argument(
-        "--output", type=Path, required=True, help="JSON report to write"
+        "--fail-on",
+        choices=SEVERITIES,
+        default="CRITICAL",
+        help="Lowest severity of an introduced finding that blocks the PR",
+    )
+    preview_parser.add_argument(
+        "--fail-on-violation",
+        choices=VIOLATION_STATES,
+        default="INFO",
+        help="Lowest state of an introduced policy violation that blocks the PR",
     )
 
     cleanup_parser = commands.add_parser("cleanup", help="Delete a PR's versions")
     dependency_track_options(cleanup_parser)
     cleanup_parser.add_argument("--pr", type=int, required=True)
-
-    comment_parser = commands.add_parser("comment", help="Upsert the PR comment")
-    comment_parser.add_argument(
-        "--reports", type=Path, required=True, help="Directory of preview reports"
-    )
-    comment_parser.add_argument("--forgejo-url", required=True)
-    comment_parser.add_argument(
-        "--repository", required=True, help="Repository as owner/name"
-    )
-    comment_parser.add_argument("--pr", type=int, required=True)
-    comment_parser.add_argument(
-        "--threshold",
-        choices=SEVERITIES,
-        default="HIGH",
-        help="Lowest severity listed outside the collapsed sections",
-    )
-    comment_parser.add_argument("--request-timeout", type=float, default=120)
     args = parser.parse_args()
 
     try:
-        if args.command == "comment":
-            comment(args)
-            return 0
         api_key = os.environ.get("DTRACK_API_KEY")
         if not api_key:
             raise ValueError("DTRACK_API_KEY must be set")
         client = Client(args.url, api_key, args.request_timeout)
-        {"publish": publish, "preview": preview, "cleanup": cleanup}[args.command](
-            client, args
-        )
+        if args.command == "preview":
+            if not preview(client, args):
+                return BLOCKED
+        else:
+            {"publish": publish, "cleanup": cleanup}[args.command](client, args)
     except (
         OSError,
         ValueError,
