@@ -1,0 +1,8 @@
+# This patch is used to add the custom DNS from tailscale as
+# TLS SANs, to allow connection using a different record
+cluster:
+  apiServer:
+    certSANs:
+      - k8s-controller.lorecorrias.dev
+      - k8s-worker1.lorecorrias.dev
+      - k8s-worker2.lorecorrias.dev

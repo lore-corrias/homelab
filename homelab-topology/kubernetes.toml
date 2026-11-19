@@ -7,18 +7,21 @@ workers = ["worker1", "worker2"]
 cpu_cores = 4
 memory_size = 8192
 disk_size = 100
+vpn_address = "100.64.0.20"
 
 [kubernetes.workers.worker1]
 worker_index = 1
 cpu_cores = 4
 memory_size = 8192
 disk_size = 100
+vpn_address = "100.64.0.41"
 
 [kubernetes.workers.worker2]
 worker_index = 2
 cpu_cores = 4
 memory_size = 8192
 disk_size = 100
+vpn_address = "100.64.0.21"
 
 [kubernetes.load_balancer]
 address = "192.168.10.254"

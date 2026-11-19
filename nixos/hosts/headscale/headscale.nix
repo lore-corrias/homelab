@@ -4,6 +4,7 @@
   config,
   homelabTopology,
   pkgs,
+  lib,
   ...
 }:
 
@@ -54,17 +55,6 @@ in
           base_domain = "${homelabTopology.site.tailnet_subdomain}.${headscaleBaseDomain}";
           override_local_dns = true;
 
-          # Create a DNS entry per private service as defined in the homelab's topology.
-          # Kubernetes services bypass Caddy and connect to Traefik over the Tailnet.
-          # To prevent Cloudflare from owning the DNS query, each domain is also added as a
-          # split DNS entry, so that public records are not overridden from tailscale
-          # nameservers.split = builtins.listToAttrs (
-          #   map (service: {
-          #     name = privateServiceDomain service;
-          #     value = [ "100.100.100.100" ];
-          #   }) privateServices
-          # );
-
           # Use the pfSense router as the default DNS server for clients
           nameservers.global = [
             routerVpnAddress
@@ -72,11 +62,27 @@ in
             "1.0.0.1"
           ];
 
-          extra_records = map (service: {
-            name = privateServiceDomain service;
-            type = "A";
-            value = privateServiceAddress service;
-          }) privateServices;
+          # For each private service, we add a DNS entry to <privateService.subdomain>.lorecorrias.dev
+          extra_records =
+            map (service: {
+              name = privateServiceDomain service;
+              type = "A";
+              value = privateServiceAddress service;
+            }) privateServices
+            # Add DNS entries also to the k8s nodes: k8s-<controller/worker1/worker2>.lorecorrias.dev
+            ++ [
+              {
+                name = "${homelabTopology.kubernetes.configs.controller_hostname}.${homelabTopology.site.base_domain}";
+                type = "A";
+                value = homelabTopology.kubernetes.controller.vpn_address;
+              }
+            ]
+            ++ lib.mapAttrsToList (k8sWorkerKey: k8sWorkerValues: {
+              name = "${homelabTopology.kubernetes.configs.base_worker_hostname}${k8sWorkerKey}
+              }.${homelabTopology.site.base_domain}";
+              type = "A";
+              value = k8sWorkerValues.vpn_address;
+            }) homelabTopology.kubernetes.workers;
         };
         # This relay is appended to the public DERP map as a low-latency fallback.
         derp.server = {
