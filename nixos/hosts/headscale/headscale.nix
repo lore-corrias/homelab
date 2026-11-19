@@ -78,8 +78,7 @@ in
               }
             ]
             ++ lib.mapAttrsToList (k8sWorkerKey: k8sWorkerValues: {
-              name = "${homelabTopology.kubernetes.configs.base_worker_hostname}${k8sWorkerKey}
-              }.${homelabTopology.site.base_domain}";
+              name = "${homelabTopology.kubernetes.configs.base_worker_hostname}${k8sWorkerKey}.${homelabTopology.site.base_domain}";
               type = "A";
               value = k8sWorkerValues.vpn_address;
             }) homelabTopology.kubernetes.workers;
