@@ -13,7 +13,7 @@ spec:
           securityContext:
             fsGroup: 12021
           containers:
-            - image: renovate/renovate:44.181.0@sha256:1a06e15f2d8bc08342828ec43c0a90de0ac9192900f513af90e77765e0991b6d
+            - image: renovate/renovate:44.257.9@sha256:d6b65ff3562dd499240b23d34ef806ec7e5fd2675e4236a027dfb36774f2aa75
               name: renovate-bot
               args:
                 - lore-corrias/homelab
