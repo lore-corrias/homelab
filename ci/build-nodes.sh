@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Build Colmena nodes with `colmena build`, without deploying them. Run it
-# inside the devshell:
-#   NODE_FILTER=caddy nix develop ./nixos --command ci/build-nodes.sh
+# Build Colmena nodes with `colmena build`, without deploying them.
+# To run it inside the devshell:
+# NODE_FILTER=caddy nix develop ./nixos --command ci/build-nodes.sh
 
 set -euo pipefail
 

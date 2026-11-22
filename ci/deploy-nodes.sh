@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Deploy Colmena nodes with `colmena apply`. Run it inside the devshell:
-#   NODE_FILTER=caddy nix develop ./nixos --command ci/deploy-nodes.sh
+# Deploy Colmena nodes with `colmena apply`. To run it inside the devshell:
+# NODE_FILTER=caddy nix develop ./nixos --command ci/deploy-nodes.sh
 #
 # In CI, NIXOS_DEPLOY_SSH_KEY and NIXOS_KNOWN_HOSTS hold the deploy key and
 # the hosts' public keys; the script loads them into a throwaway ssh-agent.
@@ -9,12 +9,12 @@
 
 set -euo pipefail
 
-# Inputs. NODE_FILTER is required; the SSH secrets are optional (see above).
+# Variables of inputs passed by the action
 : "${NODE_FILTER:?must be a comma-separated list of Colmena nodes}"
 NIXOS_DEPLOY_SSH_KEY="${NIXOS_DEPLOY_SSH_KEY:-}"
 NIXOS_KNOWN_HOSTS="${NIXOS_KNOWN_HOSTS:-}"
 
-# Run from the repository root, whatever the caller's directory is
+# Directory this script lives in, used to find the helper scripts next to it
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
 if [[ -n "$NIXOS_DEPLOY_SSH_KEY" || -n "$NIXOS_KNOWN_HOSTS" ]]; then
@@ -23,7 +23,7 @@ if [[ -n "$NIXOS_DEPLOY_SSH_KEY" || -n "$NIXOS_KNOWN_HOSTS" ]]; then
     exit 1
   fi
 
-  # Appended rather than overwritten, so a local run keeps existing entries
+  # Append the KNOWN_HOSTS passed as input
   install --directory --mode=700 "$HOME/.ssh"
   printf '%s\n' "$NIXOS_KNOWN_HOSTS" >>"$HOME/.ssh/known_hosts"
   chmod 600 "$HOME/.ssh/known_hosts"

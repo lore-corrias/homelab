@@ -12,16 +12,14 @@
 
 set -euo pipefail
 
-# Inputs. Without a usable BASE_SHA every node counts as changed.
+# Variables of inputs passed by the action
 BASE_SHA="${BASE_SHA:-}"
 output="${GITHUB_OUTPUT:-/dev/stdout}"
 
-# Run from the repository root, whatever the caller's directory is
+# Directory this script lives in, used to find the helper scripts next to it
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-# Without a usable base commit every node counts as changed: manual runs, a
-# branch's first push (before is all zeros), or a base that is missing from
-# the history after a force push.
+# Without a usable base commit every node counts as changed
 if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
   printf '%s\n' 'No base revision; selecting the full fleet.' >&2
   BASE_SHA=""
@@ -38,7 +36,7 @@ if [[ -n "$BASE_SHA" ]]; then
 fi
 
 # When the SBOM tooling itself changed, every SBOM is regenerated even though
-# no system changed.
+# no system changed
 refresh_sboms=false
 if [[ -n "$BASE_SHA" ]] && ! git diff --quiet "$BASE_SHA" HEAD -- \
   ci .forgejo/workflows/nix-ci.yml; then
@@ -58,6 +56,7 @@ deploy_nodes=()
 build_nodes=()
 sbom_nodes=()
 
+# Map the JSON of Colmena nodes into a bash array
 mapfile -t nodes < <(
   nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames |
     jq --raw-output '.[]'
@@ -69,7 +68,7 @@ for node in "${nodes[@]}"; do
   )"
   local_build="$(jq --raw-output '.local' <<<"$current")"
 
-  # A node that is new, or that the base cannot evaluate, has changed.
+  # A node that is new, or that the base cannot evaluate, has changed
   system_changed=true
   vex_changed=true
   if [[ -n "$BASE_SHA" ]] && base="$(
