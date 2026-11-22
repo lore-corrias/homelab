@@ -52,6 +52,12 @@ tofu -chdir=tofu/lancelot validate
 nix build ./nixos#colmenaHive.nodes.<node>.config.system.build.toplevel
 nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames   # list managed nodes
 nix run ./nixos#colmena-cli -- apply --config ./nixos/flake.nix --on <node>   # live deploy
+nix develop ./nixos   # shell with colmena, sbomnix, uv and jq, as used by CI
+
+# CI scripts, runnable locally from the repository root
+BASE_SHA=$(git rev-parse main) ci/detect-nodes.sh                              # which nodes changed
+NODE_FILTER=caddy nix develop ./nixos --command ci/build-nodes.sh             # colmena build
+NODES_JSON='["caddy"]' nix develop ./nixos --command ci/generate-sboms-vex.sh   # SBOM + VEX into ./sbom-out
 
 # Refresh the Caddy plugin source hash after changing Caddy plugins
 scripts/update-caddy-hash.sh
@@ -65,10 +71,11 @@ Ansible projects are run from inside `ansible/zero/` or `ansible/gawain/`, becau
 
 ## CI (Forgejo Actions, `.forgejo/workflows/`, run on forgejo-runner)
 
-- `nix-build.yml` runs on PRs. It only builds the nodes whose toplevel changed compared with the base, skips `buildOnTarget` nodes, and uses the Attic cache.
-- `nix-deploy.yml` runs on pushes to `main`. It runs `colmena apply` on the changed nodes over Headscale.
+- `nix-ci.yml` is the single NixOS workflow: one job, with `if:` conditions on the event. `ci/detect-nodes.sh` compares the nodes' derivations with the base commit (the PR base, or the previous tip of `main`; the full fleet when there is none) and outputs three lists: `deploy_filter` (system changed), `build_filter` (system changed and not `buildOnTarget`) and `sbom_nodes` (system or VEX feed changed, not `buildOnTarget`, or every such node when `ci/` or `nix-ci.yml` changed).
+  - On PRs it runs `colmena build` (`ci/build-nodes.sh`), then generates the SBOMs and uploads them as an artifact.
+  - On pushes to `main` and manual runs it runs `colmena apply` over Headscale (`ci/deploy-nodes.sh`), then generates the SBOMs, uploads them and publishes them to Dependency-Track. CI never fails on vulnerabilities, on PRs or on `main`: new findings for running systems are meant to come from Dependency-Track notification rules scoped to the `running` tag (not set up yet). Publishing only fails when the upload itself fails.
 - `flux-ci.yml` renders the manifests with flate and validates them with pluto and kubeconform. On `main` it publishes the OCI artifact and triggers reconciliation.
-- `nix-sbom.yml` and `.forgejo/actions/generate-sboms` generate SBOM/VEX files (`scripts/openvex_to_cyclonedx.py`).
+- Every step after detection runs a `ci/` script inside the `nixos/flake.nix` devshell (`nix develop ./nixos`), which provides colmena (the same package as `colmena-cli`) and the SBOM tooling (sbomnix from `nixpkgs-unstable`, uv, Python, jq). `generate-sboms-vex.sh` writes `<node>/sbom.cdx.json`, `sbom.spdx.json`, `sbom.csv` and `vex.cdx.json` to `SBOM_DIR` (default `./sbom-out`), using `openvex_to_cyclonedx.py` to turn the nixos-vex feed into CycloneDX VEX. `publish-dtrack.sh` calls `dtrack.py`, which uploads them under the `nixos-fleet` parent project (it must already exist), tags the version `running` and retires the node's other versions. Every script takes its inputs from environment variables, so it runs the same locally and in CI.
 - Renovate (`renovate.json`) opens the dependency update PRs.
 
 ## Secrets and safety

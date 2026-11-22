@@ -133,7 +133,7 @@ def system_output(sbom):
     return next(iter(outputs), None)
 
 
-def convert(openvex, sbom, *, source, feed_revision=None, expected_system_output=None):
+def convert(openvex, sbom, *, source, expected_system_output=None):
     """Return a CycloneDX 1.6 VEX document and a conversion report.
 
     This translates assessments; it does not validate their applicability to a
@@ -152,8 +152,6 @@ def convert(openvex, sbom, *, source, feed_revision=None, expected_system_output
         )
 
     provenance = {key: value for key, value in openvex.items() if key != "statements"}
-    if feed_revision is not None:
-        provenance["feed_revision"] = feed_revision
     if output is not None:
         provenance["sbom_system_output"] = output
 
@@ -337,9 +335,6 @@ def main():
         "--report", type=Path, help="Write conversion counts and unmatched selectors"
     )
     parser.add_argument(
-        "--feed-revision", help="Pinned nixos-vex Git revision for provenance"
-    )
-    parser.add_argument(
         "--expected-system-output", help="Require this SBOM root nix:output_path"
     )
     args = parser.parse_args()
@@ -358,7 +353,6 @@ def main():
             openvex,
             sbom,
             source=args.source,
-            feed_revision=args.feed_revision,
             expected_system_output=args.expected_system_output,
         )
         hashes = {"openvex:sha256": openvex_hash, "sbom:sha256": sbom_hash}
