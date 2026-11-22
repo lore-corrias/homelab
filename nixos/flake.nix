@@ -2,37 +2,44 @@
   description = "Homelab NixOS fleet";
 
   inputs = {
+    # ================ NIX PACKAGES VERSION ================
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
 
+    # ================ COLMENA TOOLS ================
+    # To manage the hosts' fleet
     colmena = {
       url = "github:zhaofengli/colmena/v0.5.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # To decrypt secrets onto the deployed systems
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # To partition VMs on their first installation
     disko = {
       url = "github:nix-community/disko/v1.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # ================ HOSTS SERVICES ================
+    # In the future, these would be better under each host declaration
     headplane = {
       url = "github:tale/headplane/v0.8.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # ================ SBOM and VULN ANALYSIS ================
+    # Imports the custom VEX feed from datosh to flag false positives
     nixos-vex = {
       url = "github:datosh/nixos-vex";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Only used by CI to generate SBOMs. Not following nixpkgs: sbomnix 1.8+
-    # reads pname/version from __structuredAttrs, which 26.05's 1.7.6 does not.
-    sbomnix.url = "github:tiiuae/sbomnix/v1.10.0";
-
+    # ================ TOPOLOGY ================
+    # Define the topology path and the nix with the helpers
     homelab_topology = {
       url = "path:../homelab-topology";
       flake = false;
@@ -43,6 +50,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # ================ CI DEVSHELL ================
+    # Unstable packages used by the CI's devshell
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
@@ -63,14 +72,15 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
+      pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
 
       # Every TOML file in homelab-topology owns distinct top-level keys, so a
       # shallow merge rebuilds the whole topology. Overlaps abort evaluation
       # instead of letting a later file silently override an earlier one.
       topologyFiles = lib.attrNames (
-        lib.filterAttrs (
-          name: type: type == "regular" && lib.hasSuffix ".toml" name
-        ) (builtins.readDir homelab_topology)
+        lib.filterAttrs (name: type: type == "regular" && lib.hasSuffix ".toml" name) (
+          builtins.readDir homelab_topology
+        )
       );
       topology = lib.foldl' (
         merged: file:
@@ -149,6 +159,27 @@
       # The hive's nodes are NixOS systems: exposed for tools that expect them,
       # such as `nixos-anywhere --flake ./nixos#<node>` for the first install
       nixosConfigurations = self.outputs.colmenaHive.nodes;
+
+      # Shell for the scripts under ci/, in CI and locally: colmena to build
+      # and deploy the fleet, and the SBOM tooling
+      devShells.x86_64-linux.default = pkgs-unstable.mkShell {
+        packages =
+          with pkgs-unstable;
+          [
+            uv
+            python312
+            jq
+            sbomnix
+          ]
+          # The same colmena as `nix run ./nixos#colmena-cli`
+          ++ [ self.packages.${system}.colmena-cli ];
+
+        # Make uv use Nix's Python instead of downloading its own
+        env = {
+          UV_PYTHON = "${pkgs-unstable.python312}/bin/python";
+          UV_PYTHON_DOWNLOADS = "never";
+        };
+      };
 
       packages.${system}.colmena-cli = colmena.packages.${system}.colmena;
     };
