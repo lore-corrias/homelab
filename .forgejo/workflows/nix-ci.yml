@@ -1,0 +1,137 @@
+name: NixOS fleet
+
+# PRs: build the changed nodes and generate their SBOMs
+# Pushes and manual runs: deploy the changed nodes, then generate the SBOMs
+# and publish them to Dependency-Track
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - ".forgejo/workflows/nix-ci.yml"
+      - "ci/**"
+      - "homelab-topology/**"
+      - "nixos/**"
+  push:
+    branches:
+      - main
+    # Keep in sync with the pull_request paths above
+    paths:
+      - ".forgejo/workflows/nix-ci.yml"
+      - "ci/**"
+      - "homelab-topology/**"
+      - "nixos/**"
+  workflow_dispatch:
+
+# Runs must never cancel each other
+# Pull requests and main, instead, get separate groups, so a PR never waits behind a deploy.
+concurrency:
+  group: nix-${{ forgejo.event_name }}-${{ forgejo.event.pull_request.number || forgejo.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  nix:
+    name: Build, deploy and scan NixOS nodes
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Connect to Headscale
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
+      - name: Install Nix
+        uses: https://github.com/cachix/install-nix-action@v31
+        with:
+          enable_kvm: false
+
+      - name: Setup Attic cache
+        uses: https://github.com/ryanccn/attic-action@v0
+        with:
+          inputs-from: ./nixos
+          endpoint: ${{ secrets.ATTIC_ENDPOINT }}
+          cache: ${{ secrets.ATTIC_CACHE }}
+          token: ${{ secrets.ATTIC_TOKEN }}
+
+      - name: Detect changed Colmena nodes
+        id: detect
+        shell: bash
+        env:
+          # The PR's base branch on pull requests, the previous tip of main on
+          # pushes; empty on manual runs, which select the full fleet.
+          BASE_SHA: ${{ forgejo.event.pull_request.base.sha || forgejo.event.before }}
+        run: ci/detect-nodes.sh
+
+      # Pull requests only: deploying already builds every node.
+      - name: Build changed Colmena nodes
+        if: ${{ forgejo.event_name == 'pull_request' && steps.detect.outputs.build_filter != '' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.detect.outputs.build_filter }}
+        run: nix develop ./nixos --command ci/build-nodes.sh
+
+      - name: Deploy changed Colmena nodes
+        if: ${{ forgejo.event_name != 'pull_request' && steps.detect.outputs.deploy_filter != '' }}
+        shell: bash
+        env:
+          NODE_FILTER: ${{ steps.detect.outputs.deploy_filter }}
+          NIXOS_DEPLOY_SSH_KEY: ${{ secrets.NIXOS_DEPLOY_SSH_KEY }}
+          NIXOS_KNOWN_HOSTS: ${{ secrets.NIXOS_KNOWN_HOSTS }}
+        run: |
+          # In CI the secrets are mandatory; the script only makes them
+          # optional for local runs.
+          if [[ -z "$NIXOS_DEPLOY_SSH_KEY" || -z "$NIXOS_KNOWN_HOSTS" ]]; then
+            printf '%s\n' 'NIXOS_DEPLOY_SSH_KEY and NIXOS_KNOWN_HOSTS must be configured as repository secrets.' >&2
+            exit 1
+          fi
+          nix develop ./nixos --command ci/deploy-nodes.sh
+
+      # Skipped when the build or deploy failed, so SBOMs only describe
+      # systems that built (and, on main, are running).
+      - name: Generate NixOS SBOMs and VEX
+        id: sbom
+        if: ${{ steps.detect.outputs.sbom_nodes != '[]' }}
+        shell: bash
+        env:
+          NODES_JSON: ${{ steps.detect.outputs.sbom_nodes }}
+          SBOM_DIR: ${{ runner.temp }}/nixos-sbom
+        run: nix develop ./nixos --command ci/generate-sboms-vex.sh
+
+      # Also after a failed generation, to inspect whatever it wrote.
+      - name: Upload NixOS SBOMs and VEX
+        if: ${{ always() && steps.sbom.outcome != 'skipped' }}
+        uses: https://github.com/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        with:
+          name: nixos-sbom-${{ forgejo.run_id }}
+          path: ${{ runner.temp }}/nixos-sbom
+          if-no-files-found: error
+          retention-days: 7
+
+      # Fails the run when a running version has untriaged findings at or
+      # above FAIL_ON; the deploy has already happened by then.
+      - name: Publish SBOMs to Dependency-Track
+        if: ${{ forgejo.event_name != 'pull_request' && steps.detect.outputs.sbom_nodes != '[]' }}
+        shell: bash
+        env:
+          NODES_JSON: ${{ steps.detect.outputs.sbom_nodes }}
+          SBOM_DIR: ${{ runner.temp }}/nixos-sbom
+          DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+          FAIL_ON: CRITICAL
+        run: nix develop ./nixos --command ci/publish-dtrack.sh
