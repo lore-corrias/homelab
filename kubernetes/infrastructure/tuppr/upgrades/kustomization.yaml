@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/kustomization.json
+# Applied by the "tuppr-upgrades" Flux Kustomization (clusters/homelab/flux-system/tuppr.yaml).
+# No namespace here: TalosUpgrade and KubernetesUpgrade are cluster-scoped.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - talosupgrade-tuppr.yaml
+  - kubernetesupgrade-tuppr.yaml

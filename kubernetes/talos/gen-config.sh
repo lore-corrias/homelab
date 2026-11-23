@@ -5,6 +5,9 @@ set -euo pipefail
 export CONTROL_PLANE_IP="${1:?Pass the control plane's VLAN 10 IP.}"
 export CLUSTER_NAME="${2:?Pass the cluster's name.}"
 
+# Renovate bumps the Talos version at the end of --install-image together with the TalosUpgrade
+# (see customManagers in renovate.json5). The schematic ID before it is updated by hand.
+
 sops exec-file secrets.sops.yaml \
   'talosctl gen config \
     "$CLUSTER_NAME" \

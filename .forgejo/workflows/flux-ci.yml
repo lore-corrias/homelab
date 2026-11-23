@@ -28,12 +28,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # TODO: manage this via renovatebot
-        kubernetes-version: ["1.36.2"]
+        # Renovate keeps this equal to the KubernetesUpgrade in kubernetes/infrastructure/tuppr/
+        # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+        kubernetes-version: ["1.37.1"]
     env:
       KUBERNETES_VERSION: ${{ matrix.kubernetes-version }}
       KUBECONFIG: /dev/null
       RENDERED_DIR: ci-rendered-kubernetes-${{ matrix.kubernetes-version }}
+      # kept outside RENDERED_DIR, kubeconform would otherwise validate the schemas as manifests
+      SCHEMA_DIR: ci-crd-schemas-${{ matrix.kubernetes-version }}
 
     steps:
       - name: Check out repository
@@ -76,6 +79,52 @@ jobs:
             | jq --exit-status --raw-output '.[] | "---\n" + (del(.sops) | tojson)' \
             > "$RENDERED_DIR/manifests.yaml"
 
+        # Builds kubeconform schemas from the CRDs in the render, so custom resources are checked
+        # against the chart versions actually deployed. The datreeio catalog can lag behind them.
+      - name: Generate JSON schemas from rendered CRDs
+        id: crd-schemas
+        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$SCHEMA_DIR"
+
+          # OpenAPI v3 to JSON schema, like datreeio's openapi2jsonschema: int-or-string becomes
+          # string|integer, nullable adds null, and objects with known properties reject extra
+          # fields unless they preserve unknown fields, which is what -strict relies on.
+          to_schemas='
+            def to_jsonschema:
+              walk(
+                if type == "object" then
+                  (if .["x-kubernetes-int-or-string"] == true
+                    then del(.type) | .oneOf = [{"type": "string"}, {"type": "integer"}]
+                    else . end)
+                  | (if .nullable == true and (.type | type) == "string"
+                    then .type = [.type, "null"] else . end)
+                  | (if (.properties | type) == "object"
+                      and (has("additionalProperties") | not)
+                      and .["x-kubernetes-preserve-unknown-fields"] != true
+                    then .additionalProperties = false else . end)
+                else . end);
+            select(.kind == "CustomResourceDefinition")
+            | .spec as $crd
+            | $crd.versions[]
+            | select(.schema.openAPIV3Schema != null)
+            | [ "\($crd.group)/\($crd.names.kind | ascii_downcase)_\(.name).json",
+                (.schema.openAPIV3Schema | to_jsonschema) ]
+          '
+
+          # manifests.yaml holds one JSON document per line, separated by "---" lines
+          grep -v '^---$' "$RENDERED_DIR/manifests.yaml" \
+            | jq --compact-output "$to_schemas" \
+            | while IFS= read -r entry; do
+                path="$SCHEMA_DIR/$(jq --raw-output '.[0]' <<< "$entry")"
+                mkdir -p "$(dirname "$path")"
+                jq '.[1]' <<< "$entry" > "$path"
+              done
+
+          echo "Generated $(find "$SCHEMA_DIR" -name '*.json' | wc -l) CRD schemas"
+
       - name: Check removed Kubernetes APIs
         uses: docker://us-docker.pkg.dev/fairwinds-ops/oss/pluto:v5.24.4
         with:
@@ -96,6 +145,7 @@ jobs:
             -strict -summary
             -skip CustomResourceDefinition
             -kubernetes-version ${{ env.KUBERNETES_VERSION }}
+            -schema-location ${{ env.SCHEMA_DIR }}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
             -schema-location default
             -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
             ${{ env.RENDERED_DIR }}
@@ -113,7 +163,7 @@ jobs:
         uses: https://github.com/actions/checkout@v4
 
       - name: Setup Flux CLI
-        uses: https://github.com/fluxcd/flux2/action@main
+        uses: https://github.com/fluxcd/flux2/action@v2.10.1
 
       - name: Log in to Forgejo Container Registry
         env:

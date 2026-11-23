@@ -1,0 +1,13 @@
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: KubernetesUpgrade
+metadata:
+  name: kubernetes
+spec:
+  kubernetes:
+    # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+    version: v1.37.1
+  maintenance:
+    windows:
+      - start: "0 4 * * 0" # cron: Sunday 04:00
+        duration: "4h" # max 168h; warns if < 1h
+        timezone: "Europe/Rome" # IANA tz, default UTC

@@ -1,0 +1,7 @@
+# Grant the controller's namespace os:admin Talos API access (apply to controller node)
+machine:
+  features:
+    kubernetesTalosAPIAccess:
+      enabled: true
+      allowedRoles: [os:admin]
+      allowedKubernetesNamespaces: [system-upgrade]

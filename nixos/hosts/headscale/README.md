@@ -39,5 +39,5 @@ The TLS certificates are managed using Cloudflare. Caddy manages traffic on port
 ## Dependency Updates
 
 Dependency updates are managed centrally by the repository-root
-`renovate.json` and `.forgejo/workflows/renovate.yml`. Updates for this flake
+`renovate.json5`, run by the Renovate CronJob in `kubernetes/clusters/homelab/apps/automation/renovatebot/`. Updates for this flake
 remain isolated in their own pull request.

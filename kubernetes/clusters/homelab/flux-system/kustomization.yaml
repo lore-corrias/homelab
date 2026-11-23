@@ -8,4 +8,5 @@ resources:
   - ./oci-repository.yaml
   - ./oci-auth.sops.yaml
   - ./cluster-kustomization.yaml
+  - ./tuppr.yaml
   - ./webhook
