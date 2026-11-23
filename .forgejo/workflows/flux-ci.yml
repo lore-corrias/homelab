@@ -126,7 +126,7 @@ jobs:
           echo "Generated $(find "$SCHEMA_DIR" -name '*.json' | wc -l) CRD schemas"
 
       - name: Check removed Kubernetes APIs
-        uses: docker://us-docker.pkg.dev/fairwinds-ops/oss/pluto:v5.24.4
+        uses: docker://us-docker.pkg.dev/fairwinds-ops/oss/pluto:v5.24.5@sha256:2569f881ad57999772755a3e56eef5d35f5b4b9498f7cfb89e68ac19eba0532f
         with:
           entrypoint: /pluto
           args: >-
@@ -138,7 +138,7 @@ jobs:
 
       - name: Validate native and custom resource schemas
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
-        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0
+        uses: docker://ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
         with:
           entrypoint: /kubeconform
           args: >-
