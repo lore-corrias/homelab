@@ -35,11 +35,15 @@ if [[ -n "$BASE_SHA" ]]; then
   git worktree add --detach "$base_dir" "$BASE_SHA" >/dev/null 2>&1
 fi
 
-# When the SBOM tooling itself changed, every SBOM is regenerated even though
-# no system changed
+# When the files that shape the SBOM and VEX output changed, every SBOM is
+# regenerated even though no system changed. Only these two: other CI files
+# (the workflow, the deploy and publish scripts) cannot change the output, and
+# a sbomnix bump changes flake.lock, which already counts as a node change.
+# Regenerating means downloading every node's closure, llm_vm's CUDA stack
+# included, so keep this list short.
 refresh_sboms=false
 if [[ -n "$BASE_SHA" ]] && ! git diff --quiet "$BASE_SHA" HEAD -- \
-  ci .forgejo/workflows/nix-ci.yml; then
+  ci/generate-sboms-vex.sh ci/openvex_to_cyclonedx.py; then
   refresh_sboms=true
   printf '%s\n' 'SBOM/VEX generation changed; refreshing every SBOM.' >&2
 fi

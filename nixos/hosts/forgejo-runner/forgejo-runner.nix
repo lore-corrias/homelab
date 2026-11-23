@@ -31,7 +31,9 @@ in
           # Mount the host Docker socket in every action job. This allows
           # Buildx to use host Docker without requiring Docker-in-Docker.
           docker_host = "unix:///var/run/docker.sock";
-          options = "--group-add 131 --cap-add=NET_ADMIN --device=/dev/net/tun";
+          # Add NET_ADMIN and /dev/net/tun for jobs requiring Tailscale,
+          # Mount ci-nix to /nix to maintain a cache across all Nix jobs
+          options = "--group-add 131 --cap-add=NET_ADMIN --device=/dev/net/tun -v ci-nix:/nix";
         };
       };
     };

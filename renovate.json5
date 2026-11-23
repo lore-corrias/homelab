@@ -130,6 +130,8 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
+    // nix and terraform each get a lock maintenance PR, the suffix tells their titles apart
+    "commitMessageSuffix": "({{manager}})",
     "schedule": ["before 4am on Monday"],
     "automerge": true
   },
