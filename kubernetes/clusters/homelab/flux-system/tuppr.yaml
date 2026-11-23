@@ -1,0 +1,40 @@
+---
+# The tuppr controller: namespace, chart source and HelmRelease.
+# wait: true keeps this Kustomization not Ready until everything it applied is healthy,
+# so the CRDs and the admission webhook exist before tuppr-upgrades runs.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tuppr
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./infrastructure/tuppr/controller
+  prune: true
+  wait: true
+  sourceRef:
+    kind: OCIRepository
+    name: homelab
+---
+# The TalosUpgrade and KubernetesUpgrade resources, applied only once tuppr is Ready.
+# Kept apart from "homelab" so a missing CRD or a rejected upgrade only fails this Kustomization.
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tuppr-upgrades
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: tuppr
+  interval: 10m
+  retryInterval: 1m
+  timeout: 5m
+  path: ./infrastructure/tuppr/upgrades
+  prune: true
+  sourceRef:
+    kind: OCIRepository
+    name: homelab

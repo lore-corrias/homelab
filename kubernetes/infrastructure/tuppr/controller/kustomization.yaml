@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://www.schemastore.org/kustomization.json
+# Applied by the "tuppr" Flux Kustomization (clusters/homelab/flux-system/tuppr.yaml)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: system-upgrade
+
+resources:
+  - namespace.yaml
+  - tuppr-helmrepo.yaml
+  - tuppr-helmrelease.yaml

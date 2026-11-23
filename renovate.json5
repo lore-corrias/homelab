@@ -99,6 +99,33 @@
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      // used by the tuppr TalosUpgrade/KubernetesUpgrade and the flux-ci Kubernetes matrix
+      "description": "Track values marked with a # renovate: comment on the line above",
+      "managerFilePatterns": [
+        "/^kubernetes/.+\\.ya?ml$/",
+        "/^\\.forgejo/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( versioning=(?<versioning>\\S+))?\\n\\s*[\\w-]+:\\s*\\[?\"?(?<currentValue>[^\"\\s\\],]+)\"?\\]?"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}docker{{/if}}"
+    },
+    {
+      "customType": "regex",
+      // the comment form does not fit inside the quoted talosctl command, so match the URL itself
+      "description": "Track the Talos version of the installer image in gen-config.sh",
+      "managerFilePatterns": [
+        "/^kubernetes/talos/gen-config\\.sh$/"
+      ],
+      "matchStrings": [
+        "--install-image factory\\.talos\\.dev/[^:\\s]+:(?<currentValue>v[^\\s'\\\\]+)"
+      ],
+      "depNameTemplate": "ghcr.io/siderolabs/talos",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
     }
   ],
   "lockFileMaintenance": {
@@ -225,6 +252,20 @@
       }
     },
     {
+      // merging only changes the target version, tuppr rolls it out in its Sunday maintenance window
+      "description": "Open Talos and Kubernetes version bumps on their own, across every file that pins them",
+      "matchDepNames": ["ghcr.io/siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
+      "groupName": null,
+      // plain version fields, there is no image reference to pin a digest on
+      "pinDigests": false
+    },
+    {
+      "description": "The flux-ci matrix stores Kubernetes versions without the v prefix",
+      "matchFileNames": [".forgejo/workflows/flux-ci.yml"],
+      "matchDepNames": ["ghcr.io/siderolabs/kubelet"],
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
       "description": "Update renovate itself once a week",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["renovate/renovate"],
@@ -247,6 +288,16 @@
       // Longhorn upgrades one minor at a time, cert-manager minors can remove APIs
       "description": "Treat Longhorn and cert-manager minor updates like majors",
       "matchDepNames": ["longhorn", "cert-manager"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      // Talos must step through minors one at a time and tuppr does not enforce it. Approve a
+      // Kubernetes minor only once the running Talos version supports it.
+      "description": "Treat Talos and Kubernetes minor updates like majors",
+      "matchDepNames": ["ghcr.io/siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
       "matchUpdateTypes": ["minor"],
       "groupName": null,
       "dependencyDashboardApproval": true,
