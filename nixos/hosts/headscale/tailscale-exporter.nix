@@ -22,7 +22,7 @@ in
     backend = "docker";
 
     containers.tailscale-exporter = {
-      image = "docker.io/adinhodovic/tailscale-exporter:0.6.1@sha256:1c4f381babe8d4e0c4fa03b9954a56079f06bfe046e63442820fe03216a11fe9";
+      image = "docker.io/adinhodovic/tailscale-exporter:0.7.1@sha256:e65d9d3a5bc3ac3ee12bfdb62960b1918a6e8ecd386bbb8ddef2a68bc2b7eafd";
       pull = "missing";
       entrypoint = "/bin/sh";
       cmd = [
