@@ -58,7 +58,7 @@ jobs:
           ping: 100.64.0.1
 
       - name: Install Nix
-        uses: https://github.com/cachix/install-nix-action@v31
+        uses: https://github.com/cachix/install-nix-action@v32
         with:
           enable_kvm: false
           # Garbage collect to maintain the /nix to max 30GB
