@@ -4,6 +4,10 @@ metadata:
   name: meilisearch
 spec:
   replicas: 1
+  # The data volume is ReadWriteOnce: a rolling update would start the new pod
+  # while the old one still holds the volume, so the rollout never finishes.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: meilisearch
@@ -17,6 +21,10 @@ spec:
           image: getmeili/meilisearch:v1.58.0@sha256:cee0d2e31191594ff8e1651eb144aabd95b389a0bc3532327ecfb9ed91dffe7e
           env:
             - name: MEILI_NO_ANALYTICS
+              value: "true"
+            # Migrate the on-disk database when Renovate bumps the image,
+            # instead of refusing to start on a version mismatch.
+            - name: MEILI_UPGRADE_DB
               value: "true"
           volumeMounts:
             - mountPath: /meili_data

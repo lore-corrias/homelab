@@ -40,6 +40,10 @@ resource "proxmox_virtual_environment_vm" "talos-controller-vm" {
 
   memory {
     dedicated = local.kubernetes.controller.memory_size
+    # floating == dedicated adds the virtio balloon device (so free page
+    # reporting can return memory the guest frees to the host) without letting
+    # Proxmox shrink the VM below what the kubelet saw at boot.
+    floating = local.kubernetes.controller.memory_size
   }
 
   disk {
@@ -102,6 +106,8 @@ resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
 
   memory {
     dedicated = local.kubernetes.workers["${each.key}"].memory_size
+    # See the controller VM above for why floating == dedicated.
+    floating = local.kubernetes.workers["${each.key}"].memory_size
   }
 
   disk {
