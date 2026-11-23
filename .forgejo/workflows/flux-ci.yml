@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up flate
-        uses: https://github.com/home-operations/flate/action@v0.6.5
+        uses: https://github.com/home-operations/flate/action@v0.8.0
         with:
           base: ""
 
@@ -69,12 +69,14 @@ jobs:
           sed -i '\|^  - ./oci-repository.yaml$|d' \
             "$source_dir/clusters/homelab/flux-system/kustomization.yaml"
 
-          # Strip SOPS metadata from the generated validation output
+          # Strip SOPS metadata from the generated validation output.
+          # An empty --skip-kinds keeps Secrets and CRDs (flate skips both by default);
+          # the CRDs feed the schema step below.
           TMPDIR="$source_dir" flate build all \
             --path "$source_dir/clusters/homelab/flux-system" \
             --base '' \
             --kube-version "$KUBERNETES_VERSION" \
-            --skip-crds=false --skip-secrets=false \
+            --skip-kinds= \
             --no-progress --output json \
             | jq --exit-status --raw-output '.[] | "---\n" + (del(.sops) | tojson)' \
             > "$RENDERED_DIR/manifests.yaml"

@@ -119,7 +119,8 @@ jobs:
 
       - name: Upload NixOS SBOMs and VEX
         if: ${{ always() && steps.sbom.outcome != 'skipped' }}
-        uses: https://github.com/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        # Forgejo's fork: upstream v4+ refuses to run outside github.com (GHESNotSupportedError)
+        uses: https://code.forgejo.org/forgejo/upload-artifact@cb8afe72b42edc798abfb8fcb556cf660d894245 # v5
         with:
           name: nixos-sbom-${{ forgejo.run_id }}
           path: ${{ runner.temp }}/nixos-sbom
