@@ -57,6 +57,16 @@ jobs:
             --accept-dns=true
           ping: 100.64.0.1
 
+      # /nix is the persistent ci-nix volume, which Docker creates owned by
+      # root, but the single-user install runs as the job's user. Only the
+      # first run on a new volume needs the (recursive, so slow) chown.
+      - name: Take ownership of the Nix volume
+        shell: bash
+        run: |
+          if [[ ! -O /nix ]]; then
+            sudo chown -R "$(id -un)" /nix
+          fi
+
       - name: Install Nix
         uses: https://github.com/cachix/install-nix-action@v32
         with:
