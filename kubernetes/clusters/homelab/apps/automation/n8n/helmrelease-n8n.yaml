@@ -36,11 +36,8 @@ spec:
     secretRefs:
       existingSecret: "n8n-core-secrets"
 
-    # Basic deployment settings
     queueMode:
-      enabled: true
-      workerReplicaCount: 2
-      workerConcurrency: 10
+      enabled: false
 
     database:
       # postgres is hosted separately from the helmrelease
@@ -53,19 +50,8 @@ spec:
         name: postgres-secret
         key: POSTGRES_NON_ROOT_PASSWORD
 
-    redis:
-      # postgres is hosted separately from the helmrelease
-      enabled: true
-      useExternal: true
-      host: n8n-redis-master
-      passwordSecret:
-        name: redis-secret
-        key: REDIS_NON_ROOT_PASSWORD
-
     webhookProcessor:
-      enabled: true
-      replicaCount: 2
-      disableProductionWebhooksOnMainProcess: true
+      enabled: false
 
     webhook:
       url: "https://n8n.${BASE_DOMAIN}"
@@ -73,26 +59,10 @@ spec:
     resources:
       main:
         requests:
-          memory: "512Mi"
+          memory: "768Mi"
           cpu: "200m"
         limits:
           memory: "2Gi"
-          cpu: "500m"
-
-      worker:
-        requests:
-          memory: "256Mi"
-          cpu: "200m"
-        limits:
-          memory: "512Mi"
-          cpu: "500m"
-
-      webhookProcessor:
-        requests:
-          memory: "256Mi"
-          cpu: "200m"
-        limits:
-          memory: "512Mi"
           cpu: "500m"
 
     strategy:

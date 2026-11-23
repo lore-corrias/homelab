@@ -61,9 +61,9 @@ spec:
         resources:
           requests:
             cpu: "1"
-            memory: 5Gi
+            memory: 1536Mi
           limits:
-            memory: 5Gi
+            memory: 2560Mi
       probes:
         startup:
           failureThreshold: 60
