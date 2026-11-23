@@ -34,6 +34,9 @@ in
           # Add NET_ADMIN and /dev/net/tun for jobs requiring Tailscale,
           # Mount ci-nix to /nix to maintain a cache across all Nix jobs
           options = "--group-add 131 --cap-add=NET_ADMIN --device=/dev/net/tun -v ci-nix:/nix";
+          # The runner ignores any volume not listed here, including the ones
+          # in options above
+          valid_volumes = [ "ci-nix" ];
         };
       };
     };
