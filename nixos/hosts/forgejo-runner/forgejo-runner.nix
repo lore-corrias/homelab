@@ -20,8 +20,8 @@ in
       # tokenFile should be in format TOKEN=<secret>, since it's EnvironmentFile for systemd
       tokenFile = config.sops.secrets."forgejo-runner".path;
       labels = [
-        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:4df370ad10400732547a9a2e27fb005609de795530886368b42b2ff157a1c11e"
-        "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:de54e3a77527cbb435d3a985b483fe6226b60cc4847aea7bc85def6ce539f3e1"
+        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:84b748f5392421dd88f93a8c38def5b2412b6c0080fc151aea05990df70a6861"
+        "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:aa2ee23779c77a5863478ff51176c99de7b0b99cf02d88586527f50ff5a18420"
         "nix-latest:docker://ghcr.io/joschi/forgejo-nix@sha256:29a5942eb8facbcf57354ace953ab3145ee7946fff6303eefefd6aca66013e0d"
         ## optionally provide native execution on the host:
         # "native:host"
