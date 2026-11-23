@@ -30,7 +30,7 @@ jobs:
       matrix:
         # Renovate keeps this equal to the KubernetesUpgrade in kubernetes/infrastructure/tuppr/
         # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-        kubernetes-version: ["1.37.1"]
+        kubernetes-version: ["1.37.2"]
     env:
       KUBERNETES_VERSION: ${{ matrix.kubernetes-version }}
       KUBECONFIG: /dev/null
