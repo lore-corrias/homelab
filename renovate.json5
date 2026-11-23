@@ -133,7 +133,8 @@
     {
       "description": "Group all Docker image updates into one pull request",
       "matchDatasources": ["docker"],
-      "groupName": "all Docker image updates",
+      // PR titles read "Update <groupName>", so name the group after its contents
+      "groupName": "Docker images",
       "minimumReleaseAge": "3 days",
       // GHCR, Codeberg and floating tags have no release timestamp and would be held forever
       "minimumReleaseAgeBehaviour": "timestamp-optional",
@@ -145,7 +146,7 @@
         "kubernetes/clusters/homelab/**",
         "kubernetes/infrastructure/**"
       ],
-      "groupName": "all Kubernetes updates",
+      "groupName": "Kubernetes manifests",
       "minimumReleaseAge": "3 days",
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "separateMajorMinor": true
@@ -175,11 +176,6 @@
       "description": "Automerge non-major updates once CI and the release age check pass",
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "automerge": true
-    },
-    {
-      "description": "Only open major updates after approval on the Dependency Dashboard",
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
     },
     // Updates below open a PR right away but wait for a manual merge. A group only automerges
     // when every update in it does, so each kind gets its own group instead of joining the
@@ -252,6 +248,14 @@
       "description": "Treat Longhorn and cert-manager minor updates like majors",
       "matchDepNames": ["longhorn", "cert-manager"],
       "matchUpdateTypes": ["minor"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      // last so no group rule above can pull a major back into a shared PR
+      "description": "Open each major update on its own, after approval on the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
       "groupName": null,
       "dependencyDashboardApproval": true,
       "automerge": false
