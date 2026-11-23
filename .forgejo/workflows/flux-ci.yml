@@ -113,7 +113,7 @@ jobs:
         uses: https://github.com/actions/checkout@v4
 
       - name: Setup Flux CLI
-        uses: https://github.com/fluxcd/flux2/action@main
+        uses: https://github.com/fluxcd/flux2/action@v2.10.1
 
       - name: Log in to Forgejo Container Registry
         env:

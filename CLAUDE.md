@@ -76,7 +76,7 @@ Ansible projects are run from inside `ansible/zero/` or `ansible/gawain/`, becau
   - On pushes to `main` and manual runs it runs `colmena apply` over Headscale (`ci/deploy-nodes.sh`), then generates the SBOMs, uploads them and publishes them to Dependency-Track. CI never fails on vulnerabilities, on PRs or on `main`: new findings for running systems are meant to come from Dependency-Track notification rules scoped to the `running` tag (not set up yet). Publishing only fails when the upload itself fails.
 - `flux-ci.yml` renders the manifests with flate and validates them with pluto and kubeconform. On `main` it publishes the OCI artifact and triggers reconciliation.
 - Every step after detection runs a `ci/` script inside the `nixos/flake.nix` devshell (`nix develop ./nixos`), which provides colmena (the same package as `colmena-cli`) and the SBOM tooling (sbomnix from `nixpkgs-unstable`, uv, Python, jq). `generate-sboms-vex.sh` writes `<node>/sbom.cdx.json`, `sbom.spdx.json`, `sbom.csv` and `vex.cdx.json` to `SBOM_DIR` (default `./sbom-out`), using `openvex_to_cyclonedx.py` to turn the nixos-vex feed into CycloneDX VEX. `publish-dtrack.sh` calls `dtrack.py`, which uploads them under the `nixos-fleet` parent project (it must already exist), tags the version `running` and retires the node's other versions. Every script takes its inputs from environment variables, so it runs the same locally and in CI.
-- Renovate (`renovate.json`) opens the dependency update PRs.
+- Renovate (`renovate.json5`) opens the dependency update PRs. It runs as a CronJob in the cluster (`kubernetes/clusters/homelab/apps/automation/renovatebot/`), not as a workflow.
 
 ## Secrets and safety
 
