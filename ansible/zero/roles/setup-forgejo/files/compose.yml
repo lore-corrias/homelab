@@ -58,7 +58,7 @@ services:
       - sys_module
 
   db:
-    image: postgres:18@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+    image: postgres:18@sha256:a47637053e65dc7112aeb7353feb8b87954982ad5fd4524908c284d90d71b5e3
     restart: always
     environment:
       - POSTGRES_USER=forgejo
