@@ -13,6 +13,6 @@ sops exec-file secrets.sops.yaml \
     "$CLUSTER_NAME" \
     "https://$CONTROL_PLANE_IP:6443" \
     --output-dir clusterconfig \
-    --install-image factory.talos.dev/metal-installer-secureboot/a0b486f4d2acbf34d2cc8b8c0d2c02e323ed29830b56f189eaa0e1649878e092:v1.14.6 \
+    --install-image factory.talos.dev/metal-installer-secureboot/a0b486f4d2acbf34d2cc8b8c0d2c02e323ed29830b56f189eaa0e1649878e092:v1.14.7 \
     --with-secrets {} \
     --force'
