@@ -53,7 +53,7 @@ in
     backend = "podman";
 
     containers.litellm = {
-      image = "ghcr.io/berriai/litellm:v1.108.15-lts@sha256:431c1cc770b6b324cc7458ca842fd0c02c28ba86838ac3e2d013c6cf421696cf";
+      image = "ghcr.io/berriai/litellm:v1.108.16-lts@sha256:9456c7e38d0aea278060133f0f60b9efc005077b84360190401206b653d69506";
       pull = "missing";
       cmd = [
         "--config"
