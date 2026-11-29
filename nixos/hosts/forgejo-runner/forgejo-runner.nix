@@ -21,7 +21,7 @@ in
       tokenFile = config.sops.secrets."forgejo-runner".path;
       labels = [
         "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:84b748f5392421dd88f93a8c38def5b2412b6c0080fc151aea05990df70a6861"
-        "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:aa2ee23779c77a5863478ff51176c99de7b0b99cf02d88586527f50ff5a18420"
+        "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:678f06b2c02ce998fb6d62e1e6297c3f66238ee3ce3e36592b55139de18f9d73"
         "nix-latest:docker://ghcr.io/joschi/forgejo-nix@sha256:29a5942eb8facbcf57354ace953ab3145ee7946fff6303eefefd6aca66013e0d"
         ## optionally provide native execution on the host:
         # "native:host"
