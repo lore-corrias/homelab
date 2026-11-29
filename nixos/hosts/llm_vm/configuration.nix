@@ -128,6 +128,12 @@ in
     # Keep the GPU initialised while no program uses it, so each model load
     # skips reinitialising the driver. Costs a few watts: the GPU never powers off
     nvidiaPersistenced = true;
+    # Follows nixpkgs, so a flake lock bump can change the driver. Userspace
+    # refuses to talk to a loaded kernel module of another version, so the GPU
+    # stops working until a reboot: rebootIfStale below handles it
     package = config.boot.kernelPackages.nvidiaPackages.stable;
   };
+
+  # Reboot the host after a deploy bumped the nvidia drivers' versions
+  homelab.rebootIfStale.enable = true;
 }

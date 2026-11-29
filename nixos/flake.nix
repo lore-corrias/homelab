@@ -145,6 +145,7 @@
         defaults = {
           imports = [
             ./modules/colmena-deploy-access.nix
+            ./modules/reboot-if-stale.nix
             nixos-vex.nixosModules.default
             (import ./modules/local-vex.nix {
               baseline = "${nixos-vex}/vex/baseline.openvex.json";
