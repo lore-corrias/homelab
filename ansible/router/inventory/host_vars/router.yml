@@ -23,4 +23,10 @@ pfsense_purge_vlans: false
 pfsense_removed_rules:
   # Ollama's API is no longer exposed: Caddy reaches LiteLLM (service `llm`) instead
   - { name: "Allow caddy to reach ollama on llm_vm", interface: HOMELAB_VLAN30 }
+  # NAT-PMP is no longer used: miniupnpd is disabled on the router
+  - { name: "Allow connections for NAT-PMP protocol", interface: ISOLATED_VLANS }
+  # Replaced by narrower rules: Caddy-only access to the router UI on vlan30 and
+  # per-network egress (OPEN_EGRESS group, vlan30 and vlan40 sections)
+  - { name: "Allow VLANs to reach the router's page", interface: ISOLATED_VLANS }
+  - { name: "Allow internet access while isolating VLANs", interface: ISOLATED_VLANS }
   # - { name: "Allow Caddy to reach Komodo", interface: HOMELAB_VLAN30 }
