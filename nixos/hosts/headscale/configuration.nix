@@ -5,9 +5,13 @@
 {
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
+let
+  caddyAddress = topologyHelpers.getHostPrimaryAddress "caddy";
+in
 {
   imports = [
     ./sops.nix
@@ -17,14 +21,19 @@
   ];
 
   networking = {
+    # The firewall backend that supports per-source rules (`extraInputRules`)
+    nftables.enable = true;
+
     # Open ports in the firewall.
     firewall = {
       enable = true;
 
-      allowedTCPPorts = [
-        homelabTopology.services.headplane.port
-        homelabTopology.services.headscale.port
-      ];
+      # Headscale and Headplane are reached only through Caddy, so other hosts on
+      # this VLAN (such as the CI runner) cannot connect to them directly.
+      extraInputRules = ''
+        ip saddr ${caddyAddress} tcp dport { ${toString homelabTopology.services.headplane.port}, ${toString homelabTopology.services.headscale.port} } accept
+      '';
+
       # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
       allowedUDPPorts = [ 3478 ];
 

@@ -46,6 +46,12 @@ let
     else
       "reverse_proxy ${serviceUpstream svc}";
 
+  # Source ranges of the tailnet (Headscale's IPv4 CGNAT and IPv6 ULA prefixes)
+  tailnetRanges = "100.64.0.0/10 fd7a:115c:a1e0::/48";
+
+  forgejoSsh = homelabTopology.stream_routes.forgejo_ssh;
+  forgejoSshTailnetOnly = (forgejoSsh.visibility or "") == "tailnet";
+
   # Create the virtualHost from the services
   dynamicVirtualHosts = lib.mapAttrs' (
     name: svc:
@@ -68,9 +74,10 @@ in
       }
 
       layer4 {
-        :${toString homelabTopology.stream_routes.forgejo_ssh.listen_port} {
-          route {
-            proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.stream_routes.forgejo_ssh.host}:${toString homelabTopology.stream_routes.forgejo_ssh.port}
+        :${toString forgejoSsh.listen_port} {
+          ${lib.optionalString forgejoSshTailnetOnly "@tailnet remote_ip ${tailnetRanges}"}
+          route ${lib.optionalString forgejoSshTailnetOnly "@tailnet"} {
+            proxy ${topologyHelpers.getHostPrimaryAddress forgejoSsh.host}:${toString forgejoSsh.port}
           }
         }
       }
@@ -158,7 +165,7 @@ in
     extraConfig = ''
       # Define the tailnet_only snippet used by the dynamic hosts
       (tailnet_only) {
-        @outside_tailnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+        @outside_tailnet not remote_ip ${tailnetRanges}
         respond @outside_tailnet 403
       }
     '';

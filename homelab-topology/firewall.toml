@@ -23,10 +23,17 @@ reverse_proxy = "caddy"
 descr = "Group containing all VLANs to be isolated from one another"
 networks = ["vlan10", "vlan20", "vlan30", "vlan40"]
 
+# Interface group names are limited to 15 characters.
+[firewall.interface_groups.OPEN_EGRESS]
+descr = "VLANs allowed to reach any internet destination; vlan30 and vlan40 have their own egress rules"
+networks = ["vlan10", "vlan20"]
+
+# Everything that must not count as "the internet": a rule on `!alias:PRIVATE_NETWORKS`
+# would otherwise let the VLANs reach the tailnet (CGNAT) or link-local addresses.
 [firewall.aliases.PRIVATE_NETWORKS]
 type = "network"
-addresses = ["192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8"]
-descr = "Private networks according to RFC 1918."
+addresses = ["192.168.0.0/16", "172.16.0.0/12", "10.0.0.0/8", "100.64.0.0/10", "169.254.0.0/16"]
+descr = "RFC 1918 private networks, CGNAT (tailnet) and link-local ranges."
 
 [firewall.aliases.MANAGED_VLANS]
 type = "network"
@@ -61,11 +68,6 @@ port = 22
 
 [[firewall.rules]]
 interface = "ISOLATED_VLANS"
-name = "Allow internet access while isolating VLANs"
-destination = "!alias:PRIVATE_NETWORKS"
-
-[[firewall.rules]]
-interface = "ISOLATED_VLANS"
 name = "Allow hosts in VLANs to rech pfSense's DNS server"
 protocol = "tcp/udp"
 destination = "self"
@@ -77,19 +79,11 @@ name = "Allow hosts in VLANs to ping the router"
 protocol = "icmp"
 destination = "self"
 
+# vlan30 and vlan40 are not in this group: their egress is limited in their own sections.
 [[firewall.rules]]
-interface = "ISOLATED_VLANS"
-name = "Allow VLANs to reach the router's page"
-protocol = "tcp"
-destination = "self"
-port = "service:router_ui"
-
-[[firewall.rules]]
-interface = "ISOLATED_VLANS"
-name = "Allow connections for NAT-PMP protocol"
-protocol = "udp"
-destination = "self"
-port = 5351
+interface = "OPEN_EGRESS"
+name = "Allow internet access for VLANs with open egress"
+destination = "!alias:PRIVATE_NETWORKS"
 
 # ============================= LAN =============================
 
@@ -196,6 +190,78 @@ protocol = "tcp"
 source = "host:caddy"
 destination = "host:headscale"
 port = "monitoring:headscale"
+
+# The router's web UI is a Caddy service (router_ui), but traffic to the router itself
+# is not generated with the other upstreams.
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach the router's web UI"
+protocol = "tcp"
+source = "host:caddy"
+destination = "self"
+port = "service:router_ui"
+
+# Egress of the reverse proxy, the only host exposed to the internet. UDP is open
+# because Tailscale probes peers on random ports for direct connections (without it
+# every remote client falls back to DERP); that also covers NTP, STUN and public DNS.
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach the internet (HTTP)"
+protocol = "tcp"
+source = "host:caddy"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 80
+
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach the internet (HTTPS)"
+protocol = "tcp"
+source = "host:caddy"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 443
+
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach public DNS resolvers (TCP)"
+protocol = "tcp"
+source = "host:caddy"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 53
+
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow Caddy to reach the internet (UDP)"
+protocol = "udp"
+source = "host:caddy"
+destination = "!alias:PRIVATE_NETWORKS"
+
+# ============================= VLAN 40 (LLM VM) =============================
+# This VM runs downloaded models and code, so its egress is limited to downloads
+# and time sync. DNS goes to the router (ISOLATED VLANS).
+
+[[firewall.rules]]
+interface = "vlan40"
+name = "Allow the LLM VM to reach the internet (HTTP)"
+protocol = "tcp"
+source = "host:llm_vm"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 80
+
+[[firewall.rules]]
+interface = "vlan40"
+name = "Allow the LLM VM to reach the internet (HTTPS)"
+protocol = "tcp"
+source = "host:llm_vm"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 443
+
+[[firewall.rules]]
+interface = "vlan40"
+name = "Allow the LLM VM to sync time (NTP)"
+protocol = "udp"
+source = "host:llm_vm"
+destination = "!alias:PRIVATE_NETWORKS"
+port = 123
 
 # ============================= PORT FORWARDS (WAN) =============================
 # Each forward also creates its associated filter rule, named "NAT <name>".

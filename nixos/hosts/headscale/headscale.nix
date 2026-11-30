@@ -19,10 +19,11 @@ let
   reverseProxyVpnAddress = homelabTopology.hosts.caddy.vpn_ip;
   routerVpnAddress = homelabTopology.hosts.router.vpn_ip;
   traefikVpnAddress = homelabTopology.kubernetes.traefik.vpn_ip;
-  headscalePolicy = pkgs.replaceVars ./policy.hujson {
-    caddyVpnAddress = reverseProxyVpnAddress;
-    routerVpnAddress = routerVpnAddress;
-  };
+  # The ACL policy is generated from the topology (see policy.nix); Headscale reads
+  # the JSON as a HuJSON file.
+  headscalePolicy = pkgs.writeText "headscale-policy.json" (
+    builtins.toJSON (import ./policy.nix { inherit lib homelabTopology; })
+  );
 
   privateServices = builtins.filter (service: (service.visibility or "public") == "tailnet") (
     builtins.attrValues homelabTopology.services
