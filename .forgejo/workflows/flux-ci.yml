@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up flate
-        uses: https://github.com/home-operations/flate/action@v0.8.0
+        uses: https://github.com/home-operations/flate/action@v0.8.2
         with:
           base: ""
 
