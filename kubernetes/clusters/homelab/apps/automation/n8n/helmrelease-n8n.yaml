@@ -26,10 +26,9 @@ spec:
       targetPath: database.user
 
   values:
-    config:
-      extraEnv:
-        - name: N8N_PROXY_HOPS
-          value: "1"
+    env:
+      shared:
+        N8N_PROXY_HOPS: "1"
 
     replicaCount: 1
 
@@ -42,7 +41,6 @@ spec:
     database:
       # postgres is hosted separately from the helmrelease
       type: postgresdb
-      useExternal: true
       host: n8n-postgres
       port: 5432
       database: n8n
