@@ -97,9 +97,6 @@ in
 
     headplane = {
       enable = true;
-      package = pkgs.headplane.override {
-        pnpm_10 = pkgs.pnpm_10_latest;
-      };
       settings = {
         server = {
           base_url = headscaleDomain;
