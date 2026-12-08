@@ -9,7 +9,7 @@ let
   forgejo = homelabTopology.services.forgejo;
 in
 {
-  services.gitea-actions-runner = {
+  services.forgejo-runner = {
     package = pkgs.forgejo-runner;
 
     instances.default = {
