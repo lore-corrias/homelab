@@ -7,6 +7,6 @@ The specifications for the NixOS LXC container running the [Forgejo actions runn
 
 ## NixOS
 
-The NixOS configuration defines a [Forgejo runner](https://wiki.nixos.org/wiki/Forgejo#Actions_Runner) and connects it using the (legacy) registration token, which is saved as a secret in SOPS. Since it is required, the runner also runs Docker.
+The NixOS configuration defines a [Forgejo runner](https://wiki.nixos.org/wiki/Forgejo#Actions_Runner) and connects it using the runner's UUID and token pair. The UUID is set in `forgejo-runner.nix`, and the token is stored in SOPS (`secrets/forgejo-runner.yaml`, key `token`). The legacy registration token is no longer supported. Since it is required, the runner also runs Docker.
 
 The system is run as an LXC container for comfortability.

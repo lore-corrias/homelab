@@ -14,7 +14,8 @@ in
 
     instances.default = {
       enable = true;
-      # Path to forgejo runner key file provided by forgejo.
+      # File containing only the runner token (the "token" from the runner's
+      # .runner file, paired with the uuid below). No `TOKEN=` prefix.
       secrets.server.connections."forgejo".token_url = config.sops.secrets."forgejo-runner".path;
       labels = [
         "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:dafd4e866a92bd72224bbb99643c43a30e2eacdee9535412cd3249aee42186c8"
