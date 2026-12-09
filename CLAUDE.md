@@ -43,6 +43,8 @@ So when you add a host or service, start with `topology.toml`. Consumers then pi
 
 Use the devcontainer (`.devcontainer/`). It needs Podman, `/dev/kvm` and libvirt access, and rootless Podman users must be in the `kvm` group.
 
+For administering the homelab, `nix develop ./nixos#admin` (defined next to the CI shell in `nixos/flake.nix`) provides every CLI the repository uses, from the pinned stable nixpkgs. Keep talosctl, kubectl and flux within a minor of the cluster's versions (`tuppr/upgrades/`), and take them from `nixpkgs-unstable` if stable falls behind. It sets `TALOSCONFIG` to `kubernetes/talos/clusterconfig/talosconfig` when that file exists. The plain `nix develop ./nixos` stays the lean CI shell.
+
 ```sh
 # OpenTofu: plan/apply are LIVE Proxmox operations
 tofu -chdir=tofu/lancelot fmt -check -recursive
@@ -54,6 +56,8 @@ nix build ./nixos#colmenaHive.nodes.<node>.config.system.build.toplevel
 nix eval --json ./nixos#colmenaHive.nodes --apply builtins.attrNames   # list managed nodes
 nix run ./nixos#colmena-cli -- apply --config ./nixos/flake.nix --on <node>   # live deploy
 nix develop ./nixos   # shell with colmena, sbomnix, uv and jq, as used by CI
+nix develop ./nixos#admin   # admin shell: the CI shell plus tofu, sops, age, ssh-to-age, yq, ansible(-navigator/-lint),
+                            # talosctl, kubectl, flux, helm, kompose, pluto, kubeconform, nixos-anywhere, attic
 
 # CI scripts, runnable locally from the repository root
 BASE_SHA=$(git rev-parse main) ci/detect-nodes.sh                              # which nodes changed
