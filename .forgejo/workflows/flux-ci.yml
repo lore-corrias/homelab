@@ -64,16 +64,12 @@ jobs:
           git init --quiet "$source_dir"
           mkdir -p "$RENDERED_DIR"
 
-          # Avoid flate from recursively rendering the oci repository
-          mv "$source_dir/clusters/homelab/flux-system/oci-repository.yaml" "$RENDERED_DIR/"
-          sed -i '\|^  - ./oci-repository.yaml$|d' \
-            "$source_dir/clusters/homelab/flux-system/kustomization.yaml"
-
           # Strip SOPS metadata from the generated validation output.
           # An empty --skip-kinds keeps Secrets and CRDs (flate skips both by default);
           # the CRDs feed the schema step below.
           TMPDIR="$source_dir" flate build all \
             --path "$source_dir/clusters/homelab/flux-system" \
+            --source-root "flux-system/homelab=$source_dir" \
             --base '' \
             --kube-version "$KUBERNETES_VERSION" \
             --skip-kinds= \
