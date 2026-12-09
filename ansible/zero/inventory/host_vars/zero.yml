@@ -133,16 +133,9 @@ opencloud:
   data_root: "/srv/opencloud"
   data_size: "100G"
 
+# Immich itself is deployed by doco-cd (docker/zero/immich), Ansible only
+# prepares its dataset and data directories
 immich:
-  domain: >-
-    {{
-      "%s.%s" | format(
-        homelab_topology["services"]["immich"]["subdomain"],
-        homelab_topology["site"]["base_domain"]
-      )
-    }}
-  server_port: >-
-    {{ homelab_topology["services"]["immich"]["port"] }}
   dataset: storage/immich
   data_root: "/srv/immich"
   data_size: "300G"

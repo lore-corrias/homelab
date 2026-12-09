@@ -6,3 +6,9 @@ compose_files: [compose.yml]
 # Rendered from homelab-topology/ by Ansible (setup-dococd role) and mounted
 # into doco-cd, used to interpolate ${VAR} in the compose file
 env_files: [/config/topology.env]
+---
+name: immich
+working_dir: immich
+compose_files: [compose.yml]
+# .sops.env holds the database settings, which the database service interpolates
+env_files: [/config/topology.env, .sops.env]
