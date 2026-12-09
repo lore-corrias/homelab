@@ -66,6 +66,12 @@ address = "zero.tailnet.lorecorrias.dev"
 port = 9633
 labels = { host = "zero" }
 
+[monitoring.targets.zero-dococd]
+job = "doco-cd"
+address = "zero.tailnet.lorecorrias.dev"
+port = 9120
+labels = { host = "zero" }
+
 [monitoring.targets.caddy]
 job = "caddy"
 address = "caddy.tailnet.lorecorrias.dev"

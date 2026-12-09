@@ -107,6 +107,21 @@
       dnodesize: auto
       quota: "{{ git.data_size }}"
 
+# doco-cd deploys Forgejo (docker/zero/forgejo), so its bind mounts are prepared here
+- name: Ensure Forgejo data directories have container ownership
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    group: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    mode: "0700"
+  loop:
+    - path: "{{ git.data_root }}/forgejo"
+      container_id: 1000
+    # The Postgres image runs as UID 999
+    - path: "{{ git.data_root }}/postgres"
+      container_id: 999
+
 - name: Create Immich ZFS dataset
   community.general.zfs:
     name: "{{ immich.dataset }}"
@@ -119,6 +134,50 @@
       acltype: posixacl
       dnodesize: auto
       quota: "{{ immich.data_size }}"
+
+# doco-cd deploys Immich (docker/zero/immich), so its bind mounts are prepared here
+- name: Ensure Immich data directories have container ownership
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    group: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    mode: "0700"
+  loop:
+    - path: "{{ immich.data_root }}/uploads"
+      container_id: 1000
+    # The Postgres image runs as UID 999
+    - path: "{{ immich.data_root }}/db"
+      container_id: 999
+
+- name: Create Opencloud ZFS dataset
+  community.general.zfs:
+    name: "{{ opencloud.dataset }}"
+    state: present
+    extra_zfs_properties:
+      mountpoint: "{{ opencloud.data_root }}"
+      compression: lz4
+      atime: "off"
+      xattr: sa
+      acltype: posixacl
+      dnodesize: auto
+      quota: "{{ opencloud.data_size }}"
+
+# doco-cd deploys Opencloud, so nothing else prepares its bind mounts. They must
+# exist before the first deploy: otherwise rootless Docker creates them owned by
+# the rootless user (root in the container), and Opencloud (UID 1000) cannot write.
+- name: Ensure Opencloud data directories have container ownership
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    group: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    mode: "0700"
+  loop:
+    - path: "{{ opencloud.data_root }}/config"
+      container_id: 1000
+    - path: "{{ opencloud.data_root }}/data"
+      container_id: 1000
 
 - name: Add a timer to scrub pools automatically
   ansible.builtin.template:

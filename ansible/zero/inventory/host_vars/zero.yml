@@ -99,6 +99,8 @@ firewall:
         [
           homelab_topology["services"]["forgejo"]["port"],
           homelab_topology["services"]["immich"]["port"],
+          homelab_topology["services"]["dococd"]["port"],
+          homelab_topology["services"]["opencloud"]["port"],
           homelab_topology["stream_routes"]["forgejo_ssh"]["port"],
         ]
       }}
@@ -108,6 +110,7 @@ firewall:
           homelab_topology["monitoring"]["targets"]["zero"]["port"],
           homelab_topology["monitoring"]["targets"]["zero-zfs"]["port"],
           homelab_topology["monitoring"]["targets"]["zero-smartctl"]["port"],
+          homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"],
         ]
       }}
     all: [5001]
@@ -115,21 +118,37 @@ firewall:
     reverse_proxy: []
     tailscale: []
 
+dococd:
+  # Forgejo user that owns the read:package token in secrets.dococd.registry_token
+  registry_username: lore-corrias
+  # Host port for webhooks, reached through Caddy
+  http_port: >-
+    {{ homelab_topology["services"]["dococd"]["port"] }}
+  # Host port for Prometheus metrics, reached through the tailnet
+  metrics_port: >-
+    {{ homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"] }}
+  # Forgejo's bare copy of the homelab repository, which doco-cd deploys
+  # Forgejo from. It follows Forgejo's storage layout: app.ini sets no
+  # [repository] ROOT, so repositories live in the default
+  # <APP_DATA_PATH>/forgejo-repositories/<owner>/<repo>.git.
+  local_repo: "{{ git.data_root }}/forgejo/data/forgejo-repositories/lore-corrias/homelab.git"
+
+opencloud:
+  dataset: storage/opencloud
+  data_root: "/srv/opencloud"
+  data_size: "100G"
+
+# Immich itself is deployed by doco-cd (docker/zero/immich), Ansible only
+# prepares its dataset and data directories
 immich:
-  domain: >-
-    {{
-      "%s.%s" | format(
-        homelab_topology["services"]["immich"]["subdomain"],
-        homelab_topology["site"]["base_domain"]
-      )
-    }}
-  server_port: >-
-    {{ homelab_topology["services"]["immich"]["port"] }}
   dataset: storage/immich
   data_root: "/srv/immich"
   data_size: "300G"
 
+# Forgejo itself is deployed by doco-cd (docker/zero/forgejo), Ansible only
+# prepares its dataset and data directories
 git:
+  # The registry doco-cd pulls the OCI artifact from (setup-dococd)
   domain: >-
     {{
       "%s.%s" | format(
@@ -137,10 +156,6 @@ git:
         homelab_topology["site"]["base_domain"]
       )
     }}
-  http_port: >-
-    {{ homelab_topology["services"]["forgejo"]["port"] }}
-  ssh_port: >-
-    {{ homelab_topology["stream_routes"]["forgejo_ssh"]["port"] }}
   dataset: storage/git
   data_root: "/srv/git"
   data_size: "20G"

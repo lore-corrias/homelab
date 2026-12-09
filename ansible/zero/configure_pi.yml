@@ -57,15 +57,13 @@
         # TODO: add an ssh banner
         # ssh_banner: true
         ssh_max_auth_retries: 3
-    - role: setup-forgejo
-      tags: ["git"]
+    - role: setup-dococd
+      tags: ["dococd"]
     - role: artis3n.tailscale.machine
       tags: ["tailscale"]
       vars:
         tailscale_authkey: "{{ secrets.tailscale.auth_key }}"
         tailscale_args: "--login-server='{{ secrets.tailscale.domain }}' --reset"
-    - role: setup-immich
-      tags: ["immich"]
     - role: prometheus.prometheus.node_exporter
       tags: ["node"]
 

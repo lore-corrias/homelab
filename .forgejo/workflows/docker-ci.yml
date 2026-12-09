@@ -1,0 +1,189 @@
+name: Validate and publish Docker stacks
+
+on:
+  pull_request:
+    paths:
+      - ".forgejo/workflows/docker-ci.yml"
+      - "docker/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".forgejo/workflows/docker-ci.yml"
+      - "docker/**"
+  workflow_dispatch:
+
+# Pull requests and main get separate groups, so a PR never waits behind a publish
+concurrency:
+  group: docker-ci-${{ forgejo.event_name }}-${{ forgejo.event.pull_request.number || forgejo.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: git.lorecorrias.dev
+  # The moving tag doco-cd polls (see poll-configs.yaml in the setup-dococd role)
+  DEPLOY_TAG: main
+
+jobs:
+  validate:
+    name: Validate Compose stacks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check every host folder has a deploy config
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          for host_dir in docker/*/; do
+            if [[ ! -f "${host_dir}.doco-cd.yml" && ! -f "${host_dir}.doco-cd.yaml" ]]; then
+              printf '::error::%s has no .doco-cd.yml\n' "$host_dir"
+              status=1
+            fi
+          done
+          exit "$status"
+
+      # --no-interpolate: variables are supplied at deploy time (for example
+      # from SOPS-encrypted env files that only doco-cd can decrypt), so only
+      # the structure of each file is checked here.
+      - name: Validate Compose files
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          status=0
+          files=(docker/*/*/compose.y*ml docker/*/*/docker-compose.y*ml)
+          if (( ${#files[@]} == 0 )); then
+            echo "No Compose files to validate"
+          fi
+          for file in "${files[@]}"; do
+            echo "Validating ${file}"
+            if ! docker compose -f "$file" config --quiet --no-interpolate; then
+              printf '::error file=%s::invalid Compose file\n' "$file"
+              status=1
+            fi
+          done
+          exit "$status"
+
+  publish:
+    name: Publish ${{ matrix.host }} artifact
+    needs: validate
+    if: ${{ forgejo.event_name != 'pull_request' && forgejo.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # One entry per docker/<host> folder that doco-cd deploys
+        host: [zero]
+    env:
+      HOST_DIR: docker/${{ matrix.host }}
+      # Must match the url in poll-configs.yaml (job-level env cannot read the
+      # workflow-level env, hence the repeated registry host)
+      ARTIFACT: git.lorecorrias.dev/lore-corrias/homelab/${{ matrix.host }}-docker
+      PLATFORM: linux/arm64
+    steps:
+      - name: Check out repository
+        uses: https://github.com/actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Log in to Forgejo Container Registry
+        env:
+          FORGEJO_USERNAME: ${{ secrets.PACKAGE_USERNAME }}
+          FORGEJO_PACKAGE_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$FORGEJO_PACKAGE_TOKEN" | docker login "$REGISTRY" \
+            --username "$FORGEJO_USERNAME" \
+            --password-stdin
+
+      - name: Build and push the artifact
+        id: push
+        shell: bash
+        run: |
+          set -euo pipefail
+          GIT_SHA="$(git rev-parse HEAD)"
+          SHA_TAG="sha-${GIT_SHA:0:12}"
+
+          # The host folder is the build context, so its contents become the
+          # artifact root
+          docker buildx build \
+            --platform "$PLATFORM" \
+            --provenance=false \
+            --file docker/artifact.Dockerfile \
+            --label "org.opencontainers.image.source=$(git config --get remote.origin.url)" \
+            --label "org.opencontainers.image.revision=${GIT_SHA}" \
+            --tag "${ARTIFACT}:${SHA_TAG}" \
+            --tag "${ARTIFACT}:${DEPLOY_TAG}" \
+            --push \
+            "$HOST_DIR"
+
+          digest="$(docker buildx imagetools inspect "${ARTIFACT}:${SHA_TAG}" --format '{{ .Manifest.Digest }}')"
+          echo "Pushed ${ARTIFACT}:${SHA_TAG} and :${DEPLOY_TAG} at ${digest}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=${SHA_TAG}" >> "$GITHUB_OUTPUT"
+
+      # Polling picks the new artifact up within its interval anyway. The
+      # webhook only makes it immediate, so it runs once the repository
+      # variable DOCOCD_WEBHOOK_URL is set, e.g. https://doco-cd.lorecorrias.dev/v1/webhook
+      - name: Connect to Headscale
+        if: ${{ vars.DOCOCD_WEBHOOK_URL != '' }}
+        uses: https://github.com/tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_CI_AUTHKEY }}
+          use-cache: "false"
+          args: >-
+            --login-server=https://vpn.lorecorrias.dev
+            --accept-dns=true
+          ping: 100.64.0.1
+
+      - name: Trigger the doco-cd deployment
+        if: ${{ vars.DOCOCD_WEBHOOK_URL != '' }}
+        env:
+          WEBHOOK_URL: ${{ vars.DOCOCD_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.DOCOCD_WEBHOOK_SECRET }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Send the stable tag and pin the revision with the digest, as doco-cd
+          # expects. The signature must cover exactly the bytes that are sent.
+          payload="$(jq --compact-output --null-input \
+            --arg digest "$DIGEST" \
+            --arg artifact "${ARTIFACT}:${DEPLOY_TAG}" \
+            '{source: "oci", digest: $digest, artifact: $artifact}')"
+          signature="$(printf '%s' "$payload" \
+            | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" -hex \
+            | awk '{print $NF}')"
+
+          # Send a request to doco-cd's webhook
+          curl --fail-with-body --silent --show-error \
+            --max-time 900 \
+            --request POST \
+            -H "Content-Type: application/json" \
+            -H "X-Doco-OCI-Signature-256: sha256=${signature}" \
+            --data "$payload" \
+            "${WEBHOOK_URL}?wait=true"
+
+      # Jobs share the host's Docker daemon, which keeps the built image
+      - name: Clean up
+        if: ${{ always() }}
+        env:
+          SHA_TAG: ${{ steps.push.outputs.sha_tag }}
+        run: |
+          if [ -n "$SHA_TAG" ]; then
+            docker image rm "${ARTIFACT}:${SHA_TAG}" "${ARTIFACT}:${DEPLOY_TAG}" || true
+          fi
+          docker logout "$REGISTRY" || true

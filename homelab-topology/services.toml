@@ -10,6 +10,8 @@ grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "t
 cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet" }
 shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet" }
 immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet" }
+dococd = { subdomain = "doco-cd", host = "zero", port = 8080, visibility = "tailnet" }
+opencloud = { subdomain = "cloud", host = "zero", port = 9200, visibility = "tailnet" }
 atticd = { subdomain = "atticd", host = "forgejo-runner", port = 8080, visibility = "tailnet" }
 chat = { subdomain = "chat", host = "llm_vm", visibility = "tailnet", port = 8080 }
 llm = { subdomain = "llm", host = "llm_vm", visibility = "tailnet", port = 4000 }

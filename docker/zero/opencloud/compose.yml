@@ -1,0 +1,62 @@
+---
+# Deployed by doco-cd from the zero-docker OCI artifact (see ../.doco-cd.yml).
+#
+# Interpolated variables (HOST_ADDRESS, OPENCLOUD_PORT, OPENCLOUD_DOMAIN) come
+# from /config/topology.env inside doco-cd, which the setup-dococd role renders
+# from homelab-topology/. To render this file locally, copy that file from Zero
+# and pass it with: docker compose --env-file <file> config
+services:
+  opencloud:
+    image: docker.io/opencloudeu/opencloud-rolling:9.3.0@sha256:2d3d00e9715293da453c06a5120624eb502fc78ecfe82226da6cb56ff0963278
+    # changelog: https://github.com/opencloud-eu/opencloud/tree/main/changelog
+    # release notes: https://docs.opencloud.eu/opencloud_release_notes.html
+    # The data directories are owned by this UID through the rootless subuid
+    # range (setup-zfs-storage role)
+    user: "1000:1000"
+    # opencloud init writes a config with random secrets on the first start. It
+    # fails once that config exists, so the error is ignored before the server
+    # starts.
+    entrypoint:
+      - /bin/sh
+    command: ["-c", "opencloud init || true; opencloud server"]
+    # Only Caddy reaches this, through Zero's LAN address (see the reverse_proxy
+    # ports in Zero's nftables rules)
+    ports:
+      - "${HOST_ADDRESS:?}:${OPENCLOUD_PORT:?}:9200"
+    # SOPS-encrypted, decrypted by doco-cd before the deploy. It must hold
+    # IDM_ADMIN_PASSWORD, which Opencloud only reads on the first init.
+    env_file:
+      - .sops.env
+    environment:
+      # Must match the Caddy virtual host exactly, or the built-in IdP login fails
+      OC_URL: "https://${OPENCLOUD_DOMAIN:?}"
+      PROXY_HTTP_ADDR: "0.0.0.0:9200"
+      # Caddy terminates TLS with a trusted certificate
+      PROXY_TLS: "false"
+      OC_INSECURE: "false"
+      # Basic auth is only needed for WebDAV clients without OpenID Connect
+      PROXY_ENABLE_BASIC_AUTH: "false"
+      IDM_CREATE_DEMO_USERS: "false"
+      OC_LOG_LEVEL: info
+      OC_LOG_COLOR: "false"
+      OC_LOG_PRETTY: "false"
+      FRONTEND_ARCHIVER_MAX_SIZE: "10000000000"
+      FRONTEND_CHECK_FOR_UPDATES: "false"
+      # Password enforcement and policy for public shares
+      OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: "true"
+      OC_SHARING_PUBLIC_WRITEABLE_SHARE_MUST_HAVE_PASSWORD: "false"
+      OC_PASSWORD_POLICY_DISABLED: "false"
+      OC_PASSWORD_POLICY_MIN_CHARACTERS: "8"
+      OC_PASSWORD_POLICY_MIN_LOWERCASE_CHARACTERS: "1"
+      OC_PASSWORD_POLICY_MIN_UPPERCASE_CHARACTERS: "1"
+      OC_PASSWORD_POLICY_MIN_DIGITS: "1"
+      OC_PASSWORD_POLICY_MIN_SPECIAL_CHARACTERS: "1"
+      OC_ENABLE_GUEST_LINKS: "false"
+    # Absolute host paths on the storage/opencloud dataset. Relative paths would
+    # resolve inside doco-cd's per-revision copy, which each deploy replaces.
+    volumes:
+      - /srv/opencloud/config:/etc/opencloud
+      - /srv/opencloud/data:/var/lib/opencloud
+    logging:
+      driver: local
+    restart: unless-stopped
