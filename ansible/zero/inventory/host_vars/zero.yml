@@ -99,6 +99,7 @@ firewall:
         [
           homelab_topology["services"]["forgejo"]["port"],
           homelab_topology["services"]["immich"]["port"],
+          homelab_topology["services"]["dococd"]["port"],
           homelab_topology["stream_routes"]["forgejo_ssh"]["port"],
         ]
       }}
@@ -108,12 +109,23 @@ firewall:
           homelab_topology["monitoring"]["targets"]["zero"]["port"],
           homelab_topology["monitoring"]["targets"]["zero-zfs"]["port"],
           homelab_topology["monitoring"]["targets"]["zero-smartctl"]["port"],
+          homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"],
         ]
       }}
     all: [5001]
   allowed_udp_ports:
     reverse_proxy: []
     tailscale: []
+
+dococd:
+  # Forgejo user that owns the read:package token in secrets.dococd.registry_token
+  registry_username: lore-corrias
+  # Host port for webhooks, reached through Caddy
+  http_port: >-
+    {{ homelab_topology["services"]["dococd"]["port"] }}
+  # Host port for Prometheus metrics, reached through the tailnet
+  metrics_port: >-
+    {{ homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"] }}
 
 immich:
   domain: >-

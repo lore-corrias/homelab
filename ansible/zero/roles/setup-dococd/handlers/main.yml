@@ -1,0 +1,10 @@
+- name: Restart doco-cd
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  community.docker.docker_compose_v2:
+    project_src: "/home/{{ docker.rootless_user }}/doco-cd/"
+    services:
+      - app
+    state: restarted
+    docker_host: >-
+      unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock

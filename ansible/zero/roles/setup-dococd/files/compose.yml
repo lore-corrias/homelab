@@ -1,0 +1,53 @@
+services:
+  app:
+    container_name: doco-cd
+    # Available tags can be found here: https://github.com/kimdre/doco-cd/pkgs/container/doco-cd
+    image: ghcr.io/kimdre/doco-cd:0.140.1@sha256:86ef44617bb1280930a6a1edf6e74ac8f73139a5485151a30cabd94ab7fe4bb2
+    restart: unless-stopped
+    # Format: HOST_IP:HOST_PORT:CONTAINER_PORT. Inside the container doco-cd
+    # keeps its defaults: HTTP_PORT=80 (webhooks, API, healthcheck) and
+    # METRICS_PORT=9120 (Prometheus).
+    ports:
+      # Webhooks: on the LAN address, where the firewall only lets Caddy in.
+      - "${DOCOCD_BIND_ADDRESS:?}:${DOCOCD_HTTP_PORT:?}:80"
+      # Metrics: on every address, because Prometheus scrapes through the
+      # tailnet. The firewall only accepts this port on tailscale0.
+      - "${DOCOCD_METRICS_PORT:?}:9120"
+    # For all available environment variables and explanations, see https://doco.cd/latest/App-Settings/
+    environment:
+      TZ: Europe/Rome
+      WEBHOOK_SECRET_FILE: /run/secrets/dococd_webhook_secret
+      POLL_CONFIG_FILE: /poll-configs.yaml
+      SOPS_AGE_KEY_FILE: /run/secrets/dococd_age_key
+    volumes:
+      # The rootless daemon's socket, /run/user/<rootless uid>/docker.sock
+      - ${DOCOCD_DOCKER_SOCKET:?}:/var/run/docker.sock
+      - data:/data
+      - ./poll-configs.yaml:/poll-configs.yaml:ro
+      # Topology values for the deployed stacks, listed in their env_files
+      - ./topology.env:/config/topology.env:ro
+    secrets:
+      - dococd_webhook_secret
+      - dococd_age_key
+      # Registry credentials for pulling the OCI artifact (and private app
+      # images). doco-cd reads them where the Docker CLI would.
+      - source: dococd_registry_auth
+        target: /root/.docker/config.json
+    cap_drop:
+      - ALL
+    healthcheck: # runs the image's built-in /healthcheck command
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:
+
+secrets:
+  dococd_webhook_secret:
+    file: ./secrets/webhook_secret
+  dococd_age_key:
+    file: ./secrets/age_key
+  dococd_registry_auth:
+    file: ./secrets/registry_auth.json
