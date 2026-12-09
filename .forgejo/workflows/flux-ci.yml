@@ -30,7 +30,7 @@ jobs:
       matrix:
         # Renovate keeps this equal to the KubernetesUpgrade in kubernetes/infrastructure/tuppr/
         # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-        kubernetes-version: ["1.37.3"]
+        kubernetes-version: ["1.37.4"]
     env:
       KUBERNETES_VERSION: ${{ matrix.kubernetes-version }}
       KUBECONFIG: /dev/null
@@ -138,15 +138,49 @@ jobs:
             --ignore-deprecations
             --output wide
 
-      - name: Validate native and custom resource schemas
+        # kubeconform's default schemas (yannh/kubernetes-json-schema) lag behind Kubernetes patch
+        # releases, and a missing version makes every native kind fail with "could not find schema".
+        # Native API schemas do not change between patches, so use the newest published patch of
+        # the same minor that is <= KUBERNETES_VERSION.
+      - name: Resolve kubeconform schema version
+        id: schema-version
         if: ${{ !cancelled() && steps.render.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          minor="${KUBERNETES_VERSION%.*}"
+          patch="${KUBERNETES_VERSION##*.}"
+          base="https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master"
+
+          schema_version=""
+          for ((p = patch; p >= 0; p--)); do
+            # probing a raw file avoids the rate-limited GitHub API
+            if curl --silent --fail --head --location --retry 3 --output /dev/null \
+              "$base/v$minor.$p-standalone-strict/deployment-apps-v1.json"; then
+              schema_version="$minor.$p"
+              break
+            fi
+          done
+
+          if [ -z "$schema_version" ]; then
+            echo "::error::No kubeconform schemas published for Kubernetes $minor.x (<= $KUBERNETES_VERSION)"
+            exit 1
+          fi
+          if [ "$schema_version" != "$KUBERNETES_VERSION" ]; then
+            echo "::notice::kubeconform schemas for $KUBERNETES_VERSION are not published yet, using $schema_version"
+          fi
+          echo "version=$schema_version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate native and custom resource schemas
+        if: ${{ !cancelled() && steps.schema-version.outcome == 'success' }}
         uses: docker://ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
         with:
           entrypoint: /kubeconform
           args: >-
             -strict -summary
             -skip CustomResourceDefinition
-            -kubernetes-version ${{ env.KUBERNETES_VERSION }}
+            -kubernetes-version ${{ steps.schema-version.outputs.version }}
             -schema-location ${{ env.SCHEMA_DIR }}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
             -schema-location default
             -schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
