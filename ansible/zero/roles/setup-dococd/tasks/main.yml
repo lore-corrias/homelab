@@ -22,10 +22,10 @@
     group: "{{ docker.rootless_user }}"
     mode: "0600"
 
-- name: Copy the poll configuration to the host
+- name: Add the poll configuration
   notify: Restart doco-cd
-  ansible.builtin.copy:
-    src: "poll-configs.yaml"
+  ansible.builtin.template:
+    src: "poll-configs.yaml.j2"
     dest: "/home/{{ docker.rootless_user }}/doco-cd/poll-configs.yaml"
     owner: "{{ docker.rootless_user }}"
     group: "{{ docker.rootless_user }}"

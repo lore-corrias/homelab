@@ -59,8 +59,6 @@
         ssh_max_auth_retries: 3
     - role: setup-dococd
       tags: ["dococd"]
-    - role: setup-forgejo
-      tags: ["git"]
     - role: artis3n.tailscale.machine
       tags: ["tailscale"]
       vars:

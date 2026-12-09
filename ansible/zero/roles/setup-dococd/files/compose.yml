@@ -19,6 +19,12 @@ services:
       WEBHOOK_SECRET_FILE: /run/secrets/dococd_webhook_secret
       POLL_CONFIG_FILE: /poll-configs.yaml
       SOPS_AGE_KEY_FILE: /run/secrets/dococd_age_key
+      # The local repository belongs to Forgejo's user, not to doco-cd. If
+      # doco-cd clones with the Git CLI, Git refuses such a repository as
+      # "dubious ownership" unless it is listed as a safe.directory.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: /local-repos/homelab
     volumes:
       # The rootless daemon's socket, /run/user/<rootless uid>/docker.sock
       - ${DOCOCD_DOCKER_SOCKET:?}:/var/run/docker.sock
@@ -26,6 +32,10 @@ services:
       - ./poll-configs.yaml:/poll-configs.yaml:ro
       # Topology values for the deployed stacks, listed in their env_files
       - ./topology.env:/config/topology.env:ro
+      # Forgejo's bare copy of the homelab repository, the local source Forgejo
+      # is deployed from (see poll-configs.yaml). This depends on Forgejo's
+      # storage layout: renaming or transferring the repository moves it.
+      - ${DOCOCD_LOCAL_REPO:?}:/local-repos/homelab:ro
     secrets:
       - dococd_webhook_secret
       - dococd_age_key
@@ -35,6 +45,10 @@ services:
         target: /root/.docker/config.json
     cap_drop:
       - ALL
+    # Read access to the local repository, which is owned by Forgejo's user.
+    # It only allows reading, and only what is mounted into this container.
+    cap_add:
+      - DAC_READ_SEARCH
     healthcheck: # runs the image's built-in /healthcheck command
       start_period: 15s
       interval: 30s

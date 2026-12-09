@@ -127,6 +127,11 @@ dococd:
   # Host port for Prometheus metrics, reached through the tailnet
   metrics_port: >-
     {{ homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"] }}
+  # Forgejo's bare copy of the homelab repository, which doco-cd deploys
+  # Forgejo from. It follows Forgejo's storage layout: app.ini sets no
+  # [repository] ROOT, so repositories live in the default
+  # <APP_DATA_PATH>/forgejo-repositories/<owner>/<repo>.git.
+  local_repo: "{{ git.data_root }}/forgejo/data/forgejo-repositories/lore-corrias/homelab.git"
 
 opencloud:
   dataset: storage/opencloud

@@ -107,6 +107,21 @@
       dnodesize: auto
       quota: "{{ git.data_size }}"
 
+# doco-cd deploys Forgejo (docker/zero/forgejo), so its bind mounts are prepared here
+- name: Ensure Forgejo data directories have container ownership
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    group: "{{ (docker.rootless_subid_start | int) + item.container_id - 1 }}"
+    mode: "0700"
+  loop:
+    - path: "{{ git.data_root }}/forgejo"
+      container_id: 1000
+    # The Postgres image runs as UID 999
+    - path: "{{ git.data_root }}/postgres"
+      container_id: 999
+
 - name: Create Immich ZFS dataset
   community.general.zfs:
     name: "{{ immich.dataset }}"

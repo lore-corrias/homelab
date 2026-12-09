@@ -1,0 +1,127 @@
+---
+# Forgejo, deployed by doco-cd from a LOCAL Git source, not from the OCI
+# artifact: doco-cd reads Forgejo's own bare copy of this repository from disk
+# (see poll-configs.yaml.j2 in the setup-dococd role), so a broken Forgejo never
+# blocks the deploy that fixes it. Keep this stack out of ../.doco-cd.yml: two
+# sources must never manage the same stack.
+#
+# Based on https://forgejo.org/docs/latest/admin/installation/docker/ (rootless).
+#
+# Interpolated variables come from two env files listed in the poll config:
+#   /config/topology.env  HOST_ADDRESS, FORGEJO_PORT, FORGEJO_DOMAIN,
+#                         FORGEJO_SSH_PORT, REVERSE_PROXY_CIDR (setup-dococd role)
+#   .sops.env             TS_AUTHKEY, TS_DOMAIN, FORGEJO_DB_PASSWORD,
+#                         FORGEJO_METRICS_TOKEN (SOPS-encrypted)
+
+# Same project name as the stack Ansible used to run, so the existing volumes
+# (forgejo_tailscale_state keeps the "git" tailnet node) are reused
+name: forgejo
+
+networks:
+  backend:
+
+# Keep these definitions unchanged: the volumes already exist with these options
+volumes:
+  forgejo-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /srv/git/forgejo
+  postgres-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /srv/git/postgres
+  tailscale_state:
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:16-rootless@sha256:51b47921660e1ec7127f094208fe06901ba57df4fe6d59fcccc3a2419514a77f
+    container_name: forgejo
+    user: 1000:1000
+    restart: always
+    network_mode: service:tailscale
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      # At every start the image writes FORGEJO__<section>__<KEY> variables into
+      # $GITEA_APP_INI, which this image sets to /var/lib/gitea/custom/conf/app.ini
+      # (FORGEJO____<KEY> for keys outside a section). The file lives in
+      # forgejo-data and keeps the secrets Forgejo generated (INTERNAL_TOKEN, ...).
+      FORGEJO____APP_NAME: "lore's personal git"
+      FORGEJO____RUN_MODE: prod
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__repository__ENABLE_PUSH_CREATE_USER: "true"
+      FORGEJO__repository__DISABLED_REPO_UNITS: "repo.wiki,repo.ext_wiki"
+      FORGEJO__repository__DISABLE_STARS: "true"
+      FORGEJO__repository__DISABLE_FORKS: "true"
+      FORGEJO__repository__ALLOW_ADOPTION_OF_UNADOPTED_REPOSITORIES: "true"
+      FORGEJO__repository__ALLOW_DELETION_OF_UNADOPTED_REPOSITORIES: "true"
+      FORGEJO__ui__DEFAULT_THEME: forgejo-dark
+      FORGEJO__server__DOMAIN: "${FORGEJO_DOMAIN:?}"
+      FORGEJO__server__ROOT_URL: "https://${FORGEJO_DOMAIN:?}/"
+      FORGEJO__server__LANDING_PAGE: login
+      FORGEJO__server__DISABLE_SSH: "false"
+      FORGEJO__server__START_SSH_SERVER: "true"
+      FORGEJO__server__SSH_DOMAIN: "${FORGEJO_DOMAIN:?}"
+      FORGEJO__server__SSH_PORT: "${FORGEJO_SSH_PORT:?}"
+      FORGEJO__server__SSH_LISTEN_HOST: 0.0.0.0
+      FORGEJO__server__SSH_LISTEN_PORT: "${FORGEJO_SSH_PORT:?}"
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: "${FORGEJO_DB_PASSWORD:?}"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__GLOBAL_TWO_FACTOR_REQUIREMENT: all
+      FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES: "${REVERSE_PROXY_CIDR:?}"
+      FORGEJO__security__PASSWORD_CHECK_PWN: "true"
+      FORGEJO__metrics__ENABLED: "true"
+      FORGEJO__metrics__ENABLED_ISSUE_BY_REPOSITORY: "true"
+      FORGEJO__metrics__ENABLED_ISSUE_BY_LABEL: "true"
+      FORGEJO__metrics__TOKEN: "${FORGEJO_METRICS_TOKEN:?}"
+    volumes:
+      - forgejo-data:/var/lib/gitea
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - db
+
+  tailscale:
+    image: tailscale/tailscale:stable@sha256:b11583ad2e93e4671128538c88cf11f460444a5d7e449311dd1933a400ab849d
+    container_name: tailscale
+    restart: unless-stopped
+    environment:
+      # Only used for the first login: the node identity lives in tailscale_state
+      TS_AUTHKEY: "${TS_AUTHKEY:?}"
+      TS_EXTRA_ARGS: "--login-server=${TS_DOMAIN:?} --hostname=git"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+    # Ports must be published in the sidecar container, Forgejo shares its network
+    ports:
+      - "${HOST_ADDRESS:?}:${FORGEJO_PORT:?}:3000"
+      - "${HOST_ADDRESS:?}:${FORGEJO_SSH_PORT:?}:${FORGEJO_SSH_PORT:?}"
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      - backend
+    cap_add:
+      - net_admin
+      - sys_module
+
+  db:
+    image: docker.io/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6
+    restart: always
+    environment:
+      POSTGRES_USER: forgejo
+      # Only read when the database is first created: changing it later needs
+      # an ALTER USER inside Postgres first
+      POSTGRES_PASSWORD: "${FORGEJO_DB_PASSWORD:?}"
+      POSTGRES_DB: forgejo
+    networks:
+      - backend
+    volumes:
+      - postgres-data:/var/lib/postgresql/data

@@ -1,0 +1,23 @@
+# Managed by Ansible (setup-dococd role)
+
+# Every stack in docker/{{ inventory_hostname }}/.doco-cd.yml, from the OCI
+# artifact that docker-ci.yml publishes to Forgejo's registry
+- source: oci
+  url: git.lorecorrias.dev/lore-corrias/homelab/{{ inventory_hostname }}-docker:main
+  interval: 300
+
+# Forgejo itself, from Forgejo's bare copy of the homelab repository on disk
+# (mounted at /local-repos/homelab). It needs neither the registry nor CI, so a
+# broken Forgejo can still be fixed by a deploy. The file watcher deploys new
+# commits on the reference immediately; the interval is only a fallback.
+# The inline deployments replace the repository's own .doco-cd.yml files, so
+# this source deploys Forgejo and nothing else.
+- source: git
+  url: /local-repos/homelab
+  reference: {{ dococd_local_reference }}
+  interval: 300
+  deployments:
+    - name: forgejo
+      working_dir: docker/{{ inventory_hostname }}/forgejo
+      compose_files: [compose.yml]
+      env_files: [/config/topology.env, .sops.env]

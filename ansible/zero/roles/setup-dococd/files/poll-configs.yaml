@@ -1,3 +1,0 @@
-- source: oci
-  url: git.lorecorrias.dev/lore-corrias/homelab/zero-docker:main
-  interval: 300

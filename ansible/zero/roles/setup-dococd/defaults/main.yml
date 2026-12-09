@@ -1,0 +1,5 @@
+---
+# Branch (or other ref) of the local homelab repository that doco-cd deploys
+# Forgejo from. Override it to test a branch before merging, e.g.
+#   ansible-playbook configure_pi.yml --tags dococd -e dococd_local_reference=my-branch
+dococd_local_reference: main
