@@ -15,6 +15,7 @@
     ./docker.nix
     ./tailscale.nix
     ./atticd.nix
+    ./ci-maintenance.nix
   ];
 
   # Open ports in the firewall.
