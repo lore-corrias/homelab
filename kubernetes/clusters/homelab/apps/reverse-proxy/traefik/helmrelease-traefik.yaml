@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: traefik
-      version: "41.x"
+      version: "43.x"
       sourceRef:
         kind: HelmRepository
         name: traefik
@@ -23,6 +23,7 @@ spec:
       retries: 3
   upgrade:
     timeout: 10m
+    crds: CreateReplace
     cleanupOnFail: true
     remediation:
       retries: 3
@@ -108,7 +109,8 @@ spec:
             enabled: true
 
     service:
-      type: LoadBalancer
+      spec:
+        type: LoadBalancer
       annotations: {}
 
     # Logging configuration
