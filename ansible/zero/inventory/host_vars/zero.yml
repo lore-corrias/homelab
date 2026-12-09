@@ -100,6 +100,7 @@ firewall:
           homelab_topology["services"]["forgejo"]["port"],
           homelab_topology["services"]["immich"]["port"],
           homelab_topology["services"]["dococd"]["port"],
+          homelab_topology["services"]["opencloud"]["port"],
           homelab_topology["stream_routes"]["forgejo_ssh"]["port"],
         ]
       }}
@@ -126,6 +127,11 @@ dococd:
   # Host port for Prometheus metrics, reached through the tailnet
   metrics_port: >-
     {{ homelab_topology["monitoring"]["targets"]["zero-dococd"]["port"] }}
+
+opencloud:
+  dataset: storage/opencloud
+  data_root: "/srv/opencloud"
+  data_size: "100G"
 
 immich:
   domain: >-

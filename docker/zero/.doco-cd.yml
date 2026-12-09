@@ -1,2 +1,8 @@
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
-name: zero
+# One YAML document per stack, separated by ---
+name: opencloud
+working_dir: opencloud
+compose_files: [compose.yml]
+# Rendered from homelab-topology/ by Ansible (setup-dococd role) and mounted
+# into doco-cd, used to interpolate ${VAR} in the compose file
+env_files: [/config/topology.env]
