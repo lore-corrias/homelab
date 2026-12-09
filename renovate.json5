@@ -26,11 +26,13 @@
   "nix": {
     "enabled": true
   },
-  // komodo on docker-vm, plus the compose stacks deployed by Ansible on zero and gawain
+  // komodo on docker-vm, the compose stacks deployed by Ansible on zero and gawain,
+  // and the stacks doco-cd deploys from docker/<host>/
   "docker-compose": {
     "managerFilePatterns": [
       "/^nixos/hosts/docker-vm/composes/komodo\\.yaml$/",
-      "/^ansible/.+/compose\\.ya?ml$/"
+      "/^ansible/.+/compose\\.ya?ml$/",
+      "/^docker/.+/compose\\.ya?ml$/"
     ]
   },
   // check updates for k8s pods
