@@ -145,7 +145,10 @@ immich:
   data_root: "/srv/immich"
   data_size: "300G"
 
+# Forgejo itself is deployed by doco-cd (docker/zero/forgejo), Ansible only
+# prepares its dataset and data directories
 git:
+  # The registry doco-cd pulls the OCI artifact from (setup-dococd)
   domain: >-
     {{
       "%s.%s" | format(
@@ -153,10 +156,6 @@ git:
         homelab_topology["site"]["base_domain"]
       )
     }}
-  http_port: >-
-    {{ homelab_topology["services"]["forgejo"]["port"] }}
-  ssh_port: >-
-    {{ homelab_topology["stream_routes"]["forgejo_ssh"]["port"] }}
   dataset: storage/git
   data_root: "/srv/git"
   data_size: "20G"

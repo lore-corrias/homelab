@@ -21,7 +21,7 @@ So when you add a host or service, start with `topology.toml`. Consumers then pi
 ### Physical/logical hosts
 
 - **Lancelot**: the Proxmox node. Tofu creates the pfSense router (`router`), the NixOS VMs/LXCs (caddy, docker-vm, forgejo-runner, headscale, llm_vm), a cloud-init bastion on vlan99, and the Talos Kubernetes VMs (`talos-vms.tf`).
-- **Zero**: a Raspberry Pi 5 running Raspbian, managed by `ansible/zero/` (Forgejo, ZFS, Sanoid, exporters, doco-cd). doco-cd deploys the Compose stacks in `docker/zero/` (Immich, Opencloud) from an OCI artifact that `docker-ci.yml` publishes; Ansible only prepares their datasets and data directories (`setup-zfs-storage`) and renders the topology values they interpolate (`setup-dococd`).
+- **Zero**: a Raspberry Pi 5 running Raspbian, managed by `ansible/zero/` (ZFS, Sanoid, exporters, doco-cd). doco-cd deploys the Compose stacks in `docker/zero/`. Immich and Opencloud come from an OCI artifact that `docker-ci.yml` publishes. Forgejo comes from a local git source instead, Forgejo's own bare copy of this repository mounted read-only into doco-cd, so it is not listed in `docker/zero/.doco-cd.yml` and still redeploys when the registry is down; if Forgejo itself breaks, stop doco-cd, start the stack by hand, push the fix, then start doco-cd again. Ansible only prepares their datasets and data directories (`setup-zfs-storage`) and renders the topology values they interpolate (`setup-dococd`).
 - **Gawain**: an Oracle aarch64 machine running the Grafana/Prometheus stack. It has both `ansible/gawain/` and `nixos/hosts/gawain/` (which uses `buildOnTarget`).
 - **guren**: planned only (`enabled = false`).
 
