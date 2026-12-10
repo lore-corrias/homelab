@@ -8,7 +8,7 @@
     # ================ COLMENA TOOLS ================
     # To manage the hosts' fleet
     colmena = {
-      url = "github:zhaofengli/colmena/v0.5.0";
+      url = "github:zhaofengli/colmena/v0.6.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
