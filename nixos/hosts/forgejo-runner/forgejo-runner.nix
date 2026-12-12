@@ -29,7 +29,10 @@ in
           uuid = "b015d84c-1fad-48c1-a8c6-dc7e5bf2bad3";
         };
         # Match an action's timeout
-        runner.shutdown_timeout = "90m";
+        runner = {
+          shutdown_timeout = "90m";
+          capacity = 3;
+        };
         container = {
           # Mount the host Docker socket in every action job. This allows
           # Buildx to use host Docker without requiring Docker-in-Docker.
