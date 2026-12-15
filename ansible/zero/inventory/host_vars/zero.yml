@@ -158,4 +158,4 @@ git:
     }}
   dataset: storage/git
   data_root: "/srv/git"
-  data_size: "20G"
+  data_size: "60G"
