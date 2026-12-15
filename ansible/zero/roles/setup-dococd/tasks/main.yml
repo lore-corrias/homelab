@@ -14,9 +14,10 @@
     - "/home/{{ docker.rootless_user }}/doco-cd"
     - "/home/{{ docker.rootless_user }}/doco-cd/secrets"
 
-- name: Copy the required files to the host
+# Only used to start doco-cd (see below) and by the restart handler
+- name: Copy doco-cd's compose file from the repository
   ansible.builtin.copy:
-    src: "compose.yml"
+    src: "{{ dococd_compose_file }}"
     dest: "/home/{{ docker.rootless_user }}/doco-cd/compose.yml"
     owner: "{{ docker.rootless_user }}"
     group: "{{ docker.rootless_user }}"
@@ -66,9 +67,9 @@
     group: "{{ docker.rootless_user }}"
     mode: "0600"
 
-# Values the deployed stacks interpolate (domains, ports, the host address).
-# It is a single-file bind mount and Ansible replaces the file, so doco-cd only
-# sees a new version after a restart. A restart does not redeploy the stacks.
+# This is a filtered version of the topology toml containing values that might
+# be needed by docker stacks (i.e., domains of services, configurations, etc)
+# which is deployed to the `topology.env` file, which can be mounted :ro
 - name: Render the topology values for the deployed stacks
   notify: Restart doco-cd
   ansible.builtin.template:
@@ -78,19 +79,51 @@
     group: "{{ docker.rootless_user }}"
     mode: "0600"
 
-- name: Start the container
+# The compose file declares it external, so a self-update never recreates it
+- name: Ensure doco-cd's data volume exists
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  community.docker.docker_volume:
+    name: doco-cd_data
+    state: present
+    docker_host: "unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock"
+
+- name: Read the running doco-cd container
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  community.docker.docker_container_info:
+    name: doco-cd
+    docker_host: "unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock"
+  register: setup_dococd_container
+
+# doco-cd manages its own container once it runs with SELF_UPDATE_ENABLED, so
+# Ansible only starts it on a new host, or recreates it one last time when it
+# still runs without self-updates (the takeover). Starting it on every run
+# would undo the updates doco-cd deployed from the repository
+- name: Start doco-cd until it updates itself
   become: true
   become_user: "{{ docker.rootless_user }}"
   community.docker.docker_compose_v2:
     project_src: "/home/{{ docker.rootless_user }}/doco-cd/"
     state: present
     docker_host: "unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock"
-  register: output
+  when: >-
+    not setup_dococd_container.exists
+    or 'SELF_UPDATE_ENABLED=true' not in setup_dococd_container.container.Config.Env
 
-- name: Verify that the app service is running
+- name: Read the doco-cd container again
+  become: true
+  become_user: "{{ docker.rootless_user }}"
+  community.docker.docker_container_info:
+    name: doco-cd
+    docker_host: "unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock"
+  register: setup_dococd_container
+
+- name: Verify that doco-cd is running with self-updates
   ansible.builtin.assert:
     that:
-      - app.State == 'running'
-  vars:
-    app: >-
-      {{ output.containers | selectattr("Service", "equalto", "app") | first }}
+      - setup_dococd_container.exists
+      - setup_dococd_container.container.State.Status == 'running'
+      - "'SELF_UPDATE_ENABLED=true' in setup_dococd_container.container.Config.Env"
+  # In check mode the container is not started
+  when: not ansible_check_mode

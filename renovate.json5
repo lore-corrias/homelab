@@ -225,6 +225,14 @@
       "automerge": false
     },
     {
+      // merging deploys it: doco-cd replaces its own container from docker/zero/dococd
+      "description": "Merge doco-cd updates by hand, doco-cd rolls them out on itself",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/kimdre/doco-cd"],
+      "groupName": "doco-cd",
+      "automerge": false
+    },
+    {
       // actions run with the deploy secrets on main, and Forgejo lags behind GitHub on newer action runtimes
       "description": "Merge Forgejo Actions updates by hand",
       "matchManagers": ["github-actions"],

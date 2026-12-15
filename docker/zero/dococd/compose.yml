@@ -1,3 +1,18 @@
+---
+# doco-cd itself. It deploys this stack from the LOCAL Git source, like Forgejo
+# (see poll-configs.yaml.j2 in the setup-dococd role), and replaces its own
+# container when this file changes (SELF_UPDATE_ENABLED). Keep this stack out
+# of ../.doco-cd.yml: a self stack must not come from an OCI source.
+#
+# Ansible (setup-dococd) only starts it when no self-updating doco-cd runs yet,
+# from a copy of this same file, and writes the host files it reads from
+# DOCOCD_HOME: the .env interpolated below, the poll config, the topology
+# values and the secrets.
+#
+# Must match the project and service name of the running container, or doco-cd
+# starts a second instance instead of updating itself
+name: doco-cd
+
 services:
   app:
     container_name: doco-cd
@@ -19,6 +34,12 @@ services:
       WEBHOOK_SECRET_FILE: /run/secrets/dococd_webhook_secret
       POLL_CONFIG_FILE: /poll-configs.yaml
       SOPS_AGE_KEY_FILE: /run/secrets/dococd_age_key
+      # Deploying this stack replaces this container instead of being refused
+      SELF_UPDATE_ENABLED: "true"
+      # container_name and the published ports rule out scale_out, so a
+      # temporary clone recreates the container and rolls back if the new one
+      # never turns healthy. Webhooks may get a 503 meanwhile; polling retries.
+      SELF_UPDATE_STRATEGY: applier
       # The local repository belongs to Forgejo's user, not to doco-cd. If
       # doco-cd clones with the Git CLI, Git refuses such a repository as
       # "dubious ownership" unless it is listed as a safe.directory.
@@ -29,12 +50,17 @@ services:
       # The rootless daemon's socket, /run/user/<rootless uid>/docker.sock
       - ${DOCOCD_DOCKER_SOCKET:?}:/var/run/docker.sock
       - data:/data
-      - ./poll-configs.yaml:/poll-configs.yaml:ro
+      # The host folder Ansible writes, at the same path inside the container.
+      # When doco-cd deploys this file, Compose runs inside this container and
+      # reads env and secret files from its filesystem, while the daemon mounts
+      # the same paths from the host. The same path keeps both views equal.
+      - ${DOCOCD_HOME:?}:${DOCOCD_HOME:?}:ro
+      - ${DOCOCD_HOME:?}/poll-configs.yaml:/poll-configs.yaml:ro
       # Topology values for the deployed stacks, listed in their env_files
-      - ./topology.env:/config/topology.env:ro
+      - ${DOCOCD_HOME:?}/topology.env:/config/topology.env:ro
       # Forgejo's bare copy of the homelab repository, the local source Forgejo
-      # is deployed from (see poll-configs.yaml). This depends on Forgejo's
-      # storage layout: renaming or transferring the repository moves it.
+      # and doco-cd are deployed from (see poll-configs.yaml). This depends on
+      # Forgejo's storage layout: renaming or transferring the repository moves it.
       - ${DOCOCD_LOCAL_REPO:?}:/local-repos/homelab:ro
     secrets:
       - dococd_webhook_secret
@@ -49,6 +75,8 @@ services:
     # It only allows reading, and only what is mounted into this container.
     cap_add:
       - DAC_READ_SEARCH
+    # Also the gate of a self-update: a new version that never turns healthy is
+    # rolled back
     healthcheck: # runs the image's built-in /healthcheck command
       start_period: 15s
       interval: 30s
@@ -56,12 +84,16 @@ services:
       retries: 3
 
 volumes:
+  # Holds the repository cache and the self-update journal. External, because
+  # a self-update must never recreate it; Ansible creates it on a new host.
   data:
+    external: true
+    name: doco-cd_data
 
 secrets:
   dococd_webhook_secret:
-    file: ./secrets/webhook_secret
+    file: ${DOCOCD_HOME:?}/secrets/webhook_secret
   dococd_age_key:
-    file: ./secrets/age_key
+    file: ${DOCOCD_HOME:?}/secrets/age_key
   dococd_registry_auth:
-    file: ./secrets/registry_auth.json
+    file: ${DOCOCD_HOME:?}/secrets/registry_auth.json

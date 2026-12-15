@@ -6,18 +6,21 @@
   url: git.lorecorrias.dev/lore-corrias/homelab/{{ inventory_hostname }}-docker:main
   interval: 300
 
-# Forgejo itself, from Forgejo's bare copy of the homelab repository on disk
-# (mounted at /local-repos/homelab). It needs neither the registry nor CI, so a
-# broken Forgejo can still be fixed by a deploy. The file watcher deploys new
-# commits on the reference immediately; the interval is only a fallback.
-# The inline deployments replace the repository's own .doco-cd.yml files, so
-# this source deploys Forgejo and nothing else.
 - source: git
   url: /local-repos/homelab
   reference: {{ dococd_local_reference }}
   interval: 300
   deployments:
+    # Forgejo is managed from a locally cloned version of the remote git repo
+    # cloned by doco-cd. This is the only way to prevent a broken update that
+    # takes forgejo down from breaking doco-cd too
     - name: forgejo
       working_dir: docker/{{ inventory_hostname }}/forgejo
       compose_files: [compose.yml]
       env_files: [/config/topology.env, .sops.env]
+    # doco-cd self-manages itself to allow automatic updates. The env
+    # file is read through the home folder mounted at the same path.
+    - name: doco-cd
+      working_dir: docker/{{ inventory_hostname }}/dococd
+      compose_files: [compose.yml]
+      env_files: [/home/{{ docker.rootless_user }}/doco-cd/.env]
