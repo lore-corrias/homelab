@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - 'main'
+    # Keep in sync with the pull_request paths below
+    paths:
+      - ".forgejo/workflows/flux-ci.yml"
+      - "kubernetes/**"
   pull_request:
     paths:
       - ".forgejo/workflows/flux-ci.yml"
