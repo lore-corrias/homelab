@@ -27,7 +27,7 @@
     # ================ HOSTS SERVICES ================
     # In the future, these would be better under each host declaration
     headplane = {
-      url = "github:tale/headplane/v0.8.2";
+      url = "github:tale/headplane/v0.8.3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
