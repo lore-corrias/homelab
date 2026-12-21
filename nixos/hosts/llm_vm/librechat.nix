@@ -21,8 +21,8 @@ in
     credentialsFile = config.sops.secrets.librechat.path;
 
     credentials = {
-      OPENID_CLIENT_SECRET = config.sops.secrets."librechat/openid_client_secret".path;
-      OPENID_SESSION_SECRET = config.sops.secrets."librechat/openid_session_secret".path;
+      OPENID_CLIENT_SECRET = config.sops.secrets."librechat-oidc/client_secret".path;
+      OPENID_SESSION_SECRET = config.sops.secrets."librechat-oidc/session_secret".path;
     };
 
     env = {

@@ -20,8 +20,9 @@
       restartUnits = [ "librechat.service" ];
     };
 
-    # Same value as kanidm/librechat_client_secret on the headscale host
-    secrets."librechat/openid_client_secret" = {
+    # Not under librechat/: the secret above is already the file /run/secrets/librechat.
+    # Same value as the librechat key of oidc_client_secrets.yaml on the headscale host
+    secrets."librechat-oidc/client_secret" = {
       sopsFile = ./secrets/openid_client_secret;
       format = "binary";
       key = "";
@@ -30,7 +31,7 @@
       restartUnits = [ "librechat.service" ];
     };
 
-    secrets."librechat/openid_session_secret" = {
+    secrets."librechat-oidc/session_secret" = {
       sopsFile = ./secrets/openid_session_secret;
       format = "binary";
       key = "";
