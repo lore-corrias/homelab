@@ -7,7 +7,7 @@
 #
 # Based on https://forgejo.org/docs/latest/admin/installation/docker/ (rootless).
 #
-# Interpolated variables come from two env files listed in the poll config:
+# Interpolated variables come from two env files listed in ../.doco-cd.zero.yml:
 #   /config/topology.env  HOST_ADDRESS, FORGEJO_PORT, FORGEJO_DOMAIN,
 #                         FORGEJO_SSH_PORT, REVERSE_PROXY_CIDR (setup-dococd role)
 #   .sops.env             TS_AUTHKEY, TS_DOMAIN, FORGEJO_DB_PASSWORD,

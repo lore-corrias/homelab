@@ -1,14 +1,16 @@
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# working_dir is relative to the artifact root, which keeps the repository
+# layout (docker/zero/...), not to this file's folder (see artifact.Dockerfile)
 # One YAML document per stack, separated by ---
 name: opencloud
-working_dir: opencloud
+working_dir: docker/zero/opencloud
 compose_files: [compose.yml]
 # Rendered from homelab-topology/ by Ansible (setup-dococd role) and mounted
 # into doco-cd, used to interpolate ${VAR} in the compose file
 env_files: [/config/topology.env]
 ---
 name: immich
-working_dir: immich
+working_dir: docker/zero/immich
 compose_files: [compose.yml]
 # .sops.env holds the database settings, which the database service interpolates
 env_files: [/config/topology.env, .sops.env]

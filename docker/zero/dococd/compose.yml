@@ -1,8 +1,9 @@
 ---
 # doco-cd itself. It deploys this stack from the LOCAL Git source, like Forgejo
-# (see poll-configs.yaml.j2 in the setup-dococd role), and replaces its own
-# container when this file changes (SELF_UPDATE_ENABLED). Keep this stack out
-# of ../.doco-cd.yml: a self stack must not come from an OCI source.
+# (see ../.doco-cd.zero.yml and poll-configs.yaml.j2 in the setup-dococd role),
+# and replaces its own container when this file changes (SELF_UPDATE_ENABLED).
+# Keep this stack out of ../.doco-cd.yml: a self stack must not come from an
+# OCI source.
 #
 # Ansible (setup-dococd) only starts it when no self-updating doco-cd runs yet,
 # from a copy of this same file, and writes the host files it reads from
@@ -33,6 +34,11 @@ services:
       TZ: Europe/Rome
       WEBHOOK_SECRET_FILE: /run/secrets/dococd_webhook_secret
       POLL_CONFIG_FILE: /poll-configs.yaml
+      # Where both sources keep their deploy configs, relative to the
+      # repository and artifact root: .doco-cd.yml (OCI) and .doco-cd.zero.yml
+      # (local Git). Changing it needs a manual recreate of this container: a
+      # self-update cannot find its own config until the new value is live.
+      DEPLOY_CONFIG_BASE_DIR: docker/zero
       SOPS_AGE_KEY_FILE: /run/secrets/dococd_age_key
       # Deploying this stack replaces this container instead of being refused
       SELF_UPDATE_ENABLED: "true"

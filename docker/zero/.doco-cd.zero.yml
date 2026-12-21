@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# Stacks Zero's doco-cd deploys from the LOCAL Git source, Forgejo's own bare
+# copy of this repository (see poll-configs.yaml.j2 in the setup-dococd role,
+# whose `target: zero` selects this file). doco-cd looks for it in this folder
+# because of DEPLOY_CONFIG_BASE_DIR (dococd/compose.yml); working_dir is still
+# relative to the repository root. The stacks from the OCI artifact are in
+# .doco-cd.yml next to this file; keep the two lists apart.
+#
+# This must be a file in the repository, not inline `deployments:` in the poll
+# config: a self-update reloads doco-cd's own deploy config from the repository
+# and never sees inline deployments (doco-cd v0.143.0), so it rolls back.
+#
+# Not rendered by Ansible, so host-specific values are written out literally.
+#
+# Forgejo, managed from the local repository so a broken Forgejo update never
+# takes doco-cd's source down with it
+name: forgejo
+working_dir: docker/zero/forgejo
+compose_files: [compose.yml]
+env_files: [/config/topology.env, .sops.env]
+---
+# doco-cd itself (SELF_UPDATE_ENABLED). The name must stay `doco-cd`: the
+# self-update finds its deploy config by this name. The env file is read
+# through doco-cd's home folder, mounted at the same path in the container.
+name: doco-cd
+working_dir: docker/zero/dococd
+compose_files: [compose.yml]
+env_files: [/home/rootless_docker/doco-cd/.env]

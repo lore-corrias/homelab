@@ -10,17 +10,9 @@
   url: /local-repos/homelab
   reference: {{ dococd_local_reference }}
   interval: 300
-  deployments:
-    # Forgejo is managed from a locally cloned version of the remote git repo
-    # cloned by doco-cd. This is the only way to prevent a broken update that
-    # takes forgejo down from breaking doco-cd too
-    - name: forgejo
-      working_dir: docker/{{ inventory_hostname }}/forgejo
-      compose_files: [compose.yml]
-      env_files: [/config/topology.env, .sops.env]
-    # doco-cd self-manages itself to allow automatic updates. The env
-    # file is read through the home folder mounted at the same path.
-    - name: doco-cd
-      working_dir: docker/{{ inventory_hostname }}/dococd
-      compose_files: [compose.yml]
-      env_files: [/home/{{ docker.rootless_user }}/doco-cd/.env]
+  # Forgejo and doco-cd itself, listed in
+  # docker/{{ inventory_hostname }}/.doco-cd.{{ inventory_hostname }}.yml
+  # (DEPLOY_CONFIG_BASE_DIR in the compose file). Not inline `deployments:`:
+  # a self-update reloads doco-cd's deploy config from the repository and
+  # ignores inline ones.
+  target: {{ inventory_hostname }}

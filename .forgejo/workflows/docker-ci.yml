@@ -87,7 +87,7 @@ jobs:
         # One entry per docker/<host> folder that doco-cd deploys
         host: [zero]
     env:
-      HOST_DIR: docker/${{ matrix.host }}
+      HOST: ${{ matrix.host }}
       # Must match the url in poll-configs.yaml (job-level env cannot read the
       # workflow-level env, hence the repeated registry host)
       ARTIFACT: git.lorecorrias.dev/lore-corrias/homelab/${{ matrix.host }}-docker
@@ -116,18 +116,19 @@ jobs:
           GIT_SHA="$(git rev-parse HEAD)"
           SHA_TAG="sha-${GIT_SHA:0:12}"
 
-          # The host folder is the build context, so its contents become the
-          # artifact root
+          # docker/ is the build context and the Dockerfile copies only the
+          # host folder, under its repository path (docker/<host>/)
           docker buildx build \
             --platform "$PLATFORM" \
             --provenance=false \
             --file docker/artifact.Dockerfile \
+            --build-arg "HOST=$HOST" \
             --label "org.opencontainers.image.source=$(git config --get remote.origin.url)" \
             --label "org.opencontainers.image.revision=${GIT_SHA}" \
             --tag "${ARTIFACT}:${SHA_TAG}" \
             --tag "${ARTIFACT}:${DEPLOY_TAG}" \
             --push \
-            "$HOST_DIR"
+            docker
 
           digest="$(docker buildx imagetools inspect "${ARTIFACT}:${SHA_TAG}" --format '{{ .Manifest.Digest }}')"
           echo "Pushed ${ARTIFACT}:${SHA_TAG} and :${DEPLOY_TAG} at ${digest}"
