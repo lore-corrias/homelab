@@ -50,6 +50,46 @@
 
         restartUnits = [ "tailscaled.service" ];
       };
+      "kanidm/tls_key" = {
+        sopsFile = ./secrets/kanidm_tls_key;
+        format = "binary";
+        owner = "kanidm";
+        group = "kanidm";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "kanidm.service" ];
+      };
+      "kanidm/idm_admin_password" = {
+        sopsFile = ./secrets/kanidm_admin_password;
+        format = "binary";
+        owner = "kanidm";
+        group = "kanidm";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "kanidm.service" ];
+      };
+      "kanidm/headscale_client_secret" = {
+        sopsFile = ./secrets/headscale_client_secret;
+        format = "binary";
+        owner = "kanidm";
+        group = "kanidm";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "kanidm.service" ];
+      };
+      "headscale/oidc_client_secret" = {
+        sopsFile = ./secrets/headscale_client_secret;
+        format = "binary";
+        owner = "headscale";
+        group = "headscale";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "headscale.service" ];
+      };
     };
   };
 }

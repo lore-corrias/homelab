@@ -16,6 +16,7 @@ in
   imports = [
     ./sops.nix
     ./headscale.nix
+    ./kanidm.nix
     ./tailscale.nix
     ./tailscale-exporter.nix
   ];
@@ -28,10 +29,10 @@ in
     firewall = {
       enable = true;
 
-      # Headscale and Headplane are reached only through Caddy, so other hosts on
-      # this VLAN (such as the CI runner) cannot connect to them directly.
+      # Headscale, Headplane and Kanidm are reached only through Caddy, so other
+      # hosts on this VLAN (such as the CI runner) cannot connect to them directly.
       extraInputRules = ''
-        ip saddr ${caddyAddress} tcp dport { ${toString homelabTopology.services.headplane.port}, ${toString homelabTopology.services.headscale.port} } accept
+        ip saddr ${caddyAddress} tcp dport { ${toString homelabTopology.services.headplane.port}, ${toString homelabTopology.services.headscale.port}, ${toString homelabTopology.services.kanidm.port} } accept
       '';
 
       # Headscale's embedded DERP uses STUN to help clients discover UDP endpoints.
