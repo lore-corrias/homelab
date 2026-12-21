@@ -37,4 +37,5 @@ fi
 colmena apply \
   --config ./nixos/flake.nix \
   --on "$NODE_FILTER" \
-  --parallel 0
+  --eval-node-limit 2 \
+  --parallel 2

@@ -31,7 +31,7 @@ in
         # Match an action's timeout
         runner = {
           shutdown_timeout = "90m";
-          capacity = 3;
+          capacity = 2;
         };
         container = {
           # Mount the host Docker socket in every action job. This allows

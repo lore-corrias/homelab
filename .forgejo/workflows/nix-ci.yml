@@ -73,6 +73,9 @@ jobs:
           enable_kvm: false
           # Garbage collect to maintain the /nix to max 30GB
           extra_nix_config: |
+            # Prevent a CI run from filling the LXC's memory
+            max-jobs = 2
+            cores    = 2
             min-free = 10737418240   # 10 GiB: start collecting when free space drops below this
             max-free = 32212254720   # 30 GiB: stop once this much is free
 

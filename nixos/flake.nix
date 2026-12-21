@@ -225,6 +225,9 @@
             kompose
             pluto
             kubeconform
+
+            # Renovatebot's CLI
+            renovate
           ];
 
           # inputsFrom does not carry over the CI shell's env
