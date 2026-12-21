@@ -90,6 +90,26 @@
 
         restartUnits = [ "headscale.service" ];
       };
+      "kanidm/headplane_client_secret" = {
+        sopsFile = ./secrets/headplane_client_secret;
+        format = "binary";
+        owner = "kanidm";
+        group = "kanidm";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "kanidm.service" ];
+      };
+      "headplane/oidc_client_secret" = {
+        sopsFile = ./secrets/headplane_client_secret;
+        format = "binary";
+        owner = "headscale";
+        group = "headscale";
+        key = "";
+        mode = "0400";
+
+        restartUnits = [ "headplane.service" ];
+      };
     };
   };
 }
