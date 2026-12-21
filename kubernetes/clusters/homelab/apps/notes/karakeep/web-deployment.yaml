@@ -32,6 +32,9 @@ spec:
           envFrom:
             - secretRef:
                 name: karakeep-secrets
+            # OAUTH_CLIENT_SECRET for the Kanidm login
+            - secretRef:
+                name: karakeep-oidc
             - configMapRef:
                 name: karakeep-configuration
       volumes:

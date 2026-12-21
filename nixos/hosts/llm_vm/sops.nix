@@ -20,6 +20,25 @@
       restartUnits = [ "librechat.service" ];
     };
 
+    # Same value as kanidm/librechat_client_secret on the headscale host
+    secrets."librechat/openid_client_secret" = {
+      sopsFile = ./secrets/openid_client_secret;
+      format = "binary";
+      key = "";
+      mode = "0400";
+
+      restartUnits = [ "librechat.service" ];
+    };
+
+    secrets."librechat/openid_session_secret" = {
+      sopsFile = ./secrets/openid_session_secret;
+      format = "binary";
+      key = "";
+      mode = "0400";
+
+      restartUnits = [ "librechat.service" ];
+    };
+
     secrets."litellm/master_key" = {
       sopsFile = ./secrets/litellm.yaml;
       key = "master_key";

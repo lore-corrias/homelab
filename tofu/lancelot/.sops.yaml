@@ -7,3 +7,8 @@ creation_rules:
       - age:
           - *target_vm
           - *local_devcontainer
+  - path_regex: ^secrets/.*\.yaml$
+    key_groups:
+      - age:
+          - *target_vm
+          - *local_devcontainer
