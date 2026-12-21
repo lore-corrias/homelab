@@ -11,6 +11,7 @@ configMapGenerator:
 resources:
   - namespace.yaml
   - secrets.sops.yaml
+  - oidc-secret.sops.yaml
   - web-deployment.yaml
   - web-service.yaml
   - chrome-deployment.yaml

@@ -7,6 +7,7 @@ namespace: miniflux
 resources:
   - ./namespace.yaml
   - ./secrets.sops.yaml
+  - ./oidc-secret.sops.yaml
   - ./miniflux-db-persistentvolumeclaim.yaml
   - ./db-deployment.yaml
   - ./db-service.yaml

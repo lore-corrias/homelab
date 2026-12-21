@@ -56,6 +56,22 @@ spec:
 
     apiServer:
       topology: monolith
+      # Log in through Kanidm
+      extraEnv:
+        - name: DT_OIDC_ENABLED
+          value: "true"
+        - name: DT_OIDC_ISSUER
+          value: https://idm.${BASE_DOMAIN}/oauth2/openid/dependencytrack
+        - name: DT_OIDC_CLIENT_ID
+          value: dependencytrack
+        - name: DT_OIDC_USERNAME_CLAIM
+          value: preferred_username
+        - name: DT_OIDC_USER_PROVISIONING
+          value: "true"
+        - name: DT_OIDC_TEAM_SYNCHRONIZATION
+          value: "true"
+        - name: DT_OIDC_TEAMS_CLAIM
+          value: groups
       web:
         replicaCount: 1
         resources:
@@ -91,6 +107,17 @@ spec:
       enabled: true
       replicaCount: 1
       apiBaseUrl: https://dependency-track.${BASE_DOMAIN}
+      # Must match the API server's DT_OIDC_ISSUER and DT_OIDC_CLIENT_ID
+      extraEnv:
+        - name: OIDC_ISSUER
+          value: https://idm.${BASE_DOMAIN}/oauth2/openid/dependencytrack
+        - name: OIDC_CLIENT_ID
+          value: dependencytrack
+        # groups_name: the groups claim with plain Kanidm group names
+        - name: OIDC_SCOPE
+          value: openid profile email groups_name
+        - name: OIDC_LOGIN_BUTTON_TEXT
+          value: Log in with Kanidm
       resources:
         requests:
           cpu: 150m

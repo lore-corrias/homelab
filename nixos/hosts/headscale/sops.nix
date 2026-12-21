@@ -1,7 +1,32 @@
 # This file is used to setup the SOPS provider to inject
 # secrets into NixOS
-{ ... }:
+{ config, lib, ... }:
 
+let
+  # Kanidm OAuth2 clients (see kanidm.nix). Their secrets live in one file, one
+  # key per client, and each app has a copy of its own secret encrypted for its
+  # host or cluster.
+  oidcClients = [
+    "headscale"
+    "headplane"
+    "forgejo"
+    "immich"
+    "librechat"
+    "karakeep"
+    "miniflux"
+    "proxmox"
+  ];
+  oidcClientSecret = client: owner: restartUnit: {
+    sopsFile = ./secrets/oidc_client_secrets.yaml;
+    format = "yaml";
+    key = client;
+    inherit owner;
+    group = owner;
+    mode = "0400";
+
+    restartUnits = [ restartUnit ];
+  };
+in
 {
   sops = {
     age = {
@@ -70,8 +95,12 @@
 
         restartUnits = [ "kanidm.service" ];
       };
-      "kanidm/headscale_client_secret" = {
-        sopsFile = ./secrets/headscale_client_secret;
+      # Headscale and Headplane read the same secret as Kanidm
+      "headscale/oidc_client_secret" = oidcClientSecret "headscale" "headscale" "headscale.service";
+      "headplane/oidc_client_secret" = oidcClientSecret "headplane" "headscale" "headplane.service";
+      # Only the address, with no trailing newline (it is inserted into a JSON string)
+      "kanidm/lore_email" = {
+        sopsFile = ./secrets/kanidm_lore_email;
         format = "binary";
         owner = "kanidm";
         group = "kanidm";
@@ -80,36 +109,28 @@
 
         restartUnits = [ "kanidm.service" ];
       };
-      "headscale/oidc_client_secret" = {
-        sopsFile = ./secrets/headscale_client_secret;
-        format = "binary";
-        owner = "headscale";
-        group = "headscale";
-        key = "";
-        mode = "0400";
+    }
+    # basicSecretFile of every OAuth2 client in kanidm.nix
+    // lib.listToAttrs (
+      map (
+        client:
+        lib.nameValuePair "kanidm/${client}_client_secret" (
+          oidcClientSecret client "kanidm" "kanidm.service"
+        )
+      ) oidcClients
+    );
 
-        restartUnits = [ "headscale.service" ];
+    # Kanidm provisioning merges this file into the state built from kanidm.nix
+    # (provision.extraJsonFile), so the email stays out of the repo and the Nix store
+    templates."kanidm/provision-extra.json" = {
+      content = builtins.toJSON {
+        persons.lore.mailAddresses = [ config.sops.placeholder."kanidm/lore_email" ];
       };
-      "kanidm/headplane_client_secret" = {
-        sopsFile = ./secrets/headplane_client_secret;
-        format = "binary";
-        owner = "kanidm";
-        group = "kanidm";
-        key = "";
-        mode = "0400";
+      owner = "kanidm";
+      group = "kanidm";
+      mode = "0400";
 
-        restartUnits = [ "kanidm.service" ];
-      };
-      "headplane/oidc_client_secret" = {
-        sopsFile = ./secrets/headplane_client_secret;
-        format = "binary";
-        owner = "headscale";
-        group = "headscale";
-        key = "";
-        mode = "0400";
-
-        restartUnits = [ "headplane.service" ];
-      };
+      restartUnits = [ "kanidm.service" ];
     };
   };
 }

@@ -7,6 +7,9 @@
 let
   chat = homelabTopology.services.chat;
   url = "https://${chat.subdomain}.${homelabTopology.site.base_domain}";
+  kanidmUrl = "https://${homelabTopology.services.kanidm.subdomain}.${homelabTopology.site.base_domain}";
+  # The client registered in Kanidm (see nixos/hosts/headscale/kanidm.nix)
+  openidClientId = "librechat";
 in
 {
   # LibreChat, reached through Caddy at chat.<base_domain>
@@ -16,6 +19,11 @@ in
 
     # CREDS_KEY, CREDS_IV, JWT_SECRET and JWT_REFRESH_SECRET
     credentialsFile = config.sops.secrets.librechat.path;
+
+    credentials = {
+      OPENID_CLIENT_SECRET = config.sops.secrets."librechat/openid_client_secret".path;
+      OPENID_SESSION_SECRET = config.sops.secrets."librechat/openid_session_secret".path;
+    };
 
     env = {
       HOST = "0.0.0.0";
@@ -29,8 +37,18 @@ in
 
       # The first account becomes admin, then registrations can be closed
       ALLOW_REGISTRATION = false;
-      ALLOW_SOCIAL_LOGIN = false;
+      # Log in through Kanidm. Without social registration only existing
+      # users can log in: the first login links the account with the same email.
+      ALLOW_SOCIAL_LOGIN = true;
       ALLOW_SOCIAL_REGISTRATION = false;
+
+      OPENID_ISSUER = "${kanidmUrl}/oauth2/openid/${openidClientId}";
+      OPENID_CLIENT_ID = openidClientId;
+      OPENID_SCOPE = "openid profile email";
+      OPENID_CALLBACK_URL = "/oauth/openid/callback";
+      OPENID_USE_PKCE = true;
+      OPENID_USERNAME_CLAIM = "preferred_username";
+      OPENID_BUTTON_LABEL = "Log in with Kanidm";
     };
 
     settings = {
