@@ -42,7 +42,7 @@ services:
     container_name: immich_postgres
     # The data directory was initialised by Postgres 14. A major version bump
     # needs a dump and restore (https://docs.immich.app), not just a new tag.
-    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-pgvector0.8.7@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     environment:
       # Only read when the database is first created: changing DB_PASSWORD later
       # needs an ALTER USER inside Postgres first
