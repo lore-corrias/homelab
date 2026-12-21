@@ -3,36 +3,25 @@
 {
   config,
   homelabTopology,
+  topologyHelpers,
   pkgs,
   lib,
   ...
 }:
 
 let
-  primaryAddress = host: host.interfaces.${host.primary_interface}.address;
   headscaleService = homelabTopology.services.headscale;
   headplaneService = homelabTopology.services.headplane;
   headscaleDomain = "https://${headscaleService.subdomain}.${homelabTopology.site.base_domain}";
   headscaleBaseDomain = homelabTopology.site.base_domain;
-  localAddress = primaryAddress homelabTopology.hosts.headscale;
-  reverseProxyAddress = primaryAddress homelabTopology.hosts.caddy;
-  reverseProxyVpnAddress = homelabTopology.hosts.caddy.vpn_ip;
+  localAddress = topologyHelpers.getHostPrimaryAddress "headscale";
+  reverseProxyAddress = topologyHelpers.getHostPrimaryAddress "caddy";
   routerVpnAddress = homelabTopology.hosts.router.vpn_ip;
-  traefikVpnAddress = homelabTopology.kubernetes.traefik.vpn_ip;
   # The ACL policy is generated from the topology (see policy.nix); Headscale reads
   # the JSON as a HuJSON file.
   headscalePolicy = pkgs.writeText "headscale-policy.json" (
     builtins.toJSON (import ./policy.nix { inherit lib homelabTopology; })
   );
-
-  privateServices = builtins.filter (service: (service.visibility or "public") == "tailnet") (
-    builtins.attrValues homelabTopology.services
-  );
-
-  isKubernetesService = service: (service.caddy_target or "direct") == "kubernetes";
-  privateServiceDomain = service: "${service.subdomain}.${homelabTopology.site.base_domain}";
-  privateServiceAddress =
-    service: if isKubernetesService service then traefikVpnAddress else reverseProxyVpnAddress;
 in
 {
   services = {
@@ -66,10 +55,10 @@ in
           # For each private service, we add a DNS entry to <privateService.subdomain>.lorecorrias.dev
           extra_records =
             map (service: {
-              name = privateServiceDomain service;
+              name = topologyHelpers.getServiceDomain service;
               type = "A";
-              value = privateServiceAddress service;
-            }) privateServices
+              value = topologyHelpers.getServiceVpnAddress service;
+            }) topologyHelpers.privateServices
             # Add DNS entries also to the k8s nodes: k8s-<controller/worker1/worker2>.lorecorrias.dev
             ++ [
               {
@@ -91,6 +80,15 @@ in
           region_code = "headscale";
           region_name = "Headscale Embedded DERP";
           stun_listen_addr = "0.0.0.0:3478";
+        };
+        # Enable OIDC
+        oidc = {
+          # The client is registered in Kanidm under this name (see kanidm.nix)
+          client_id = "headscale";
+          issuer = "${config.services.kanidm.server.settings.origin}/oauth2/openid/${config.services.headscale.settings.oidc.client_id}";
+          client_secret_path = config.sops.secrets."headscale/oidc_client_secret".path;
+          pkce.enabled = true;
+          only_start_if_oidc_is_available = false;
         };
       };
     };

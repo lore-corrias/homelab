@@ -17,25 +17,29 @@ let
     name: svc: name != "headscale" && name != "headplane" && (svc.caddy_managed or true)
   ) homelabTopology.services;
 
-  isKubernetesService = svc: (svc.caddy_target or "direct") == "kubernetes";
-
   # Kubernetes services are exposed directly through Traefik on the Tailnet.
   caddyServices = lib.filterAttrs (
-    _: svc: (svc ? subdomain) && !(isKubernetesService svc)
+    _: svc: (svc ? subdomain) && !(topologyHelpers.isKubernetesService svc)
   ) standardServices;
 
   serviceUpstream =
-    svc:
-    let
-      targetIp = if svc ? vpn_ip then svc.vpn_ip else topologyHelpers.getHostPrimaryAddress svc.host;
-    in
-    "${svc.upstream_scheme or "http"}://${targetIp}:${toString svc.port}";
+    svc: "${svc.upstream_scheme or "http"}://${topologyHelpers.getServiceListenAddress svc}";
 
+  # Upstreams serving a certificate from one of our private CAs are verified
+  # against that CA only. `upstream_tls_ca` is the CA file's path under nixos/pki/.
   # Upstreams serving a self-signed certificate (e.g. pfSense's webConfigurator)
   # are reached over TLS without verifying the certificate.
   serviceReverseProxy =
     svc:
-    if svc.upstream_tls_skip_verify or false then
+    if svc ? upstream_tls_ca then
+      ''
+        reverse_proxy ${serviceUpstream svc} {
+          transport http {
+            tls_trust_pool file ${../../pki + "/${svc.upstream_tls_ca}"}
+          }
+        }
+      ''
+    else if svc.upstream_tls_skip_verify or false then
       ''
         reverse_proxy ${serviceUpstream svc} {
           transport http {
@@ -77,7 +81,7 @@ in
         :${toString forgejoSsh.listen_port} {
           ${lib.optionalString forgejoSshTailnetOnly "@tailnet remote_ip ${tailnetRanges}"}
           route ${lib.optionalString forgejoSshTailnetOnly "@tailnet"} {
-            proxy ${topologyHelpers.getHostPrimaryAddress forgejoSsh.host}:${toString forgejoSsh.port}
+            proxy ${topologyHelpers.getServiceListenAddress forgejoSsh}
           }
         }
       }
@@ -130,11 +134,11 @@ in
       "${homelabTopology.services.headscale.subdomain}.${baseDomain}" = {
         extraConfig = ''
           handle ${homelabTopology.services.headplane.path_prefix}* {
-            reverse_proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.services.headplane.host}:${toString homelabTopology.services.headplane.port}
+            reverse_proxy ${topologyHelpers.getServiceListenAddress homelabTopology.services.headplane}
           }
 
           handle {
-            reverse_proxy ${topologyHelpers.getHostPrimaryAddress homelabTopology.services.headplane.host}:${toString homelabTopology.services.headscale.port} {
+            reverse_proxy ${topologyHelpers.getServiceListenAddress homelabTopology.services.headscale} {
               header_up True-Client-IP {remote_host}
               header_up X-Real-IP {remote_host}
             }

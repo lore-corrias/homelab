@@ -16,6 +16,7 @@ atticd = { subdomain = "atticd", host = "forgejo-runner", port = 8080, visibilit
 chat = { subdomain = "chat", host = "llm_vm", visibility = "tailnet", port = 8080 }
 llm = { subdomain = "llm", host = "llm_vm", visibility = "tailnet", port = 4000 }
 proxmox = { subdomain = "pve", host = "lancelot", visibility = "tailnet", port = 8006, upstream_scheme = "https", upstream_tls_skip_verify = true }
+kanidm = { subdomain = "idm", host = "headscale", port = 8443, upstream_scheme = "https", upstream_tls_ca = "kanidm/kanidm-ca.pem" }
 
 # Exposed through Traefik in Kubernetes
 longhorn = { subdomain = "longhorn", visibility = "tailnet", caddy_target = "kubernetes" }

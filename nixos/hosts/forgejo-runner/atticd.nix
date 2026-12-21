@@ -2,12 +2,11 @@
   config,
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 
 let
-  primaryAddress = host: host.interfaces.${host.primary_interface}.address;
-  runnerAddress = primaryAddress homelabTopology.hosts.forgejo-runner;
   atticDomain = "${homelabTopology.services.atticd.subdomain}.${homelabTopology.site.base_domain}";
 in
 {
@@ -17,7 +16,7 @@ in
     environmentFile = config.sops.secrets.atticd.path;
 
     settings = {
-      listen = "${runnerAddress}:8080";
+      listen = topologyHelpers.getServiceListenAddress homelabTopology.services.atticd;
 
       jwt = { };
 
