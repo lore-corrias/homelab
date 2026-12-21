@@ -13,6 +13,15 @@
   "rebaseWhen": "auto",
   // merge from Renovate once every reported check is green, branch protection has no per-path required checks
   "platformAutomerge": false,
+  // anonymous ghcr.io lookups hit 429 and abort the whole run, GHCR_USERNAME and GHCR_TOKEN come from RENOVATE_SECRETS in renovate-env
+  "hostRules": [
+    {
+      "matchHost": "ghcr.io",
+      "hostType": "docker",
+      "username": "{{ secrets.GHCR_USERNAME }}",
+      "password": "{{ secrets.GHCR_TOKEN }}"
+    }
+  ],
   "enabledManagers": [
     "nix",
     "docker-compose",
