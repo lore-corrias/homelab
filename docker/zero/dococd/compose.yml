@@ -17,7 +17,7 @@ services:
   app:
     container_name: doco-cd
     # Available tags can be found here: https://github.com/kimdre/doco-cd/pkgs/container/doco-cd
-    image: ghcr.io/kimdre/doco-cd:0.140.1@sha256:86ef44617bb1280930a6a1edf6e74ac8f73139a5485151a30cabd94ab7fe4bb2
+    image: ghcr.io/kimdre/doco-cd:0.143.0@sha256:8e1fb7ecf57f7ccb945f10bc08c582b02ca807139f049f30f6ee66e32284130e
     restart: unless-stopped
     # Format: HOST_IP:HOST_PORT:CONTAINER_PORT. Inside the container doco-cd
     # keeps its defaults: HTTP_PORT=80 (webhooks, API, healthcheck) and
