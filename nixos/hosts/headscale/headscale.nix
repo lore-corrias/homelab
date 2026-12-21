@@ -108,6 +108,13 @@ in
           config_path = config.services.headscale.configFile;
           api_key_path = config.sops.secrets."headplane/headscaleApiKey".path;
         };
+        # Log in through Kanidm with Headplane's own OIDC client (see kanidm.nix)
+        oidc = {
+          client_id = "headplane";
+          issuer = "${config.services.kanidm.server.settings.origin}/oauth2/openid/${config.services.headplane.settings.oidc.client_id}";
+          client_secret_path = config.sops.secrets."headplane/oidc_client_secret".path;
+          use_pkce = true;
+        };
         integration.agent = {
           enabled = true;
         };
