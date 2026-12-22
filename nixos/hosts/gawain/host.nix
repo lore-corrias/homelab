@@ -20,6 +20,5 @@
     "console=ttyAMA0,115200n8"
   ];
 
-  # /boot is only ~768 MiB.
-  boot.loader.grub.configurationLimit = 2;
+  # /boot is only ~768 MiB: the bootloader entries are limited by modules/cleanup.nix.
 }

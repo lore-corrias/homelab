@@ -142,17 +142,18 @@ Contains the policy of the pfSense router, applied by [`ansible/router`](../ansi
 
 ### Maintenance
 
-Contains the specifications for the maintenance services that cleanup the machines periodically:
+Contains the limits used by the periodic cleanup of the machines. Sizes and durations are strings with a unit suffix, since TOML has none:
 
-- `nix`, the list of specifications for Nix services:
-    - `max-generations-age`: the maximum age in days of old NixOS generations that can be kept in the system
-    - `min-free`: the minimum size of the nixos cache
-    - max-free: the maximum size of the nixos cache
-- `docker`, the list of specifications for Docker services:
-    - `image-max-age`: the maximum age in hours of docker images that can be kept on the system
-    - `cache-size`: the maximum size in GiB of the docker cache
-- `general`, the specifications of general cleanup options:
-    - `journal-size-limit`: the maximum size in MiB of the systemd journal logs
+- `nix`: the cleanup of the Nix store and the bootloader, applied by [`nixos/modules/cleanup.nix`](../nixos/modules/cleanup.nix) on every NixOS node:
+    - `max_generations_age`: generations older than this are deleted by the weekly garbage collection, e.g. `"14d"`
+    - `min_free`: the garbage collection starts when the free disk space drops below this size, in bytes, e.g. `1610612736` (1.5 GiB)
+    - `max_free`: the garbage collection stops once this much disk space is free, in bytes, e.g. `4294967296` (4 GiB)
+    - `bootloader_limit`: the maximum number of entries kept in the bootloader, as a number
+- `docker`: the cleanup of the Docker hosts, never including volumes:
+    - `image_max_age`: unused images older than this are removed, e.g. `"168h"`
+    - `cache_size`: the maximum size of the build cache, e.g. `"2G"`
+- `general`: options valid for every host:
+    - `journal_size_limit`: the maximum size of the systemd journal, e.g. `"300M"`
 
 ## Style
 
