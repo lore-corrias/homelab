@@ -9,6 +9,8 @@ spec:
   values:
     defaultSettings:
       defaultReplicaCount: 2
+    persistence:
+      defaultClassReplicaCount: 2
   chart:
     spec:
       chart: longhorn
