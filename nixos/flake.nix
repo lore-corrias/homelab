@@ -152,6 +152,7 @@
           imports = [
             ./modules/colmena-deploy-access.nix
             ./modules/cleanup.nix
+            ./modules/container-cleanup.nix
             ./modules/reboot-if-stale.nix
             nixos-vex.nixosModules.default
             (import ./modules/local-vex.nix {

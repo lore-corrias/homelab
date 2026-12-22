@@ -9,4 +9,4 @@ journal_size_limit = "300M"
 
 [maintenance.docker]
 image_max_age = "168h"
-cache_size    = "2G"
+cache_size    = "2GB"
