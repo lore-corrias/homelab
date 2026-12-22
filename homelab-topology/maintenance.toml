@@ -1,0 +1,11 @@
+[maintenance.nix]
+max-generations-age = "14d"
+min-free            = "1.5G"
+max-free            = "4G"
+
+[maintenance.general]
+journal-size-limit = "300M"
+
+[maintenance.docker]
+image-max-age = "168h"
+cache-size    = "2G"

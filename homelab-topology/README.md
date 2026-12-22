@@ -16,6 +16,7 @@ The topology is split into one file per section. Every consumer reads all the `*
 | `kubernetes.toml` | `kubernetes` |
 | `services.toml` | `services`, `stream_routes` |
 | `firewall.toml` | `firewall` |
+| `maintenance.toml` | `maintenance` |
 
 The merge is shallow: a top-level section must be defined in exactly one file. The NixOS flake (`nixos/flake.nix`) aborts evaluation when two files define the same section, while OpenTofu and Ansible silently keep one of them, so rely on the Nix build in CI to catch mistakes. New files must be tracked by git (at least with `git add --intent-to-add`) before Nix can see them.
 
@@ -138,6 +139,20 @@ Contains the policy of the pfSense router, applied by [`ansible/router`](../ansi
     - `source`, `destination`: `any` (default), `self`, `host:<host>`, `alias:<NAME>`, `net:<network>` or `ip:<network>` (the router's address on it), optionally negated with `!` **(optional)**
     - `port`: the destination port, as a number, `service:<service>` or `monitoring:<target>` **(optional)**
 - `port_forwards`: a list of WAN port forwards, each with `name`, `interface`, `protocol` (default `tcp`), the external `port`, the `target` (an address as in rules) and `target_port`, plus an optional `natreflection`
+
+### Maintenance
+
+Contains the specifications for the maintenance services that cleanup the machines periodically:
+
+- `nix`, the list of specifications for Nix services:
+    - `max-generations-age`: the maximum age in days of old NixOS generations that can be kept in the system
+    - `min-free`: the minimum size of the nixos cache
+    - max-free: the maximum size of the nixos cache
+- `docker`, the list of specifications for Docker services:
+    - `image-max-age`: the maximum age in hours of docker images that can be kept on the system
+    - `cache-size`: the maximum size in GiB of the docker cache
+- `general`, the specifications of general cleanup options:
+    - `journal-size-limit`: the maximum size in MiB of the systemd journal logs
 
 ## Style
 
