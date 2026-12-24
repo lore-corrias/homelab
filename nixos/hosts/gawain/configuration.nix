@@ -12,7 +12,7 @@
   imports = [
     ./hardware-configuration.nix
     ./host.nix
-    ./prometheus.nix
+    # ./prometheus.nix
   ];
 
   boot.tmp.cleanOnBoot = true;

@@ -1,10 +1,6 @@
 { ... }:
 
 {
-  # Required for the one-time nixos-infect/NIXOS_LUSTRATE conversion.
-  # NixOS 26.05 otherwise defaults to systemd stage 1.
-  boot.initrd.systemd.enable = false;
-
   # OCI gives this VNIC its address via DHCP.
   networking.useDHCP = false;
   networking.interfaces.enp0s6.useDHCP = true;

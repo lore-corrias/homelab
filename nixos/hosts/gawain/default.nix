@@ -10,13 +10,12 @@
   deployment = {
     targetHost = "gawain";
     targetUser = "root";
-    # This is because the Colmena apply command is usually ran from an amd machine,
-    # so it's necessary to have the nixos configuration built on the remote arm machine
-    buildOnTarget = true;
   };
 
   imports = [
     ./configuration.nix
+    ./sops.nix
+    ./tailscale.nix
     sops-nix.nixosModules.sops
   ];
 }

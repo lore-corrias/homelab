@@ -78,6 +78,8 @@ jobs:
             cores    = 2
             min-free = 10737418240   # 10 GiB: start collecting when free space drops below this
             max-free = 32212254720   # 30 GiB: stop once this much is free
+            # Gawain runs on arm
+            extra-platforms = aarch64-linux
 
       - name: Setup Attic cache
         uses: https://github.com/ryanccn/attic-action@v0
