@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule the running of the cleanup service
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

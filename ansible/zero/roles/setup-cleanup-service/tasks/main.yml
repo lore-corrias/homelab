@@ -1,0 +1,29 @@
+---
+- name: Read rootless user information
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ docker.rootless_user }}"
+
+- name: Install the cleanup service
+  ansible.builtin.template:
+    src: "cleanup.service.j2"
+    dest: "/etc/systemd/system/cleanup.service"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the cleanup timer
+  ansible.builtin.copy:
+    src: "cleanup.timer"
+    dest: "/etc/systemd/system/cleanup.timer"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable and start the cleanup timer
+  ansible.builtin.systemd_service:
+    name: "cleanup.timer"
+    state: started
+    enabled: true
+    daemon_reload: true
+

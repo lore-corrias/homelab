@@ -1,0 +1,10 @@
+[Unit]
+Description=Clean up Docker's cache periodically
+After=user@{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}.service
+
+[Service]
+Type=oneshot
+User={{ docker.rootless_user }}
+Environment=DOCKER_HOST=unix:///run/user/{{ ansible_facts.getent_passwd[docker.rootless_user][1] | int }}/docker.sock
+ExecStart=/usr/bin/docker system prune --all --force --filter="until={{ homelab_topology['maintenance']['docker']['image_max_age'] }}"
+ExecStart=/usr/bin/docker builder prune --force --max-used-space="{{ homelab_topology['maintenance']['docker']['cache_size'] }}"

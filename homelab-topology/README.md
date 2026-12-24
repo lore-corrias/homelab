@@ -16,6 +16,7 @@ The topology is split into one file per section. Every consumer reads all the `*
 | `kubernetes.toml` | `kubernetes` |
 | `services.toml` | `services`, `stream_routes` |
 | `firewall.toml` | `firewall` |
+| `maintenance.toml` | `maintenance` |
 
 The merge is shallow: a top-level section must be defined in exactly one file. The NixOS flake (`nixos/flake.nix`) aborts evaluation when two files define the same section, while OpenTofu and Ansible silently keep one of them, so rely on the Nix build in CI to catch mistakes. New files must be tracked by git (at least with `git add --intent-to-add`) before Nix can see them.
 
@@ -138,6 +139,21 @@ Contains the policy of the pfSense router, applied by [`ansible/router`](../ansi
     - `source`, `destination`: `any` (default), `self`, `host:<host>`, `alias:<NAME>`, `net:<network>` or `ip:<network>` (the router's address on it), optionally negated with `!` **(optional)**
     - `port`: the destination port, as a number, `service:<service>` or `monitoring:<target>` **(optional)**
 - `port_forwards`: a list of WAN port forwards, each with `name`, `interface`, `protocol` (default `tcp`), the external `port`, the `target` (an address as in rules) and `target_port`, plus an optional `natreflection`
+
+### Maintenance
+
+Contains the limits used by the periodic cleanup of the machines. Sizes and durations are strings with a unit suffix, since TOML has none:
+
+- `nix`: the cleanup of the Nix store and the bootloader, applied by [`nixos/modules/cleanup.nix`](../nixos/modules/cleanup.nix) on every NixOS node:
+    - `max_generations_age`: generations older than this are deleted by the weekly garbage collection, e.g. `"14d"`
+    - `min_free`: the garbage collection starts when the free disk space drops below this size, in bytes, e.g. `1610612736` (1.5 GiB)
+    - `max_free`: the garbage collection stops once this much disk space is free, in bytes, e.g. `4294967296` (4 GiB)
+    - `bootloader_limit`: the maximum number of entries kept in the bootloader, as a number
+- `docker`: the cleanup of the Docker hosts, never including volumes:
+    - `image_max_age`: unused images older than this are removed, e.g. `"168h"`
+    - `cache_size`: the maximum size of the build cache, e.g. `"2G"`
+- `general`: options valid for every host:
+    - `journal_size_limit`: the maximum size of the systemd journal, e.g. `"300M"`
 
 ## Style
 
