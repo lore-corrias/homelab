@@ -28,6 +28,8 @@
       tags: ["sanoid"]
     - role: setup-docker
       tags: ["docker"]
+    - role: setup-cleanup-service
+      tags: ["cleanup"]
     - role: setup-firewall
       tags:
         - "hardening"
