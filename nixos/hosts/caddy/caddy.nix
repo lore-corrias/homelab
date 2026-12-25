@@ -69,6 +69,10 @@ let
   ) caddyServices;
 in
 {
+  # The metrics site binds the tailnet address, which doesn't exist yet at boot.
+  # Caddy must start anyway: Tailscale reaches Headscale through it.
+  boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
+
   services.caddy = {
     enable = true;
 
@@ -147,23 +151,23 @@ in
       };
 
       # Allow the Prometheus host to reach the metrics port
-      # "http://:2019" = {
-      #   extraConfig = ''
-      #     bind ${homelabTopology.hosts.caddy.vpn_ip}
-      #
-      #     @not_prometheus not remote_ip ${homelabTopology.services.grafana.vpn_ip}
-      #     respond @not_prometheus 403
-      #
-      #     @metrics path /metrics
-      #     handle @metrics {
-      #       reverse_proxy 127.0.0.1:2019 {
-      #         header_up Host localhost:2019
-      #       }
-      #     }
-      #
-      #     respond 404
-      #   '';
-      # };
+      "http://:2019" = {
+        extraConfig = ''
+          bind ${homelabTopology.hosts.caddy.vpn_ip}
+
+          @not_prometheus not remote_ip ${homelabTopology.services.prometheus.vpn_ip}
+          respond @not_prometheus 403
+
+          @metrics path /metrics
+          handle @metrics {
+            reverse_proxy 127.0.0.1:2019 {
+              header_up Host localhost:2019
+            }
+          }
+
+          respond 404
+        '';
+      };
     };
 
     extraConfig = ''

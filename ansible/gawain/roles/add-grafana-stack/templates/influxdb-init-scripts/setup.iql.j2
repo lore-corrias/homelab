@@ -1,9 +1,0 @@
-CREATE DATABASE pfsense;
-CREATE DATABASE proxmox;
-CREATE USER "{{ secrets.influxdb.telegraf.username }}" WITH PASSWORD '{{ secrets.influxdb.telegraf.password }}';
-GRANT ALL ON "pfsense" TO "{{ secrets.influxdb.telegraf.username }}";
-CREATE USER "{{ secrets.influxdb.proxmox.username }}" WITH PASSWORD '{{ secrets.influxdb.proxmox.password }}';
-GRANT ALL ON "proxmox" TO "{{ secrets.influxdb.proxmox.username }}";
-CREATE USER "{{ secrets.influxdb.grafana.username }}" WITH PASSWORD '{{ secrets.influxdb.grafana.password }}';
-GRANT READ ON "pfsense" TO "{{ secrets.influxdb.grafana.username }}";
-GRANT READ ON "proxmox" TO "{{ secrets.influxdb.grafana.username }}";

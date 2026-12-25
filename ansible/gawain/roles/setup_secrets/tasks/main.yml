@@ -1,6 +1,0 @@
----
-- name: Load SOPS-encrypted secrets
-  community.sops.load_vars:
-    file: "{{ playbook_dir }}/secrets/secrets.yaml"
-    name: secrets
-  no_log: true

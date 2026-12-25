@@ -43,7 +43,7 @@ _This is a list of all the devices that are used on the Homelab, together with t
 | ↳ `k8s-worker1` | Kubernetes worker | [Talos](./kubernetes/talos/) |
 | ↳ `k8s-worker2` | Kubernetes worker | [Talos](./kubernetes/talos/) |
 | **Zero** | Raspberry Pi 5 | [Ansible](./ansible/zero/README.md) + doco-cd |
-| **Gawain** | Oracle aarch64, Grafana + Prometheus | [Ansible](./ansible/gawain/README.md) |
+| **Gawain** | Oracle aarch64, Grafana + Prometheus + InfluxDB | [NixOS](./nixos/hosts/gawain/) |
 
 </div>
 

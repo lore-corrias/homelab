@@ -50,7 +50,7 @@ rec {
       nixos-anywhere
       attic-client
 
-      # Ansible: ansible/zero, ansible/gawain, ansible/router
+      # Ansible: ansible/zero, ansible/router
       ansible
       ansible-navigator
       ansible-lint

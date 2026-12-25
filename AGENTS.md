@@ -20,7 +20,7 @@ So when you add a host or service, start with the matching file in `homelab-topo
 
 - **Lancelot**: the Proxmox node. Tofu creates the pfSense router (`router`, whose VLANs, aliases, filter rules and WAN port forwards are then managed by `ansible/router/` from `firewall.toml`, the router's interfaces in `hosts.toml` and a pass rule from Caddy per proxied service; WAN/LAN, outbound NAT, packages and rule order stay manual), the NixOS VMs/LXCs (caddy, docker-vm, forgejo-runner, headscale, llm_vm), a cloud-init bastion on vlan99, and the Talos Kubernetes VMs (`talos-vms.tf`).
 - **Zero**: a Raspberry Pi 5 running Raspbian, managed by `ansible/zero/` (ZFS, Sanoid, exporters, doco-cd). doco-cd deploys the Compose stacks in `docker/zero/`. Immich and Opencloud come from an OCI artifact that `docker-ci.yml` publishes. Forgejo comes from a local git source instead, Forgejo's own bare copy of this repository mounted read-only into doco-cd, so it is listed in `docker/zero/.doco-cd.zero.yml` (the poll entry's `target`; both files are found through `DEPLOY_CONFIG_BASE_DIR=docker/zero`, and the OCI artifact keeps the `docker/zero/` path) instead of `docker/zero/.doco-cd.yml`, and still redeploys when the registry is down; if Forgejo itself breaks, stop doco-cd, start the stack by hand, push the fix, then start doco-cd again. doco-cd's own stack (`docker/zero/dococd/`) comes from the same local source and updates itself (`SELF_UPDATE_ENABLED`): `setup-dococd` writes its host files under `~/doco-cd` (mounted at the same path inside the container) and only starts the container when none runs with self-updates yet. Ansible only prepares their datasets and data directories (`setup-zfs-storage`) and renders the topology values they interpolate (`setup-dococd`).
-- **Gawain**: an Oracle aarch64 machine running the Grafana/Prometheus stack. It has both `ansible/gawain/` and `nixos/hosts/gawain/`.
+- **Gawain**: an Oracle aarch64 machine running NixOS (`nixos/hosts/gawain/`) with Prometheus, Alertmanager, Grafana and InfluxDB. Caddy proxies Grafana and Prometheus over the tailnet; Alloy in the cluster remote-writes through it, and Proxmox and pfSense push to InfluxDB directly. Rules and dashboards are files in the host folder, secrets are in `secrets/monitoring.yaml`, and `influxdb-setup.service` creates the InfluxDB databases and users.
 - **guren**: planned only (`enabled = false`).
 
 ### NixOS / Colmena
@@ -70,7 +70,7 @@ git config core.hooksPath .githooks
 scripts/check-sops-encryption.sh
 ```
 
-Ansible projects are run from inside `ansible/zero/`, `ansible/gawain/` or `ansible/router/`, because `ansible.cfg` and the inventory paths are relative. The entry playbooks are `configure_pi.yml` (zero), `setup_oracle.yml` (gawain) and `configure_router.yml` (router; it connects over SSH through Tailscale and needs `-K` when sudo asks for a password). Collections are listed in `requirements.yml`, and SOPS-encrypted vars are loaded with the `community.sops.sops` vars plugin.
+Ansible projects are run from inside `ansible/zero/` or `ansible/router/`, because `ansible.cfg` and the inventory paths are relative. The entry playbooks are `configure_pi.yml` (zero) and `configure_router.yml` (router; it connects over SSH through Tailscale and needs `-K` when sudo asks for a password). Collections are listed in `requirements.yml`, and SOPS-encrypted vars are loaded with the `community.sops.sops` vars plugin.
 
 ## CI (Forgejo Actions, `.forgejo/workflows/`, run on forgejo-runner)
 

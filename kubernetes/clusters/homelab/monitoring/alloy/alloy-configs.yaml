@@ -27,23 +27,13 @@ data:
       }
     }
 
-    local.file "remote_write_password" {
-      filename  = "/var/run/secrets/remote-write/password"
-      is_secret = true
-    }
-
     prometheus.remote_write "metrics_service" {
       external_labels = {
         cluster = "homelab",
       }
 
       endpoint {
-        url = "https://grafana.tailnet.lorecorrias.dev:9090/api/v1/write"
-
-        basic_auth {
-          username = "alloy"
-          password = local.file.remote_write_password.content
-        }
+        url = "https://prometheus.lorecorrias.dev/api/v1/write"
       }
     }
 

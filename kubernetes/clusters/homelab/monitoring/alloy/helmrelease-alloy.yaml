@@ -58,9 +58,6 @@ spec:
             hostPath:
               path: /dev/net/tun
               type: CharDevice
-          - name: remote-write-credentials
-            secret:
-              secretName: alloy-remote-write-credentials
 
       extraContainers:
         # Alloy shares this container's network namespace but not its Linux
@@ -114,9 +111,6 @@ spec:
         extra:
           - name: alloy-storage
             mountPath: /var/lib/alloy
-          - name: remote-write-credentials
-            mountPath: /var/run/secrets/remote-write
-            readOnly: true
       # The config map will be supplied from another resource
       configMap:
         create: false
