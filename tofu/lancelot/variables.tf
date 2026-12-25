@@ -300,3 +300,9 @@ variable "install-llm-vm-nixos" {
   description = "Boot the NixOS installer ISO rather than the installed Ollama VM disk."
   default     = false
 }
+
+variable "download-images" {
+  type        = bool
+  description = "Manage the Talos, NixOS and bastion images. Enable to create or rebuild a VM that needs one; disabling deletes images that still exist."
+  default     = false
+}

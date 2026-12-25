@@ -63,7 +63,7 @@ resource "proxmox_virtual_environment_vm" "nixos-llm-vm" {
 
   cdrom {
     interface = "ide2"
-    file_id   = var.install-llm-vm-nixos ? proxmox_download_file.nixos-image.id : "none"
+    file_id   = var.install-llm-vm-nixos ? try(proxmox_download_file.nixos-image.id, "${var.proxmox-iso-pool-name}:iso/${var.nixos-iso-filename}") : "none"
   }
 
   network_device {

@@ -13,6 +13,10 @@ resource "proxmox_download_file" "bastion_vm_disk" {
 
   overwrite           = false
   overwrite_unmanaged = false
+
+  lifecycle {
+    enabled = var.download-images
+  }
 }
 
 resource "proxmox_virtual_environment_file" "bastion_cloud_init" {
@@ -59,7 +63,7 @@ resource "proxmox_virtual_environment_vm" "bastion_vm" {
 
   disk {
     datastore_id = var.proxmox-disks-pool-name
-    import_from  = proxmox_download_file.bastion_vm_disk.id
+    import_from  = try(proxmox_download_file.bastion_vm_disk.id, "${var.proxmox-iso-pool-name}:import/${var.bastion-vm-filename}")
 
     interface = "scsi0"
     size      = var.bastion-disk-size
@@ -105,4 +109,10 @@ resource "proxmox_virtual_environment_vm" "bastion_vm" {
 
   # Provides a useful Proxmox serial console for cloud images.
   serial_device {}
+
+  # The image only seeds the disk at creation, so a re-downloaded image must
+  # not touch the existing VM.
+  lifecycle {
+    ignore_changes = [disk[0].import_from]
+  }
 }

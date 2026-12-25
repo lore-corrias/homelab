@@ -9,6 +9,10 @@ resource "proxmox_download_file" "talos-disk-image" {
   checksum                = var.talos-disk-image-checksum
   checksum_algorithm      = "sha256"
   overwrite               = false
+
+  lifecycle {
+    enabled = var.download-images
+  }
 }
 
 # Resource creating the k8s controller with Talos
@@ -47,7 +51,7 @@ resource "proxmox_virtual_environment_vm" "talos-controller-vm" {
   }
 
   disk {
-    file_id     = proxmox_download_file.talos-disk-image.id
+    file_id     = try(proxmox_download_file.talos-disk-image.id, "${var.proxmox-iso-pool-name}:iso/${var.talos-disk-filename}")
     interface   = "scsi0"
     file_format = "raw"
     discard     = "on"
@@ -73,6 +77,12 @@ resource "proxmox_virtual_environment_vm" "talos-controller-vm" {
   tpm_state {
     datastore_id = var.proxmox-disks-pool-name
     version      = "v2.0"
+  }
+
+  # The image only seeds the disk at creation (tuppr handles upgrades), so a
+  # re-downloaded image must not replace the VM.
+  lifecycle {
+    ignore_changes = [disk[0].file_id]
   }
 }
 
@@ -111,7 +121,7 @@ resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
   }
 
   disk {
-    file_id     = proxmox_download_file.talos-disk-image.id
+    file_id     = try(proxmox_download_file.talos-disk-image.id, "${var.proxmox-iso-pool-name}:iso/${var.talos-disk-filename}")
     interface   = "scsi0"
     file_format = "raw"
     iothread    = true
@@ -138,5 +148,10 @@ resource "proxmox_virtual_environment_vm" "talos-worker-vm" {
   tpm_state {
     datastore_id = var.proxmox-disks-pool-name
     version      = "v2.0"
+  }
+
+  # See the controller VM above.
+  lifecycle {
+    ignore_changes = [disk[0].file_id]
   }
 }

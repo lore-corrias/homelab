@@ -9,4 +9,8 @@ resource "proxmox_download_file" "nixos-image" {
   file_name          = var.nixos-iso-filename
   checksum_algorithm = "sha256"
   overwrite          = false
+
+  lifecycle {
+    enabled = var.download-images
+  }
 }
