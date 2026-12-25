@@ -118,6 +118,7 @@ managers = []
 [hosts.gawain]
 enabled = true
 hostname = "gawain"
+vpn_ip = "100.64.0.43"
 colmena_managed = true
 
 [hosts.llm_vm]

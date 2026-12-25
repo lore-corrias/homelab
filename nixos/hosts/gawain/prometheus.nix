@@ -25,7 +25,7 @@ in
     checkConfig = "syntax-only";
 
     ruleFiles = [
-      ./rules/google-cadvisor.yaml
+      # ./rules/google-cadvisor.yaml is off: only docker-vm ran cAdvisor, and it is going away
       ./rules/node_alerts.yaml
       ./rules/node_rules.yaml
       ./rules/smartctl_alerts.yaml
@@ -70,7 +70,7 @@ in
       # The module runs this through envsubst: a literal `$` must be written `$$`
       configuration = {
         route = {
-          receiver = "telegram";
+          receiver = "default";
           group_by = [
             "alertname"
             "host"
@@ -83,21 +83,15 @@ in
 
         receivers = [
           {
-            name = "telegram";
-            telegram_configs = [
+            name = "default";
+            # ntfy runs on this host and formats the payload with ntfy-templates/
+            webhook_configs = [
               {
-                bot_token_file = "${alertmanagerCredentials}/telegram_token";
-                chat_id_file = "${alertmanagerCredentials}/telegram_chat_id";
-                parse_mode = "HTML";
+                url = "http://127.0.0.1:${toString homelabTopology.services.ntfy.port}/alerts?template=homelab";
+                http_config.authorization.credentials_file = "${alertmanagerCredentials}/ntfy_token";
+                # ntfy rejects templated payloads over 32 KB
+                max_alerts = 10;
                 send_resolved = true;
-                message = ''
-                  {{ range .Alerts -}}
-                  <b>[{{ .Status | toUpper }}] {{ .Labels.alertname }}</b>
-                  {{ with .Labels.host }}Host: {{ . }}
-                  {{ end }}{{ with .Labels.device }}Device: {{ . }}
-                  {{ end }}{{ with .Annotations.summary }}{{ . }}
-                  {{ end }}{{ with .Annotations.description }}{{ . }}
-                  {{ end }}{{ end }}'';
               }
             ];
           }
@@ -107,7 +101,6 @@ in
   };
 
   systemd.services.alertmanager.serviceConfig.LoadCredential = [
-    "telegram_token:${secretPath "alertmanager/telegram_token"}"
-    "telegram_chat_id:${secretPath "alertmanager/telegram_chat_id"}"
+    "ntfy_token:${secretPath "alertmanager/ntfy_token"}"
   ];
 }

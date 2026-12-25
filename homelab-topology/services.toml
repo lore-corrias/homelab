@@ -32,5 +32,8 @@ mindwtrapp = { subdomain = "mindwtr", visibility = "tailnet", caddy_target = "ku
 mindwtrcloud = { subdomain = "mindwtr-cloud", visibility = "tailnet", caddy_target = "kubernetes" }
 n8n = { subdomain = "n8n", visibility = "tailnet", caddy_target = "kubernetes" }
 
+# Served on Gawain itself, not by the home Caddy
+ntfy = { subdomain = "ntfy", host = "gawain", port = 2586, caddy_managed = false }
+
 [stream_routes]
 forgejo_ssh = { listen_port = 22222, host = "zero", port = 22222, visibility = "tailnet" }

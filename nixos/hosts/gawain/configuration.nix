@@ -15,6 +15,7 @@
     ./prometheus.nix
     ./grafana.nix
     ./influxdb.nix
+    ./ntfy.nix
   ];
 
   boot.tmp.cleanOnBoot = true;
@@ -32,11 +33,13 @@
         22
       ];
 
-      # Grafana and Prometheus are reached by Caddy, InfluxDB by the pushers
+      # Grafana and Prometheus are reached by Caddy, InfluxDB by the pushers,
+      # ntfy (through the local Caddy) by the phone
       interfaces."tailscale0".allowedTCPPorts = [
         homelabTopology.services.grafana.port
         9090 # Prometheus
         8086 # InfluxDB
+        443 # ntfy
       ];
     };
     # networking.firewall.allowedUDPPorts = [ ... ];

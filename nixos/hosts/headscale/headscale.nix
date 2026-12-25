@@ -67,11 +67,20 @@ in
                 value = homelabTopology.kubernetes.controller.vpn_address;
               }
             ]
+            # Add DNS entry for nfty (exposed on Gawain directly)
+            ++ [
+              {
+                name = "${homelabTopology.services.ntfy.subdomain}.${homelabTopology.site.base_domain}";
+                type = "A";
+                value = homelabTopology.hosts.gawain.vpn_ip;
+              }
+            ]
             ++ lib.mapAttrsToList (k8sWorkerKey: k8sWorkerValues: {
               name = "${homelabTopology.kubernetes.configs.base_worker_hostname}${k8sWorkerKey}.${homelabTopology.site.base_domain}";
               type = "A";
               value = k8sWorkerValues.vpn_address;
             }) homelabTopology.kubernetes.workers;
+
         };
         # This relay is appended to the public DERP map as a low-latency fallback.
         derp.server = {

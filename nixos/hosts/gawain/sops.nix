@@ -55,18 +55,24 @@ in
       };
 
       # Root-owned: systemd reads these for LoadCredential=
-      "alertmanager/telegram_token" = {
+      "alertmanager/ntfy_token" = {
         sopsFile = ./secrets/monitoring.yaml;
         mode = "0400";
 
         restartUnits = [ "alertmanager.service" ];
       };
 
-      "alertmanager/telegram_chat_id" = {
+      "ntfy/env" = {
         sopsFile = ./secrets/monitoring.yaml;
         mode = "0400";
 
-        restartUnits = [ "alertmanager.service" ];
+        restartUnits = [ "ntfy-sh.service" ];
+      };
+
+      # CF_DNS_API_TOKEN=... for the ACME DNS challenge, read by systemd
+      "acme/cloudflare_env" = {
+        sopsFile = ./secrets/monitoring.yaml;
+        mode = "0400";
       };
     };
   };

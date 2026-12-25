@@ -86,3 +86,20 @@
         "for": "10m"
         "labels":
           "severity": "warning"
+      # The counters below never go back down on a worn disk, so these fire on
+      # growth only, and resolve after a day without any
+      - "alert": "SmartNewErrors"
+        "annotations":
+          "description": "{{ $value }} new entries in the SMART error log of {{ $labels.instance }} drive {{ $labels.device }} in 24h."
+          "summary": "New errors in the disk's SMART log in the last 24h"
+        "expr": 'increase(smartctl_device_error_log_count{job="smartctl"}[24h]) > 0'
+        "labels":
+          "severity": "warning"
+      - "alert": "SmartBadSectorsGrowing"
+        "annotations":
+          "description": "{{ $labels.attribute_name }} grew by {{ $value }} on {{ $labels.instance }} drive {{ $labels.device }} in 24h."
+          "summary": "Bad sectors increased in the last 24h: replace the disk"
+        "expr": |
+          delta(smartctl_device_attribute{job="smartctl", attribute_value_type="raw", attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable"}[24h]) > 0
+        "labels":
+          "severity": "critical"
