@@ -13,6 +13,9 @@
     ./hardware-configuration.nix
     ./host.nix
     ./prometheus.nix
+    ./grafana.nix
+    ./influxdb.nix
+    ./ntfy.nix
   ];
 
   boot.tmp.cleanOnBoot = true;
@@ -30,12 +33,14 @@
         22
       ];
 
-      # interfaces."tailscale0".allowedTCPPorts = [
-      #   # Allow SSH connections via Tailscale
-      #   22
-      #   # Allow node exporter connections via Tailscale
-      #   homelabTopology.monitoring.targets.forgejo-runner-node.port
-      # ];
+      # Grafana and Prometheus are reached by Caddy, InfluxDB by the pushers,
+      # ntfy (through the local Caddy) by the phone
+      interfaces."tailscale0".allowedTCPPorts = [
+        homelabTopology.services.grafana.port
+        9090 # Prometheus
+        8086 # InfluxDB
+        443 # ntfy
+      ];
     };
     # networking.firewall.allowedUDPPorts = [ ... ];
     # Or disable the firewall altogether.

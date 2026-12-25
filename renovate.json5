@@ -35,7 +35,7 @@
   "nix": {
     "enabled": true
   },
-  // komodo on docker-vm, the compose stacks deployed by Ansible on zero and gawain,
+  // komodo on docker-vm, the compose stacks deployed by Ansible on zero,
   // and the stacks doco-cd deploys from docker/<host>/
   "docker-compose": {
     "managerFilePatterns": [
@@ -205,12 +205,6 @@
         "kubernetes/infrastructure/**"
       ],
       "pinDigests": false
-    },
-    {
-      "description": "Keep InfluxDB on the 1.x release line",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["docker.io/library/influxdb"],
-      "allowedVersions": "/^1\\./"
     },
     {
       "description": "Automerge non-major updates once CI and the release age check pass",

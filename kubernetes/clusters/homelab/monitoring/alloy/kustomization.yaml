@@ -4,6 +4,5 @@ kind: Kustomization
 resources:
   - ./helmrepo-alloy.yaml
   - ./helmrelease-alloy.yaml
-  - ./alloy-remotewrite-credentials.sops.yaml
   - ./alloy-configs.yaml
   - ./tailscale-sidecar

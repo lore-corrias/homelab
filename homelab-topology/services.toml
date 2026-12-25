@@ -6,7 +6,9 @@ headscale = { subdomain = "vpn", host = "headscale", port = 8080 }
 headplane = { host = "headscale", port = 3000, path_prefix = "/admin" }
 # The webConfigurator serves HTTPS with a self-signed certificate
 router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "tailnet", upstream_scheme = "https", upstream_tls_skip_verify = true }
-grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.16" }
+grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.43" }
+# Also receives Alloy's remote write
+prometheus = { subdomain = "prometheus", host = "gawain", port = 9090, visibility = "tailnet", vpn_ip = "100.64.0.43" }
 cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet" }
 shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet" }
 immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet" }
@@ -29,6 +31,9 @@ deptracker = { subdomain = "dependency-track", visibility = "tailnet", caddy_tar
 mindwtrapp = { subdomain = "mindwtr", visibility = "tailnet", caddy_target = "kubernetes" }
 mindwtrcloud = { subdomain = "mindwtr-cloud", visibility = "tailnet", caddy_target = "kubernetes" }
 n8n = { subdomain = "n8n", visibility = "tailnet", caddy_target = "kubernetes" }
+
+# Served on Gawain itself, not by the home Caddy
+ntfy = { subdomain = "ntfy", host = "gawain", port = 2586, caddy_managed = false }
 
 [stream_routes]
 forgejo_ssh = { listen_port = 22222, host = "zero", port = 22222, visibility = "tailnet" }

@@ -103,12 +103,12 @@ in
       dst = to "tag:metrics" [ 8086 ];
     }
 
-    # Allow k8s' Alloy to reach Prometheus on Gawain
+    # Allow k8s' Alloy to push to Prometheus through Caddy
     {
       action = "accept";
       src = [ "tag:alloy" ];
       proto = "tcp";
-      dst = to "tag:metrics" [ 9090 ];
+      dst = to "caddy" [ https ];
     }
 
     # Allow internal containers to reach Caddy
@@ -138,12 +138,15 @@ in
       dst = to "tag:nixos" [ 22 ];
     }
 
-    # The reverse proxy can access metrics to the Grafana port
+    # The reverse proxy can reach Grafana and Prometheus
     {
       action = "accept";
       src = [ "tag:reverse-proxy" ];
       proto = "tcp";
-      dst = to "tag:metrics" [ 3000 ];
+      dst = to "tag:metrics" [
+        3000
+        9090
+      ];
     }
 
     # Administrators can access every TCP/UDP port on tagged infrastructure.

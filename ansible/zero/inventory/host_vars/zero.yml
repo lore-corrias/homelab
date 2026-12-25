@@ -15,7 +15,7 @@ setup_zfs_exporter_checksum: >-
 setup_zfs_exporter_pools:
   - "{{ zfs['pool_name'] }}"
 setup_zfs_exporter_port: >-
-  {{ homelab_topology['monitoring']['targets']['zero']['port'] }}
+  {{ homelab_topology['monitoring']['targets']['zero-zfs']['port'] }}
 
 setup_smartctl_exporter_checksum: >-
   27353b3adca7f54dd486417412041a17260709c724ea63f5138df2612ecf4299

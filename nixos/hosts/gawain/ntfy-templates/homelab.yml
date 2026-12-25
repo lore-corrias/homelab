@@ -1,0 +1,28 @@
+# ntfy message template for Alertmanager's webhook payload (`?template=homelab`)
+title: |
+  {{- $critical := false }}
+  {{- range .alerts }}{{ if and (eq .status "firing") (eq (toString .labels.severity) "critical") }}{{ $critical = true }}{{ end }}{{ end }}
+  {{- if eq .status "resolved" }}✅ Resolved: {{ else if $critical }}🔴 {{ else }}🟡 {{ end }}
+  {{- .groupLabels.alertname }}
+  {{- if .groupLabels.host }} · {{ .groupLabels.host }}
+  {{- else if .commonLabels.instance }} · {{ regexReplaceAll "(\\.tailnet\\.[a-z.]+)?(:[0-9]+)?$" .commonLabels.instance "" }}
+  {{- end }}
+  {{- if gt (len .alerts) 1 }} ({{ len .alerts }}){{ end }}
+message: |
+  {{- $status := .status }}
+  {{- range .alerts }}
+  {{ if and (eq $status "firing") (eq .status "resolved") }}✅ {{ end }}
+  {{- if .annotations.summary }}{{ regexReplaceAll "\\.tailnet\\.[a-z.]+(:[0-9]+)?" (regexReplaceAll "\\s*\\(instance [^)]*\\)" .annotations.summary "") "" }}{{ else }}{{ .labels.alertname }}{{ end }}
+  {{- if .labels.device }}
+  Device: {{ .labels.device }}{{ end }}
+  {{- if .labels.mountpoint }}
+  Mount: {{ .labels.mountpoint }}{{ end }}
+  {{- if .labels.name }}
+  Container: {{ .labels.name }}{{ end }}
+  {{ end }}
+  {{- if .truncatedAlerts }}
+  … and {{ .truncatedAlerts }} more{{ end }}
+priority: |
+  {{- $priority := 3 }}
+  {{- range .alerts }}{{ if and (eq .status "firing") (eq (toString .labels.severity) "critical") }}{{ $priority = 5 }}{{ end }}{{ end }}
+  {{- if eq .status "resolved" }}2{{ else }}{{ $priority }}{{ end }}
