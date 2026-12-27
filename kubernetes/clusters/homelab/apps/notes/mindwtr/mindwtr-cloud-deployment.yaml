@@ -27,7 +27,7 @@ spec:
                   key: MINDWTR_CLOUD_AUTH_TOKENS
             - name: MINDWTR_CLOUD_CORS_ORIGIN
               value: https://mindwtr.lorecorrias.dev
-          image: ghcr.io/dongdongbh/mindwtr-cloud:1.4.0@sha256:ff23be4466b4a2b1f2e488f70e0c39a454ee9e60414798e5e7040ece2cb3ad33
+          image: ghcr.io/dongdongbh/mindwtr-cloud:1.4.1@sha256:8c2c65b537582af7450f19347ceea181d5cd263b1afcbfa165e164b7862dca06
           name: mindwtr-cloud
           ports:
             - containerPort: 8787
