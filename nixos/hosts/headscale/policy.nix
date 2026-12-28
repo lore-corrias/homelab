@@ -104,6 +104,25 @@ in
       dst = to "tag:nixos" scrapedPorts;
     }
 
+    # Blackbox probes: the services behind Caddy and Traefik, and a ping per host
+    {
+      action = "accept";
+      src = [ "tag:metrics" ];
+      proto = "tcp";
+      dst = to "caddy" [ https ] ++ to "tag:k8s-ingress" [ https ];
+    }
+    {
+      action = "accept";
+      src = [ "tag:metrics" ];
+      proto = "icmp";
+      dst = [
+        "tag:internal:*"
+        "tag:nixos:*"
+        "caddy:*"
+        "router:*"
+      ];
+    }
+
     # Allow push metrics systems to connect to the external VPS (influxdb)
     {
       action = "accept";

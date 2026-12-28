@@ -47,6 +47,7 @@ in
     scrapeConfigs = [
       (localJob "prometheus" config.services.prometheus.port)
       (localJob "alertmanager" config.services.prometheus.alertmanager.port)
+      (localJob "blackbox-exporter" config.services.prometheus.exporters.blackbox.port)
       (
         localJob "grafana" homelabTopology.services.grafana.port
         // {

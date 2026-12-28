@@ -55,6 +55,12 @@ name = "Allow reaching the firewall's DNS from Tailscale"
 protocol = "tcp/udp"
 port = 53
 
+[[firewall.rules]]
+interface = "Tailscale"
+name = "Allow pinging the router from Tailscale"
+protocol = "icmp"
+destination = "self"
+
 # Ansible manages the router over SSH via the tailnet; Headscale's ACLs restrict
 # who can reach the router there.
 [[firewall.rules]]
