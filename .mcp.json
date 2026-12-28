@@ -1,0 +1,46 @@
+{
+  "mcpServers": {
+    "nixos": {
+      "command": "uvx",
+      "args": [
+        "mcp-nixos@3.2.2"
+      ]
+    },
+    "opentofu": {
+      "type": "http",
+      "url": "https://mcp.opentofu.org/mcp"
+    },
+    "grafana": {
+      "command": "sh",
+      "args": [
+        "-c",
+        ". \"$HOME/.config/homelab-mcp/tokens.env\" && export GRAFANA_SERVICE_ACCOUNT_TOKEN=\"$GRAFANA_TOKEN\" && exec uvx mcp-grafana@2.10.0 --disable-write --usage-stats=disabled"
+      ],
+      "env": {
+        "GRAFANA_URL": "https://grafana.lorecorrias.dev"
+      }
+    },
+    "proxmox": {
+      "command": "sh",
+      "args": [
+        "-c",
+        ". \"$HOME/.config/homelab-mcp/tokens.env\" && export PROXMOX_TOKEN_VALUE=\"$PROXMOX_TOKEN\" && exec uvx proxmox-mcp-server@1.4.4"
+      ],
+      "env": {
+        "PROXMOX_HOST": "pve.lorecorrias.dev",
+        "PROXMOX_PORT": "443",
+        "PROXMOX_VERIFY_SSL": "1",
+        "PROXMOX_USER": "claude-mcp@pve",
+        "PROXMOX_TOKEN_NAME": "readonly",
+        "PROXMOX_READ_ONLY": "true"
+      }
+    },
+    "forgejo": {
+      "command": "sh",
+      "args": [
+        "-c",
+        ". \"$HOME/.config/homelab-mcp/tokens.env\" && export FORGEJO_ACCESS_TOKEN=\"$FORGEJO_TOKEN\" && exec forgejo-mcp --transport stdio --url https://git.lorecorrias.dev"
+      ]
+    }
+  }
+}
