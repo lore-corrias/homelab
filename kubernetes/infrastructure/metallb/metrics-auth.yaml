@@ -1,0 +1,18 @@
+---
+# MetalLB asks the API server to check the token of whoever scrapes its
+# metrics, but its manifest doesn't give it permission to ask.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: metallb-metrics-auth
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: controller
+    namespace: metallb-system
+  - kind: ServiceAccount
+    name: speaker
+    namespace: metallb-system
