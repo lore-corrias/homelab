@@ -28,6 +28,7 @@ in
       # ./rules/google-cadvisor.yaml is off: only docker-vm ran cAdvisor, and it is going away
       ./rules/node_alerts.yaml
       ./rules/node_rules.yaml
+      ./rules/service_alerts.yaml
       ./rules/smartctl_alerts.yaml
     ];
 

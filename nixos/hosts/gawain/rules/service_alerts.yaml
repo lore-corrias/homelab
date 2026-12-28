@@ -1,0 +1,58 @@
+# Availability of the scraped services. Add a target in
+# homelab-topology/monitoring.toml and TargetDown covers it automatically.
+groups:
+  - name: services
+    rules:
+      # docker-vm is excluded because it is going away: drop the matcher together
+      # with its targets in monitoring.toml.
+      # Forgejo is scraped through its own tailnet node, so its alert also fires
+      # when only the tailscale sidecar is broken.
+      - alert: TargetDown
+        expr: up{host!="dockervm"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} is down (instance {{ $labels.instance }})"
+          description: "Prometheus has not been able to scrape {{ $labels.job }} on {{ $labels.instance }} for 5 minutes."
+
+      # The exporter can answer while Headscale itself does not
+      - alert: HeadscaleDown
+        expr: headscale_up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Headscale is down (instance {{ $labels.instance }})"
+          description: "The Headscale exporter is up but cannot reach Headscale."
+
+      # 0 is ONLINE, any other value is a degraded, faulted or unavailable pool
+      - alert: ZfsPoolUnhealthy
+        expr: zfs_pool_health != 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ZFS pool {{ $labels.pool }} is not healthy (instance {{ $labels.instance }})"
+          description: "Pool {{ $labels.pool }} is no longer ONLINE (state {{ $value }}). Check it with `zpool status {{ $labels.pool }}`."
+
+      # A stack's counter only appears with its first error, which increase() misses
+      - alert: DocoCdDeploymentFailed
+        expr: |
+          increase(doco_cd_deployment_errors_total[15m]) > 0
+            or (doco_cd_deployment_errors_total > 0 unless doco_cd_deployment_errors_total offset 15m)
+        labels:
+          severity: warning
+        annotations:
+          summary: "doco-cd failed to deploy {{ $labels.deployment }}"
+          description: "A deployment of {{ $labels.deployment }} from {{ $labels.repository }} failed in the last 15 minutes."
+
+      # Polls run every few minutes: ignore a short registry outage
+      - alert: DocoCdPollFailing
+        expr: increase(doco_cd_poll_errors_total[15m]) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "doco-cd cannot poll {{ $labels.repository }}"
+          description: "Polling {{ $labels.repository }} has kept failing for 30 minutes, so its stacks are not being updated."
