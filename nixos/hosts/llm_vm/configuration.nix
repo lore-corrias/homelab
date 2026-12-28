@@ -49,6 +49,9 @@ in
       interfaces."tailscale0".allowedTCPPorts = [
         # Allow SSH connections via Tailscale
         22
+        # Allow node and GPU exporter connections via Tailscale
+        homelabTopology.monitoring.targets.llm-vm-node.port
+        homelabTopology.monitoring.targets.llm-vm-gpu.port
       ];
 
       # LibreChat and LiteLLM, reached by Caddy through pfSense
@@ -132,6 +135,12 @@ in
     # refuses to talk to a loaded kernel module of another version, so the GPU
     # stops working until a reboot: rebootIfStale below handles it
     package = config.boot.kernelPackages.nvidiaPackages.stable;
+  };
+
+  # GPU usage, VRAM, temperature and power, read through nvidia-smi
+  services.prometheus.exporters.nvidia-gpu = {
+    enable = true;
+    port = homelabTopology.monitoring.targets.llm-vm-gpu.port;
   };
 
   # Reboot the host after a deploy bumped the nvidia drivers' versions

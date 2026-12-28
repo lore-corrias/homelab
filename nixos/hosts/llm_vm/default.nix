@@ -1,6 +1,8 @@
 {
   sops-nix,
   disko,
+  topology,
+  mkNodeExporter,
   ...
 }:
 {
@@ -10,6 +12,7 @@
   };
 
   imports = [
+    (mkNodeExporter topology.monitoring.targets.llm-vm-node.port)
     ./configuration.nix
     disko.nixosModules.disko
     sops-nix.nixosModules.sops

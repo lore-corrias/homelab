@@ -95,6 +95,15 @@ in
       dst = to "tag:internal" scrapedPorts;
     }
 
+    # The same for the NixOS hosts. The LLM VM runs downloaded models and code, so it
+    # stays out of `tag:internal`, which would also let it reach Caddy and InfluxDB.
+    {
+      action = "accept";
+      src = [ "tag:metrics" ];
+      proto = "tcp";
+      dst = to "tag:nixos" scrapedPorts;
+    }
+
     # Allow push metrics systems to connect to the external VPS (influxdb)
     {
       action = "accept";
