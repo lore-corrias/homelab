@@ -23,6 +23,24 @@ let
 
   # Alertmanager runs as a dynamic user, so systemd hands it the secrets
   alertmanagerCredentials = "/run/credentials/alertmanager.service";
+
+  hostname = host: homelabTopology.hosts.${host}.hostname;
+
+  # Critical alerts are sent at once, one notification per host and device
+  critical = {
+    matchers = [ ''severity="critical"'' ];
+    group_by = [
+      "alertname"
+      "host"
+      "device"
+    ];
+    group_wait = "10s";
+    group_interval = "2m";
+    repeat_interval = "4h";
+  };
+
+  # tuppr's window in kubernetes/infrastructure/tuppr/upgrades/
+  clusterMaintenance = "cluster-maintenance";
 in
 {
   services.prometheus = {
@@ -30,14 +48,24 @@ in
 
     globalConfig.scrape_interval = homelabTopology.monitoring.scrape_interval;
 
-    # Alloy pushes the cluster metrics
-    extraFlags = [ "--web.enable-remote-write-receiver" ];
+    # Set explicitly: the 15 days default is dropped once a size limit is set
+    retentionTime = "15d";
+
+    extraFlags = [
+      # Alloy pushes the cluster metrics
+      "--web.enable-remote-write-receiver"
+      # Normal use is 3-4 GB. PrometheusTSDBSizeHigh warns at 80%.
+      "--storage.tsdb.retention.size=10GB"
+    ];
 
     # The Forgejo token only exists on the running machine, not in the build sandbox
     checkConfig = "syntax-only";
 
     ruleFiles = [
       # ./rules/google-cadvisor.yaml is off: only docker-vm ran cAdvisor, and it is going away
+      ./rules/kubernetes_alerts.yaml
+      ./rules/lancelot_alerts.yaml
+      ./rules/monitoring_alerts.yaml
       ./rules/node_alerts.yaml
       ./rules/node_rules.yaml
       ./rules/service_alerts.yaml
@@ -95,17 +123,96 @@ in
 
       # The module runs this through envsubst: a literal `$` must be written `$$`
       configuration = {
+        # Anything that is not critical is grouped and repeated once a day
         route = {
           receiver = "default";
-          group_by = [
-            "alertname"
-            "host"
-            "device"
+          group_by = [ "alertname" ];
+          group_wait = "2m";
+          group_interval = "30m";
+          repeat_interval = "24h";
+
+          routes = [
+            {
+              matchers = [ ''cluster="homelab"'' ];
+              mute_time_intervals = [ clusterMaintenance ];
+              # Child routes don't inherit the mute
+              routes = [ (critical // { mute_time_intervals = [ clusterMaintenance ]; }) ];
+            }
+            critical
           ];
-          group_wait = "30s";
-          group_interval = "5m";
-          repeat_interval = "4h";
         };
+
+        # The nodes restart one by one. What still fires at the end is sent then.
+        time_intervals = [
+          {
+            name = clusterMaintenance;
+            time_intervals = [
+              {
+                weekdays = [ "sunday" ];
+                times = [
+                  {
+                    start_time = "04:00";
+                    end_time = "08:00";
+                  }
+                ];
+                location = homelabTopology.site.time_zone;
+              }
+            ];
+          }
+        ];
+
+        # Only send the cause, not what it takes down
+        inhibit_rules = [
+          # A host and everything on it
+          {
+            source_matchers = [ ''alertname="HostDown"'' ];
+            target_matchers = [
+              ''alertname!="HostDown"''
+              ''host!=""''
+            ];
+            equal = [ "host" ];
+          }
+          # The router: every host but Lancelot and Gawain is behind it
+          {
+            source_matchers = [
+              ''alertname="HostDown"''
+              ''host="${hostname "router"}"''
+            ];
+            target_matchers = [
+              ''host!~"${hostname "router"}|${hostname "lancelot"}|${hostname "gawain"}"''
+              ''alertname=~"HostDown|TargetDown|ServiceDown"''
+            ];
+          }
+          {
+            source_matchers = [
+              ''alertname="HostDown"''
+              ''host="${hostname "router"}"''
+            ];
+            target_matchers = [ ''cluster="homelab"'' ];
+          }
+          # Caddy, in front of every service but ntfy
+          {
+            source_matchers = [
+              ''alertname="HostDown"''
+              ''host="${hostname "caddy"}"''
+            ];
+            target_matchers = [
+              ''alertname="ServiceDown"''
+              ''service!="ntfy"''
+            ];
+          }
+          # The two levels of the same alert
+          {
+            source_matchers = [ ''severity="critical"'' ];
+            target_matchers = [ ''severity=~"warning|info"'' ];
+            equal = [
+              "alertname"
+              "instance"
+              "device"
+              "mountpoint"
+            ];
+          }
+        ];
 
         receivers = [
           {

@@ -34,10 +34,10 @@
   - "alert": "NodeFilesystemAlmostOutOfSpace"
     "annotations":
       "description": "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left."
-      "summary": "Filesystem has less than 5% space left."
+      "summary": "Filesystem has less than 15% space left."
     "expr": |
       (
-        node_filesystem_avail_bytes{job="node",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node",fstype!="",mountpoint!=""} * 100 < 5
+        node_filesystem_avail_bytes{job="node",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node",fstype!="",mountpoint!=""} * 100 < 15
       and
         node_filesystem_readonly{job="node",fstype!="",mountpoint!=""} == 0
       )
@@ -47,10 +47,10 @@
   - "alert": "NodeFilesystemAlmostOutOfSpace"
     "annotations":
       "description": "Filesystem on {{ $labels.device }}, mounted on {{ $labels.mountpoint }}, at {{ $labels.instance }} has only {{ printf \"%.2f\" $value }}% available space left."
-      "summary": "Filesystem has less than 3% space left."
+      "summary": "Filesystem has less than 5% space left."
     "expr": |
       (
-        node_filesystem_avail_bytes{job="node",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node",fstype!="",mountpoint!=""} * 100 < 3
+        node_filesystem_avail_bytes{job="node",fstype!="",mountpoint!=""} / node_filesystem_size_bytes{job="node",fstype!="",mountpoint!=""} * 100 < 5
       and
         node_filesystem_readonly{job="node",fstype!="",mountpoint!=""} == 0
       )
@@ -233,7 +233,7 @@
         This might indicate this instance resources saturation and can cause it becoming unresponsive.
       "summary": "System saturated, load per core is very high."
     "expr": |
-      node_load1{job="node"}
+      node_load1{job="node", virt!="lxc"}
       / count without (cpu, mode) (node_cpu_seconds_total{job="node", mode="idle"}) > 2
     "for": "15m"
     "labels":
@@ -254,8 +254,27 @@
       "description": |
         Memory is filling up at {{ $labels.instance }}, has been above 90% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%.
       "summary": "Host is running out of memory."
+    # The second half is pfSense: FreeBSD has no MemAvailable, and the ZFS cache can be freed
     "expr": |
       100 - (node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"} * 100) > 90
+      or
+      100 - (
+        (node_memory_free_bytes{job="node"} + node_memory_inactive_bytes{job="node"} + node_zfs_arcstats_size_bytes{job="node"})
+        / node_memory_size_bytes{job="node"} * 100
+      ) > 90
+    "for": "15m"
+    "labels":
+      "severity": "warning"
+  - "alert": "NodeSwapHighUtilization"
+    "annotations":
+      "description": |
+        Swap at {{ $labels.instance }} has been above 80% for the last 15 minutes, is currently at {{ printf "%.2f" $value }}%.
+      "summary": "Host is running out of swap."
+    # Hosts without swap give 0/0 = NaN, which never matches. The second half is pfSense.
+    "expr": |
+      100 - (node_memory_SwapFree_bytes{job="node"} / node_memory_SwapTotal_bytes{job="node"} * 100) > 80
+      or
+      node_memory_swap_used_bytes{job="node"} / node_memory_swap_size_bytes{job="node"} * 100 > 80
     "for": "15m"
     "labels":
       "severity": "warning"
@@ -266,7 +285,7 @@
         This symptom might indicate disk saturation.
       "summary": "Disk IO queue is high."
     "expr": |
-      rate(node_disk_io_time_weighted_seconds_total{job="node", device!=""}[5m]) > 10
+      rate(node_disk_io_time_weighted_seconds_total{job="node", virt!="lxc", device!=""}[5m]) > 10
     "for": "30m"
     "labels":
       "severity": "warning"

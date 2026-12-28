@@ -16,6 +16,7 @@
     ./blackbox.nix
     ./grafana.nix
     ./influxdb.nix
+    ./proxmox.nix
     ./ntfy.nix
   ];
 

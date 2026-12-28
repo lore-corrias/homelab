@@ -1,0 +1,46 @@
+# Proxmox (see proxmox.nix) and the pfSense router
+groups:
+  - name: lancelot
+    rules:
+      # Every guest is meant to run, except templates. Delete or exclude the ones
+      # you stop for good.
+      - alert: ProxmoxGuestDown
+        expr: proxmox_guest_uptime_seconds{template!="1"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.guest }} is stopped"
+          description: "Guest {{ $labels.vmid }} ({{ $labels.type }}) on Lancelot has not been running for 5 minutes."
+
+      - alert: ProxmoxStorageLow
+        expr: proxmox_storage_used_bytes / proxmox_storage_total_bytes > 0.85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Proxmox storage {{ $labels.storage }} is almost full"
+          description: "{{ $value | humanizePercentage }} of {{ $labels.storage }} is used."
+
+      # The two alerts above need this data
+      - alert: ProxmoxMetricsMissing
+        expr: absent(proxmox_guest_uptime_seconds)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Proxmox is not sending metrics"
+          description: "InfluxDB has received nothing from Lancelot for 15 minutes."
+
+      # FreeBSD's node-exporter doesn't export the link state, so look for an
+      # interface that went silent. Some VLANs are always almost idle: skip them.
+      - alert: PfsenseInterfaceDown
+        expr: |
+          rate(node_network_receive_packets_total{host="router", device=~"vtnet.*"}[5m]) == 0
+            and rate(node_network_receive_packets_total{host="router", device=~"vtnet.*"}[1d]) > 1
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Router interface {{ $labels.device }} receives nothing"
+          description: "{{ $labels.device }} normally carries traffic, but has not received a packet for 10 minutes."
