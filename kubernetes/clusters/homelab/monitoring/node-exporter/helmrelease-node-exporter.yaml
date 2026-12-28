@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: node-exporter
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: prometheus-node-exporter
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: monitoring
+      version: 6.0.1
+
+  install:
+    remediation:
+      retries: 3
+
+  upgrade:
+    remediation:
+      retries: 3
+
+  values:
+    # Alloy scrapes every pod with this label
+    podLabels:
+      monitoring.${BASE_DOMAIN}/scrape: "true"
+
+    service:
+      # The pod uses the node's network: listen on its VLAN 10 address only,
+      # not on the tailnet one
+      listenOnAllInterfaces: false

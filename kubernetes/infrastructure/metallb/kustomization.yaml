@@ -5,5 +5,6 @@ namespace: metallb-system
 resources:
   - github.com/metallb/metallb/config/native?ref=v0.16.1
   - ./vlan10-l2.yaml
+  - ./metrics-auth.yaml
   # Uncomment for testing MetalLb with an Nginx pod
   # - ./test/

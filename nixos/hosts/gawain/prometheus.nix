@@ -7,6 +7,18 @@
 let
   targetsByJob = lib.groupBy (target: target.job) (lib.attrValues homelabTopology.monitoring.targets);
 
+  # The monitoring stack itself, scraped over loopback. It stays out of the
+  # topology, whose target ports are also opened in the Headscale policy.
+  localJob = job: port: {
+    job_name = job;
+    static_configs = [
+      {
+        targets = [ "localhost:${toString port}" ];
+        labels.host = homelabTopology.hosts.gawain.hostname;
+      }
+    ];
+  };
+
   secretPath = name: config.sops.secrets.${name}.path;
 
   # Alertmanager runs as a dynamic user, so systemd hands it the secrets
@@ -33,10 +45,22 @@ in
     ];
 
     scrapeConfigs = [
-      {
-        job_name = "prometheus";
-        static_configs = [ { targets = [ "localhost:${toString config.services.prometheus.port}" ]; } ];
-      }
+      (localJob "prometheus" config.services.prometheus.port)
+      (localJob "alertmanager" config.services.prometheus.alertmanager.port)
+      (
+        localJob "grafana" homelabTopology.services.grafana.port
+        // {
+          # Most of Grafana's ~7600 series are histogram buckets, only useful
+          # for latency percentiles
+          metric_relabel_configs = [
+            {
+              source_labels = [ "__name__" ];
+              regex = ".+_bucket";
+              action = "drop";
+            }
+          ];
+        }
+      )
     ]
     ++ lib.mapAttrsToList (
       job: targets:

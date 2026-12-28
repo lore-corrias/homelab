@@ -14,14 +14,14 @@ worker_index = 1
 cpu_cores = 4
 memory_size = 8192
 disk_size = 100
-vpn_address = "100.64.0.41"
+vpn_address = "100.64.0.4"
 
 [kubernetes.workers.worker2]
 worker_index = 2
 cpu_cores = 4
 memory_size = 8192
 disk_size = 100
-vpn_address = "100.64.0.21"
+vpn_address = "100.64.0.2"
 
 [kubernetes.load_balancer]
 address = "192.168.10.254"

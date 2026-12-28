@@ -3,12 +3,10 @@
 groups:
   - name: services
     rules:
-      # docker-vm is excluded because it is going away: drop the matcher together
-      # with its targets in monitoring.toml.
       # Forgejo is scraped through its own tailnet node, so its alert also fires
       # when only the tailscale sidecar is broken.
       - alert: TargetDown
-        expr: up{host!="dockervm"} == 0
+        expr: up == 0
         for: 5m
         labels:
           severity: critical

@@ -4,4 +4,7 @@ kind: Kustomization
 
 resources:
   - ./namespace.yaml
+  - ./helmrepo-prometheus-community.yaml
   - ./alloy
+  - ./kube-state-metrics
+  - ./node-exporter

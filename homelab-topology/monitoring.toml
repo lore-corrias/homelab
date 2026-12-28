@@ -8,18 +8,6 @@ job = "headscale"
 address = "headscale.tailnet.lorecorrias.dev"
 port = 9250
 
-[monitoring.targets.docker-vm-node]
-job = "node"
-address = "docker-vm.tailnet.lorecorrias.dev"
-port = 9100
-labels = { site = "lancelot", host = "dockervm", role = "docker" }
-
-[monitoring.targets.docker-vm-cadvisor]
-job = "cadvisor"
-address = "docker-vm.tailnet.lorecorrias.dev"
-port = 8080
-labels = { site = "lancelot", host = "dockervm", role = "docker" }
-
 [monitoring.targets.forgejo-runner-node]
 job = "node"
 address = "forgejo-runner.tailnet.lorecorrias.dev"
@@ -37,6 +25,24 @@ job = "node"
 address = "caddy.tailnet.lorecorrias.dev"
 port = 9100
 labels = { site = "lancelot", host = "nixos-caddy", role = "reverse-proxy" }
+
+[monitoring.targets.llm-vm-node]
+job = "node"
+address = "llm-vm.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "lancelot", host = "llm-vm", role = "llm" }
+
+[monitoring.targets.llm-vm-gpu]
+job = "nvidia-gpu"
+address = "llm-vm.tailnet.lorecorrias.dev"
+port = 9835
+labels = { site = "lancelot", host = "llm-vm", role = "llm" }
+
+[monitoring.targets.gawain-node]
+job = "node"
+address = "gawain.tailnet.lorecorrias.dev"
+port = 9100
+labels = { site = "oracle", host = "gawain", role = "monitoring" }
 
 [monitoring.targets.forgejo]
 job = "forgejo"

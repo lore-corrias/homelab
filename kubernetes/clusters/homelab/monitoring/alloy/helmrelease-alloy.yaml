@@ -129,6 +129,16 @@ spec:
         seccompProfile:
           type: RuntimeDefault
 
+    rbac:
+      # Replaces the chart's defaults, which also let Alloy read every Secret
+      # in the cluster. Its token is sent to the kubelets without verifying
+      # their certificate. The node rules stay in the default clusterRules.
+      rules:
+        # discovery.kubernetes "pods"
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["get", "list", "watch"]
+
     global:
       podSecurityContext:
         fsGroup: 473
