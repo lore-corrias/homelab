@@ -116,6 +116,35 @@ source = "net:vlan10"
 destination = "host:caddy"
 port = 80
 
+# Direct Tailscale connections from the CI runner and the Kubernetes nodes to Caddy,
+# which would otherwise be relayed by Headscale's DERP. 41641 is tailscaled's default port.
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow direct Tailscale connections from VLAN 10 to Caddy"
+protocol = "udp"
+source = "net:vlan10"
+destination = "host:caddy"
+port = 41641
+
+# Same for the devices on the home network, which sit on the router's WAN side: they reach
+# Traefik and the hosts on this VLAN over the tailnet, not through Caddy.
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow direct Tailscale connections from VLAN 10 to the home network"
+protocol = "udp"
+source = "net:vlan10"
+destination = "net:wan"
+port = 41641
+
+# CI deploys the LLM VM over the tailnet
+[[firewall.rules]]
+interface = "vlan10"
+name = "Allow direct Tailscale connections from the CI runner to the LLM VM"
+protocol = "udp"
+source = "host:forgejo-runner"
+destination = "host:llm_vm"
+port = 41641
+
 [[firewall.rules]]
 interface = "vlan10"
 name = "Allow Zero to the router's Iperf server"
@@ -234,6 +263,16 @@ name = "Allow Caddy to reach the internet (UDP)"
 protocol = "udp"
 source = "host:caddy"
 destination = "!alias:PRIVATE_NETWORKS"
+
+# Devices on the home network sit on the router's WAN side with a private address, which
+# the rule above excludes: without this one their Tailscale connections are relayed by DERP.
+[[firewall.rules]]
+interface = "vlan30"
+name = "Allow direct Tailscale connections from Caddy to the home network"
+protocol = "udp"
+source = "host:caddy"
+destination = "net:wan"
+port = 41641
 
 # ============================= VLAN 40 (LLM VM) =============================
 # This VM runs downloaded models and code, so its egress is limited to downloads
