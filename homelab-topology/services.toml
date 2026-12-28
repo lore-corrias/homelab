@@ -1,39 +1,42 @@
 [services]
+# Gawain probes https://<subdomain><probe_path> of each service, unless `probe` is
+# false: docker-vm is off on purpose, and flux_receiver only answers to webhooks.
+
 # Exposed through Caddy
-komodo = { subdomain = "komodo", host = "docker-vm", port = 9120, visibility = "tailnet" }
-forgejo = { subdomain = "git", host = "zero", port = 3000, visibility = "tailnet" }
-headscale = { subdomain = "vpn", host = "headscale", port = 8080 }
+komodo = { subdomain = "komodo", host = "docker-vm", port = 9120, visibility = "tailnet", probe = false }
+forgejo = { subdomain = "git", host = "zero", port = 3000, visibility = "tailnet", probe_path = "/api/healthz" }
+headscale = { subdomain = "vpn", host = "headscale", port = 8080, probe_path = "/health" }
 headplane = { host = "headscale", port = 3000, path_prefix = "/admin" }
 # The webConfigurator serves HTTPS with a self-signed certificate
 router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "tailnet", upstream_scheme = "https", upstream_tls_skip_verify = true }
-grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.43" }
+grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.43", probe_path = "/api/health" }
 # Also receives Alloy's remote write
-prometheus = { subdomain = "prometheus", host = "gawain", port = 9090, visibility = "tailnet", vpn_ip = "100.64.0.43" }
-cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet" }
-shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet" }
-immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet" }
-dococd = { subdomain = "doco-cd", host = "zero", port = 8080, visibility = "tailnet" }
+prometheus = { subdomain = "prometheus", host = "gawain", port = 9090, visibility = "tailnet", vpn_ip = "100.64.0.43", probe_path = "/-/healthy" }
+cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet", probe = false }
+shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet", probe = false }
+immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet", probe_path = "/api/server/config" }
+dococd = { subdomain = "doco-cd", host = "zero", port = 8080, visibility = "tailnet", probe_path = "/v1/health" }
 opencloud = { subdomain = "cloud", host = "zero", port = 9200, visibility = "tailnet" }
 atticd = { subdomain = "atticd", host = "forgejo-runner", port = 8080, visibility = "tailnet" }
-chat = { subdomain = "chat", host = "llm_vm", visibility = "tailnet", port = 8080 }
-llm = { subdomain = "llm", host = "llm_vm", visibility = "tailnet", port = 4000 }
+chat = { subdomain = "chat", host = "llm_vm", visibility = "tailnet", port = 8080, probe_path = "/health" }
+llm = { subdomain = "llm", host = "llm_vm", visibility = "tailnet", port = 4000, probe_path = "/health/readiness" }
 proxmox = { subdomain = "pve", host = "lancelot", visibility = "tailnet", port = 8006, upstream_scheme = "https", upstream_tls_skip_verify = true }
-kanidm = { subdomain = "idm", host = "headscale", port = 8443, upstream_scheme = "https", upstream_tls_ca = "kanidm/kanidm-ca.pem" }
+kanidm = { subdomain = "idm", host = "headscale", port = 8443, upstream_scheme = "https", upstream_tls_ca = "kanidm/kanidm-ca.pem", probe_path = "/status" }
 
 # Exposed through Traefik in Kubernetes
 longhorn = { subdomain = "longhorn", visibility = "tailnet", caddy_target = "kubernetes" }
 whoami = { subdomain = "whoami", visibility = "tailnet", caddy_target = "kubernetes" }
 fluxoperator = { subdomain = "flux", visibility = "tailnet", caddy_target = "kubernetes" }
-flux_receiver = { subdomain = "flux-receiver", visibility = "tailnet", caddy_target = "kubernetes" }
-karakeep = { subdomain = "karakeep", visibility = "tailnet", caddy_target = "kubernetes" }
-rss = { subdomain = "rss", visibility = "tailnet", caddy_target = "kubernetes" }
-deptracker = { subdomain = "dependency-track", visibility = "tailnet", caddy_target = "kubernetes" }
+flux_receiver = { subdomain = "flux-receiver", visibility = "tailnet", caddy_target = "kubernetes", probe = false }
+karakeep = { subdomain = "karakeep", visibility = "tailnet", caddy_target = "kubernetes", probe_path = "/api/health" }
+rss = { subdomain = "rss", visibility = "tailnet", caddy_target = "kubernetes", probe_path = "/healthcheck" }
+deptracker = { subdomain = "dependency-track", visibility = "tailnet", caddy_target = "kubernetes", probe_path = "/api/version" }
 mindwtrapp = { subdomain = "mindwtr", visibility = "tailnet", caddy_target = "kubernetes" }
-mindwtrcloud = { subdomain = "mindwtr-cloud", visibility = "tailnet", caddy_target = "kubernetes" }
-n8n = { subdomain = "n8n", visibility = "tailnet", caddy_target = "kubernetes" }
+mindwtrcloud = { subdomain = "mindwtr-cloud", visibility = "tailnet", caddy_target = "kubernetes", probe_path = "/health" }
+n8n = { subdomain = "n8n", visibility = "tailnet", caddy_target = "kubernetes", probe_path = "/healthz" }
 
 # Served on Gawain itself, not by the home Caddy
-ntfy = { subdomain = "ntfy", host = "gawain", port = 2586, caddy_managed = false }
+ntfy = { subdomain = "ntfy", host = "gawain", port = 2586, caddy_managed = false, probe_path = "/v1/health" }
 
 [stream_routes]
 forgejo_ssh = { listen_port = 22222, host = "zero", port = 22222, visibility = "tailnet" }

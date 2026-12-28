@@ -13,6 +13,7 @@
     ./hardware-configuration.nix
     ./host.nix
     ./prometheus.nix
+    ./blackbox.nix
     ./grafana.nix
     ./influxdb.nix
     ./ntfy.nix

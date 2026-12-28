@@ -14,12 +14,13 @@ discovery.kubernetes "pods" {
 }
 
 // Discover the cluster components' pods. They don't carry the scrape label:
-// Talos manages CoreDNS, and Traefik's pod has other ports too.
+// Talos manages CoreDNS, and Traefik's and Dependency-Track's pods have
+// other ports too.
 discovery.kubernetes "system_pods" {
   role = "pod"
 
   namespaces {
-    names = ["longhorn-system", "flux-system", "traefik", "kube-system", "metallb-system"]
+    names = ["longhorn-system", "flux-system", "traefik", "kube-system", "metallb-system", "dependency-tracker"]
   }
 }
 
@@ -74,7 +75,7 @@ discovery.relabel "system_pods" {
       "__meta_kubernetes_pod_container_name",
       "__meta_kubernetes_pod_container_port_name",
     ]
-    regex         = "longhorn-system;longhorn-manager;manager|flux-system;manager;http-prom|traefik;traefik;metrics|kube-system;coredns;metrics"
+    regex         = "longhorn-system;longhorn-manager;manager|flux-system;manager;http-prom|traefik;traefik;metrics|kube-system;coredns;metrics|dependency-tracker;api-server;management"
   }
 
   rule {
@@ -88,6 +89,14 @@ discovery.relabel "system_pods" {
     regex         = "flux-system"
     target_label  = "job"
     replacement   = "flux"
+  }
+
+  // Its container is called "api-server", too close to Kubernetes' "apiserver"
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "dependency-tracker"
+    target_label  = "job"
+    replacement   = "dependency-track"
   }
 
   rule {
@@ -181,7 +190,7 @@ prometheus.scrape "kubelet" {
 prometheus.scrape "cadvisor" {
   job_name          = "cadvisor"
   targets           = discovery.kubernetes.nodes.targets
-  forward_to        = [prometheus.relabel.drop_buckets.receiver]
+  forward_to        = [prometheus.relabel.cadvisor.receiver]
   scrape_interval   = "30s"
   scheme            = "https"
   metrics_path      = "/metrics/cadvisor"
@@ -193,7 +202,7 @@ prometheus.scrape "cadvisor" {
   }
 }
 
-// Longhorn, Flux, Traefik and CoreDNS
+// Longhorn, Flux, Traefik, CoreDNS and Dependency-Track
 prometheus.scrape "system_pods" {
   targets         = discovery.relabel.system_pods.output
   forward_to      = [prometheus.relabel.drop_buckets.receiver]
@@ -231,6 +240,33 @@ prometheus.scrape "etcd" {
   targets         = discovery.relabel.etcd.output
   forward_to      = [prometheus.relabel.drop_buckets.receiver]
   scrape_interval = "30s"
+}
+
+// cAdvisor exports far more series than we use
+prometheus.relabel "cadvisor" {
+  forward_to = [prometheus.remote_write.metrics_service.receiver]
+
+  // Totals of pods and system groups, which have no container name. The
+  // network metrics never have one, so [^n] keeps them.
+  rule {
+    action        = "drop"
+    source_labels = ["container", "__name__"]
+    regex         = ";container_[^n].+"
+  }
+
+  // The nodes' own interfaces, already covered by node-exporter
+  rule {
+    action        = "drop"
+    source_labels = ["interface"]
+    regex         = "(bond|cni|dummy|ens|flannel|ip6tnl|sit|teql|tunl|veth).*"
+  }
+
+  // Details that no rule or dashboard uses
+  rule {
+    action        = "drop"
+    source_labels = ["__name__"]
+    regex         = "container_(blkio_device_usage_total|creation_time_seconds|health_state|memory_(events|failures|file|pgscan|pgsteal|workingset_refault)_.+|sockets|spec_memory_(reservation|swap)_limit_bytes|threads_max|ulimits_soft)"
+  }
 }
 
 // Drop histogram buckets: they add many series and no rule or dashboard uses them

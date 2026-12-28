@@ -3,6 +3,17 @@
 [monitoring]
 scrape_interval = "30s"
 
+# Hosts pinged from Gawain over the tailnet, keyed as in hosts.toml. Bastion and
+# docker-vm are not on the tailnet.
+[monitoring.ping]
+lancelot = "pve.tailnet.lorecorrias.dev"
+zero = "zero.tailnet.lorecorrias.dev"
+router = "router.tailnet.lorecorrias.dev"
+caddy = "caddy.tailnet.lorecorrias.dev"
+headscale = "headscale.tailnet.lorecorrias.dev"
+forgejo-runner = "forgejo-runner.tailnet.lorecorrias.dev"
+llm_vm = "llm-vm.tailnet.lorecorrias.dev"
+
 [monitoring.targets.headscale]
 job = "headscale"
 address = "headscale.tailnet.lorecorrias.dev"

@@ -47,6 +47,7 @@ Contains the values required for grafana + prometheus to scrape monitoring from 
     - `port`: the port reachable by Prometheus to scrape metrics
     - `scheme`: the scheme used by Prometheus to scrape metrics. Defaults to `http` **(optional)**
     - `labels`: an optional map of labels added in the Prometheus job to identify results
+- `ping.<host_name>`: the tailnet name Gawain's Blackbox exporter pings for a host. `hosts.<host_name>` must exist
 
 ### Proxmox
 
@@ -102,6 +103,8 @@ Contains the definition of the services under the homelab hosts:
     - `vpn_ip`: a Tailscale address Caddy proxies to instead of the host's primary address **(optional)**
     - `upstream_scheme`: the scheme Caddy uses to connect to the service, `http` or `https`. Defaults to `http` **(optional)**
     - `upstream_tls_skip_verify`: set to `true` to skip verifying the service's TLS certificate, e.g. when it is self-signed. Only meaningful with `upstream_scheme = "https"`. Defaults to `false` **(optional)**
+    - `probe`: set to `false` to keep Gawain's Blackbox exporter from probing the service. Defaults to `true` for services with a `subdomain` **(optional)**
+    - `probe_path`: the path the probe requests over HTTPS, which must answer with a 2xx status. Defaults to `/` **(optional)**
     - `path_prefix`: a path under which the service is served on another service's domain **(optional)**
 
 ### Stream routes
