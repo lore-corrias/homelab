@@ -1,0 +1,6 @@
+# Serve etcd's metrics for Alloy. The endpoint has no login, so listen on the
+# node's VLAN 10 address only, not on the tailnet one.
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: http://192.168.10.200:2381
