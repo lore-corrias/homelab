@@ -42,7 +42,14 @@ services:
     container_name: forgejo
     user: 1000:1000
     restart: always
-    network_mode: service:tailscale
+    # Forgejo owns the network and the tailscale sidecar joins it, never the other
+    # way around: when Headscale restarts the sidecar can exit, and a Forgejo
+    # attached to the sidecar's network would stay cut off until restarted
+    networks:
+      - backend
+    ports:
+      - "${HOST_ADDRESS:?}:${FORGEJO_PORT:?}:3000"
+      - "${HOST_ADDRESS:?}:${FORGEJO_SSH_PORT:?}:${FORGEJO_SSH_PORT:?}"
     environment:
       USER_UID: "1000"
       USER_GID: "1000"
@@ -99,15 +106,12 @@ services:
       TS_STATE_DIR: /var/lib/tailscale
       TS_USERSPACE: "false"
       TS_ACCEPT_DNS: "false"
-    # Ports must be published in the sidecar container, Forgejo shares its network
-    ports:
-      - "${HOST_ADDRESS:?}:${FORGEJO_PORT:?}:3000"
-      - "${HOST_ADDRESS:?}:${FORGEJO_SSH_PORT:?}:${FORGEJO_SSH_PORT:?}"
+    # Only provides the "git" tailnet node, inside Forgejo's network. If Forgejo is
+    # restarted on its own (not through Compose), restart this container too
+    network_mode: service:server
     volumes:
       - tailscale_state:/var/lib/tailscale
       - /dev/net/tun:/dev/net/tun
-    networks:
-      - backend
     cap_add:
       - net_admin
       - sys_module
