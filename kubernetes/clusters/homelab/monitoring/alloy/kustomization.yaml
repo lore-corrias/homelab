@@ -1,8 +1,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+configMapGenerator:
+  - name: alloy-config
+    namespace: monitoring
+    files:
+      # The key the HelmRelease reads (alloy.configMap.key)
+      - content=config.alloy
+    options:
+      # Kustomize can't update the name inside the HelmRelease's values.
+      # The chart's config reloader picks up changes without a new name.
+      disableNameSuffixHash: true
+
 resources:
   - ./helmrepo-alloy.yaml
   - ./helmrelease-alloy.yaml
-  - ./alloy-configs.yaml
   - ./tailscale-sidecar
