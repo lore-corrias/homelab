@@ -1,0 +1,61 @@
+# The monitoring stack itself: Prometheus, Alertmanager and Alloy
+groups:
+  - name: monitoring
+    rules:
+      # When Alloy dies its own `up` disappears with it, so TargetDown never sees
+      # it. Not filtered by `instance`, which changes when the pod moves.
+      - alert: AlloyDown
+        expr: absent(up{job="integrations/self"})
+        for: 10m
+        labels:
+          severity: critical
+          cluster: homelab
+        annotations:
+          summary: "Alloy is not sending metrics"
+          description: "Nothing has arrived from Alloy for 10 minutes, so no Kubernetes alert can fire."
+
+      # Samples Alloy gave up on. Retries are normal; in a full outage this metric
+      # does not arrive either, and AlloyDown fires instead.
+      - alert: PrometheusRemoteWriteFailing
+        expr: rate(prometheus_remote_storage_samples_failed_total{job="integrations/self"}[5m]) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alloy is losing samples"
+          description: "Remote write to {{ $labels.url }} is dropping {{ $value | humanize }} samples per second."
+
+      - alert: PrometheusRuleEvaluationFailures
+        expr: increase(prometheus_rule_evaluation_failures_total{job="prometheus"}[5m]) > 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus cannot evaluate some rules"
+          description: "Rules in {{ $labels.rule_group }} are failing, so their alerts cannot fire."
+
+      # Only reaches the phone when some notifications still get through. A dead
+      # ntfy has to be noticed from outside.
+      - alert: AlertmanagerNotificationsFailing
+        expr: |
+          rate(alertmanager_notifications_failed_total{job="alertmanager"}[15m])
+            / rate(alertmanager_notifications_total{job="alertmanager"}[15m]) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Alertmanager cannot deliver notifications"
+          description: "{{ $value | humanizePercentage }} of the {{ $labels.integration }} notifications are failing."
+
+      # The size limit counts the WAL too. At the limit Prometheus deletes its
+      # oldest blocks early. The metric is 0 when no limit is set.
+      - alert: PrometheusTSDBSizeHigh
+        expr: |
+          (prometheus_tsdb_storage_blocks_bytes{job="prometheus"} + prometheus_tsdb_wal_storage_size_bytes{job="prometheus"})
+            / (prometheus_tsdb_retention_limit_bytes{job="prometheus"} > 0) > 0.8
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "The Prometheus database is almost at its size limit"
+          description: "It uses {{ $value | humanizePercentage }} of the limit. Past it, history is deleted early."

@@ -1,0 +1,190 @@
+# The Talos cluster, from the metrics Alloy pushes. All of these go silent when
+# Alloy stops, which AlloyDown covers.
+groups:
+  - name: kubernetes
+    # Some expressions drop it. Alertmanager mutes this label during maintenance.
+    labels:
+      cluster: homelab
+    rules:
+      - alert: KubeNodeNotReady
+        expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node {{ $labels.node }} is not ready"
+          description: "Kubernetes has not seen {{ $labels.node }} as Ready for 10 minutes."
+
+      - alert: KubePodCrashLooping
+        expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) >= 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} is crash looping"
+          description: "Container {{ $labels.container }} keeps crashing right after it starts."
+
+      # Restarts too far apart to end up in CrashLoopBackOff. cAdvisor can't count
+      # them: each restart is a new container with its own series.
+      - alert: ContainerRestarting
+        expr: increase(kube_pod_container_status_restarts_total[1h]) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarts often"
+          description: "Container {{ $labels.container }} restarted {{ $value | humanize }} times in the last hour."
+
+      # Containers without a limit report 0
+      - alert: ContainerHighMemory
+        expr: |
+          max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+            / (max by (namespace, pod, container) (container_spec_memory_limit_bytes{container!=""}) > 0) > 0.9
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} is close to its memory limit"
+          description: "Container {{ $labels.container }} uses {{ $value | humanizePercentage }} of its limit and is killed when it reaches it."
+
+      # The pods of finished jobs are never ready
+      - alert: KubePodNotReady
+        expr: |
+          kube_pod_status_ready{condition="true"} == 0
+            unless on (namespace, pod) kube_pod_status_phase{phase=~"Succeeded|Failed"} == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.pod }} is not ready"
+          description: "The pod has not been ready for 15 minutes."
+
+      - alert: KubeDeploymentReplicasMismatch
+        expr: kube_deployment_spec_replicas != kube_deployment_status_replicas_available
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.namespace }}/{{ $labels.deployment }} is missing replicas"
+          description: "The number of available replicas has not matched the deployment for 15 minutes."
+
+      # Kubernetes keeps the last failed job around, so only count a failure that
+      # no later run has fixed
+      - alert: KubeCronJobFailed
+        expr: |
+          max by (namespace, cronjob) (
+            label_replace(
+              kube_job_status_start_time and on (namespace, job_name) kube_job_failed{condition="true"} == 1,
+              "cronjob", "$1", "job_name", "(.+)-[0-9]+"
+            )
+          ) > on (namespace, cronjob) max by (namespace, cronjob) (kube_cronjob_status_last_successful_time)
+        labels:
+          severity: warning
+        annotations:
+          summary: "CronJob {{ $labels.namespace }}/{{ $labels.cronjob }} failed"
+          description: "Its latest run failed and none has succeeded since."
+
+      - alert: KubePVCFillingUp
+        expr: kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.15
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is filling up"
+          description: "Only {{ $value | humanizePercentage }} of the space is left."
+
+      # From the Flux operator. Reconciliations are briefly not ready while they run.
+      - alert: FluxReconciliationFailing
+        expr: flux_resource_info{kind=~"Kustomization|HelmRelease|OCIRepository|HelmRepository|HelmChart", ready="False", suspended!="True"} == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Flux cannot reconcile {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }}"
+          description: "It has not been ready for 15 minutes: {{ $labels.reason }}."
+
+      # Missing a replica. This also blocks the Talos upgrades, whose health check
+      # wants every attached volume healthy.
+      - alert: LonghornVolumeDegraded
+        expr: longhorn_volume_robustness{state="degraded"} == 1
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is degraded"
+          description: "The volume still works, but has been missing a replica for 30 minutes."
+
+      - alert: LonghornVolumeFaulted
+        expr: longhorn_volume_robustness{state="faulted"} == 1
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Longhorn volume {{ $labels.pvc_namespace }}/{{ $labels.pvc }} is faulted"
+          description: "No replica is usable, so the volume is down."
+
+      # Longhorn stops placing replicas on a disk with less than 25% free
+      - alert: LonghornNodeStorageLow
+        expr: longhorn_disk_status{condition="schedulable"} == 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Longhorn cannot place replicas on {{ $labels.node }}"
+          description: "Disk {{ $labels.disk }} is not schedulable: {{ $labels.condition_reason }}."
+
+      - alert: EtcdNoLeader
+        expr: etcd_server_has_leader == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "etcd on {{ $labels.instance }} has no leader"
+          description: "The Kubernetes API cannot save any change."
+
+      # The average, as Alloy drops the histogram buckets. Normally around 6 ms.
+      - alert: EtcdHighCommitLatency
+        expr: |
+          rate(etcd_disk_backend_commit_duration_seconds_sum[5m])
+            / rate(etcd_disk_backend_commit_duration_seconds_count[5m]) > 0.05
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "etcd on {{ $labels.instance }} is slow to write"
+          description: "A commit takes {{ $value | humanizeDuration }} on average. Check the disk of the control plane."
+
+      # Same thresholds as CaddyHigh5xx
+      - alert: TraefikHigh5xx
+        expr: |
+          sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[10m]))
+            / sum by (service) (rate(traefik_service_requests_total[10m])) > 0.05
+          and sum by (service) (rate(traefik_service_requests_total[10m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} is answering with many 5xx errors"
+          description: "{{ $value | humanizePercentage }} of its requests through Traefik failed in the last 10 minutes."
+
+      - alert: TalosUpgradeFailed
+        expr: |
+          max by (name) (tuppr_talos_upgrade_phase{phase="Failed"}) == 1
+            or max by (name) (tuppr_kubernetes_upgrade_phase{phase="Failed"}) == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The cluster upgrade {{ $labels.name }} has failed"
+          description: "Check the TalosUpgrade and KubernetesUpgrade resources."
+
+      # Any phase between waiting for the window and completion. The window is 4 hours.
+      - alert: TalosUpgradeStuck
+        expr: |
+          max by (name) (tuppr_talos_upgrade_phase{phase!~"Completed|MaintenanceWindow|Failed"}) == 1
+            or max by (name) (tuppr_kubernetes_upgrade_phase{phase!~"Completed|MaintenanceWindow|Failed"}) == 1
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "The cluster upgrade {{ $labels.name }} is stuck"
+          description: "It has been running for 2 hours. A degraded Longhorn volume is a common cause."

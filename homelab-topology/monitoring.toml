@@ -19,17 +19,19 @@ job = "headscale"
 address = "headscale.tailnet.lorecorrias.dev"
 port = 9250
 
+# `virt = "lxc"` marks the containers: they report the load and disk I/O of
+# Lancelot, so the alerts on those skip them.
 [monitoring.targets.forgejo-runner-node]
 job = "node"
 address = "forgejo-runner.tailnet.lorecorrias.dev"
 port = 9100
-labels = { site = "lancelot", host = "nixos-forgejo-runner", role = "runner" }
+labels = { site = "lancelot", host = "nixos-forgejo-runner", role = "runner", virt = "lxc" }
 
 [monitoring.targets.headscale-node]
 job = "node"
 address = "headscale.tailnet.lorecorrias.dev"
 port = 9100
-labels = { site = "lancelot", host = "nixos-headscale", role = "vpn" }
+labels = { site = "lancelot", host = "nixos-headscale", role = "vpn", virt = "lxc" }
 
 [monitoring.targets.caddy-node]
 job = "node"
@@ -61,9 +63,10 @@ address = "git.tailnet.lorecorrias.dev"
 port = 3000
 
 [monitoring.targets.pfsense]
-job = "pfsense-node"
+job = "node"
 address = "router.tailnet.lorecorrias.dev"
 port = 9100
+labels = { host = "router" }
 
 [monitoring.targets.zero]
 job = "node"

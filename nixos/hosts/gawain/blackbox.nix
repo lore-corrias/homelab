@@ -79,7 +79,14 @@ in
         interval = "60s";
         targets = lib.mapAttrsToList (name: service: {
           targets = [ "https://${topologyHelpers.getServiceDomain service}${service.probe_path or "/"}" ];
-          labels.service = name;
+          # Alertmanager uses these to tell which host or cluster a service needs
+          labels = {
+            service = name;
+          }
+          // lib.optionalAttrs (service ? host) {
+            host = homelabTopology.hosts.${service.host}.hostname;
+          }
+          // lib.optionalAttrs ((service.caddy_target or "") == "kubernetes") { cluster = "homelab"; };
         }) probedServices;
       })
       (probeJob {

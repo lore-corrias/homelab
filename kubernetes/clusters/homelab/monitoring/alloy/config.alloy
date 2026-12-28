@@ -20,7 +20,7 @@ discovery.kubernetes "system_pods" {
   role = "pod"
 
   namespaces {
-    names = ["longhorn-system", "flux-system", "traefik", "kube-system", "metallb-system", "dependency-tracker"]
+    names = ["longhorn-system", "flux-system", "traefik", "kube-system", "metallb-system", "dependency-tracker", "system-upgrade"]
   }
 }
 
@@ -75,7 +75,7 @@ discovery.relabel "system_pods" {
       "__meta_kubernetes_pod_container_name",
       "__meta_kubernetes_pod_container_port_name",
     ]
-    regex         = "longhorn-system;longhorn-manager;manager|flux-system;manager;http-prom|traefik;traefik;metrics|kube-system;coredns;metrics|dependency-tracker;api-server;management"
+    regex         = "longhorn-system;longhorn-manager;manager|flux-system;manager;(http-prom|http-metrics)|traefik;traefik;metrics|kube-system;coredns;metrics|dependency-tracker;api-server;management|system-upgrade;manager;metrics"
   }
 
   rule {
@@ -83,7 +83,7 @@ discovery.relabel "system_pods" {
     target_label  = "job"
   }
 
-  // Every Flux controller's container is called "manager"
+  // Every Flux controller's container is called "manager", and the operator's too
   rule {
     source_labels = ["__meta_kubernetes_namespace"]
     regex         = "flux-system"
@@ -97,6 +97,14 @@ discovery.relabel "system_pods" {
     regex         = "dependency-tracker"
     target_label  = "job"
     replacement   = "dependency-track"
+  }
+
+  // tuppr's container is called "manager" too
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "system-upgrade"
+    target_label  = "job"
+    replacement   = "tuppr"
   }
 
   rule {
@@ -202,7 +210,7 @@ prometheus.scrape "cadvisor" {
   }
 }
 
-// Longhorn, Flux, Traefik, CoreDNS and Dependency-Track
+// Longhorn, Flux, Traefik, CoreDNS, Dependency-Track and tuppr
 prometheus.scrape "system_pods" {
   targets         = discovery.relabel.system_pods.output
   forward_to      = [prometheus.relabel.drop_buckets.receiver]
