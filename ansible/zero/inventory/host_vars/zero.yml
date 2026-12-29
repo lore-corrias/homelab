@@ -1,10 +1,9 @@
 ---
 # Configurations for the ZFS pool
 zfs:
-  # Labels of the disks composing the RAID 1 pool
-  pool_disks_labels:
-    - "/dev/disk/by-id/ata-REDACTED_DISK_1"
-    - "/dev/disk/by-id/ata-REDACTED_DISK_2"
+  # Labels of the disks composing the RAID 1 pool. They contain the serial
+  # numbers, so they are kept in secrets/secrets.yaml (see setup_secrets)
+  pool_disks_labels: "{{ secrets.zfs.pool_disks_labels }}"
   pool_name: storage
   mountpoint: "/storage"
   # Runs a scrub once a month, every sunday at 05:30
