@@ -1,0 +1,13 @@
+# ntfy message template for Forgejo's "workflow run failure" webhook (`?template=forgejo`).
+# Forgejo can't filter these by branch, so only failures on main make a sound: the
+# others get the lowest priority. Without a run it is Forgejo's test delivery.
+title: |
+  {{- if .run }}❌ {{ .run.workflow_id }} failed · {{ .run.prettyref }}
+  {{- else }}Forgejo webhook test{{ end }}
+message: |
+  {{- if .run }}{{ .run.title }}
+  {{ .run.html_url }}
+  {{- else }}Forgejo can reach ntfy.{{ end }}
+priority: |
+  {{- if .run }}{{ if eq .run.prettyref "main" }}3{{ else }}1{{ end }}
+  {{- else }}3{{ end }}

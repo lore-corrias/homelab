@@ -123,12 +123,16 @@ in
       ];
     }
 
-    # Allow push metrics systems to connect to the external VPS (influxdb)
+    # Allow push metrics systems to connect to the external VPS (influxdb), and
+    # Forgejo to send its webhooks to ntfy there (https)
     {
       action = "accept";
       src = [ "tag:internal" ];
       proto = "tcp";
-      dst = to "tag:metrics" [ 8086 ];
+      dst = to "tag:metrics" [
+        https
+        8086
+      ];
     }
 
     # Allow k8s' Alloy to push to Prometheus through Caddy
