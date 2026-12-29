@@ -1626,6 +1626,133 @@
             }
           }
         }
+      },
+      "panel-21": {
+        "kind": "Panel",
+        "spec": {
+          "id": 21,
+          "title": "Bad Sectors",
+          "description": "Raw SMART counters. Anything above 0 is damage, and growth means the disk is failing.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "prometheus"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max(smartctl_device_attribute{instance=~\"$node\", device=~\"$disk\", attribute_value_type=\"raw\", attribute_name=~\"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable\"} * on(instance, device) group_left(interface,serial_number,model_name) smartctl_device{interface=~\"$type\",serial_number=~\"$serial_number\",model_name=~\"$device_model\"}) by (instance,device,model_name,attribute_name)",
+                        "format": "time_series",
+                        "instant": false,
+                        "interval": "1m",
+                        "intervalFactor": 1,
+                        "legendFormat": "{{device}} {{model_name}} {{attribute_name}}"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.6",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [
+                    "lastNotNull",
+                    "max"
+                  ],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1650,6 +1777,19 @@
             "spec": {
               "x": 0,
               "y": 12,
+              "width": 24,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-21"
+              }
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 20,
               "width": 13,
               "height": 10,
               "element": {
@@ -1662,7 +1802,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 13,
-              "y": 12,
+              "y": 20,
               "width": 5,
               "height": 4,
               "element": {
@@ -1675,7 +1815,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 18,
-              "y": 12,
+              "y": 20,
               "width": 6,
               "height": 4,
               "element": {
@@ -1688,7 +1828,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 13,
-              "y": 16,
+              "y": 24,
               "width": 4,
               "height": 8,
               "element": {
@@ -1701,7 +1841,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 17,
-              "y": 16,
+              "y": 24,
               "width": 3,
               "height": 8,
               "element": {
@@ -1714,7 +1854,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 20,
-              "y": 16,
+              "y": 24,
               "width": 4,
               "height": 8,
               "element": {
@@ -1727,7 +1867,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 22,
+              "y": 30,
               "width": 13,
               "height": 6,
               "element": {
@@ -1740,7 +1880,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 13,
-              "y": 24,
+              "y": 32,
               "width": 11,
               "height": 4,
               "element": {
@@ -1753,7 +1893,7 @@
             "kind": "GridLayoutItem",
             "spec": {
               "x": 0,
-              "y": 28,
+              "y": 36,
               "width": 24,
               "height": 11,
               "element": {

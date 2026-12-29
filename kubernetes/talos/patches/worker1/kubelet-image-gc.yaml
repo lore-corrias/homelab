@@ -1,0 +1,8 @@
+# Longhorn shares this disk and stops placing replicas when less than 25% is
+# free. The kubelet only removes unused images at 85% used by default, which is
+# too late, so start at 70% and clean down to 60%.
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  imageGCHighThresholdPercent: 70
+  imageGCLowThresholdPercent: 60

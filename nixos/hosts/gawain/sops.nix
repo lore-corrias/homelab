@@ -62,6 +62,15 @@ in
         restartUnits = [ "alertmanager.service" ];
       };
 
+      # The Watchdog's ping URL: whoever has it can fake the pings
+      "alertmanager/healthchecks_url" = {
+        sopsFile = ./secrets/monitoring.yaml;
+        key = "healthckeck_url";
+        mode = "0400";
+
+        restartUnits = [ "alertmanager.service" ];
+      };
+
       "ntfy/env" = {
         sopsFile = ./secrets/monitoring.yaml;
         mode = "0400";

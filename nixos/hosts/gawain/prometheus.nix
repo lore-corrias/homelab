@@ -132,6 +132,14 @@ in
           repeat_interval = "24h";
 
           routes = [
+            # Always firing: healthchecks.io raises the alarm when the pings stop
+            {
+              receiver = "watchdog";
+              matchers = [ ''alertname="Watchdog"'' ];
+              group_wait = "0s";
+              group_interval = "1m";
+              repeat_interval = "5m";
+            }
             {
               matchers = [ ''cluster="homelab"'' ];
               mute_time_intervals = [ clusterMaintenance ];
@@ -222,9 +230,19 @@ in
               {
                 url = "http://127.0.0.1:${toString homelabTopology.services.ntfy.port}/alerts?template=homelab";
                 http_config.authorization.credentials_file = "${alertmanagerCredentials}/ntfy_token";
-                # ntfy rejects templated payloads over 32 KB
+                # ntfy rejects templated payloads over 128 KB
                 max_alerts = 10;
                 send_resolved = true;
+              }
+            ];
+          }
+          {
+            name = "watchdog";
+            webhook_configs = [
+              {
+                url_file = "${alertmanagerCredentials}/healthchecks_url";
+                # A resolved Watchdog would count as one more ping
+                send_resolved = false;
               }
             ];
           }
@@ -235,5 +253,6 @@ in
 
   systemd.services.alertmanager.serviceConfig.LoadCredential = [
     "ntfy_token:${secretPath "alertmanager/ntfy_token"}"
+    "healthchecks_url:${secretPath "alertmanager/healthchecks_url"}"
   ];
 }
