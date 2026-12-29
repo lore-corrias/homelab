@@ -16,7 +16,7 @@
     ./blackbox.nix
     ./grafana.nix
     ./influxdb.nix
-    ./proxmox.nix
+    ./json-exporter.nix
     ./ntfy.nix
     ./kromgo.nix
   ];

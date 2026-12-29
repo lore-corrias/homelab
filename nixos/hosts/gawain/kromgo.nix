@@ -32,6 +32,22 @@ let
       colorExpr = ''"grey"'';
     };
 
+  # The result of a Forgejo workflow's last run on main (see json-exporter.nix).
+  # Forgejo has its own badges, but only the tailnet reaches them.
+  workflowBadge =
+    {
+      id,
+      title,
+      workflow,
+    }:
+    {
+      inherit id title;
+      # Drops the host label, which the JSON output would show
+      query = ''max by (status) (forgejo_workflow_last_run{workflow="${workflow}"})'';
+      valueExpr = ''labels[?"status"].orValue("unknown")'';
+      colorExpr = ''labels[?"status"].orValue("") == "success" ? "green" : "red"'';
+    };
+
   configFile = (pkgs.formats.yaml { }).generate "kromgo.yaml" {
     # The home page would list every badge
     gallery.enabled = false;
@@ -65,6 +81,23 @@ let
         # Watchdog always fires. Without alerts, count() returns nothing instead of 0
         query = ''count(ALERTS{alertstate="firing",alertname!="Watchdog"}) or vector(0)'';
         colorExpr = ''colorScale(result, [1.0, 5.0], ["green", "orange", "red"])'';
+      }
+    ]
+    ++ map workflowBadge [
+      {
+        id = "ci-nixos";
+        title = "NixOS fleet";
+        workflow = "nix-ci";
+      }
+      {
+        id = "ci-flux";
+        title = "Flux manifests";
+        workflow = "flux-ci";
+      }
+      {
+        id = "ci-docker";
+        title = "Docker stacks";
+        workflow = "docker-ci";
       }
     ]
     # The tools in the README that report their version to Prometheus

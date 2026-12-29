@@ -1,10 +1,13 @@
-# Turns the state Proxmox pushes to InfluxDB into Prometheus metrics, as
-# Prometheus rules can't query InfluxDB. The exporter runs on loopback.
+# Turns JSON answers into Prometheus metrics: the state Proxmox pushes to InfluxDB,
+# as Prometheus rules can't query InfluxDB, and the results of the Forgejo workflows,
+# for the README badges (see kromgo.nix). Both share one exporter, on loopback,
+# because it reads a single configuration file.
 {
   config,
   lib,
   pkgs,
   homelabTopology,
+  topologyHelpers,
   ...
 }:
 let
@@ -12,11 +15,20 @@ let
   unit = "prometheus-json-exporter";
   credentials = "/run/credentials/${unit}.service";
 
+  forgejo = homelabTopology.services.forgejo;
+
   # One statement per metric below. A stopped guest reports an uptime of 0.
   query = lib.concatStringsSep "; " [
     "SELECT last(uptime), last(template) FROM system WHERE time > now() - 5m AND object =~ /qemu|lxc/ GROUP BY host, object, vmid"
     "SELECT last(used), last(total) FROM system WHERE time > now() - 5m AND object = 'storages' GROUP BY host"
   ];
+
+  # The last finished run of a workflow on main, the only branch they run on when
+  # pushed. Forgejo ignores `limit` without `page`.
+  lastRunUrl =
+    workflow:
+    "https://${topologyHelpers.getServiceDomain forgejo}/api/v1/repos/lore-corrias/homelab/actions/runs"
+    + "?workflow_id=${workflow}.yml&event=push&status=success&status=failure&page=1&limit=1";
 in
 {
   services.prometheus = {
@@ -56,6 +68,16 @@ in
             }
           ];
         };
+        modules.forgejo.metrics = [
+          {
+            name = "forgejo_workflow";
+            type = "object";
+            help = "Last finished run of a workflow on main, with its result as a label";
+            path = "{.workflow_runs[*]}";
+            labels.status = "{.status}";
+            values.last_run = "1";
+          }
+        ];
       };
     };
 
@@ -73,6 +95,28 @@ in
             labels.host = homelabTopology.hosts.lancelot.hostname;
           }
         ];
+      }
+      {
+        job_name = "forgejo-workflows";
+        metrics_path = "/probe";
+        params.module = [ "forgejo" ];
+        # Runs take minutes, but the result must be newer than Prometheus' 5 minutes lookback
+        scrape_interval = "2m";
+        static_configs =
+          map
+            (workflow: {
+              targets = [ "127.0.0.1:${toString exporter.port}" ];
+              labels = {
+                inherit workflow;
+                host = homelabTopology.hosts.${forgejo.host}.hostname;
+                __param_target = lastRunUrl workflow;
+              };
+            })
+            [
+              "nix-ci"
+              "flux-ci"
+              "docker-ci"
+            ];
       }
     ];
   };
