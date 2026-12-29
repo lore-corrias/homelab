@@ -12,9 +12,9 @@
 let
   baseDomain = homelabTopology.site.base_domain;
 
-  # Filter out headscale and headplane so we can handle their custom logic manually
+  # Filter out headscale so we can handle its custom logic manually
   standardServices = lib.filterAttrs (
-    name: svc: name != "headscale" && name != "headplane" && (svc.caddy_managed or true)
+    name: svc: name != "headscale" && (svc.caddy_managed or true)
   ) homelabTopology.services;
 
   # Kubernetes services are exposed directly through Traefik on the Tailnet.
@@ -134,18 +134,12 @@ in
         '';
       };
 
-      # Route Headscale control traffic and the Headplane dashboard.
+      # Route Headscale control traffic.
       "${homelabTopology.services.headscale.subdomain}.${baseDomain}" = {
         extraConfig = ''
-          handle ${homelabTopology.services.headplane.path_prefix}* {
-            reverse_proxy ${topologyHelpers.getServiceListenAddress homelabTopology.services.headplane}
-          }
-
-          handle {
-            reverse_proxy ${topologyHelpers.getServiceListenAddress homelabTopology.services.headscale} {
-              header_up True-Client-IP {remote_host}
-              header_up X-Real-IP {remote_host}
-            }
+          reverse_proxy ${topologyHelpers.getServiceListenAddress homelabTopology.services.headscale} {
+            header_up True-Client-IP {remote_host}
+            header_up X-Real-IP {remote_host}
           }
         '';
       };
