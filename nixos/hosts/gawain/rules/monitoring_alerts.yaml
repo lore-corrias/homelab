@@ -2,6 +2,16 @@
 groups:
   - name: monitoring
     rules:
+      # Always firing. Alertmanager passes it on to healthchecks.io every 5 minutes,
+      # which raises the alarm when Prometheus, Alertmanager or the host goes silent.
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+        annotations:
+          summary: "The alerting pipeline works"
+          description: "This alert always fires. healthchecks.io notifies when it stops arriving."
+
       # When Alloy dies its own `up` disappears with it, so TargetDown never sees
       # it. Not filtered by `instance`, which changes when the pod moves.
       - alert: AlloyDown
