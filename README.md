@@ -6,9 +6,9 @@
 
 My (almost-)fully reproducible Homelab infrastructure-as-code! Thoroughly described on [my blog](https://lorecorrias.dev) :>
 
-[![NixOS fleet](https://git.lorecorrias.dev/lore-corrias/homelab/badges/workflows/nix-ci.yml/badge.svg?branch=main)](https://git.lorecorrias.dev/lore-corrias/homelab/actions?workflow=nix-ci.yml)
-[![Flux manifests](https://git.lorecorrias.dev/lore-corrias/homelab/badges/workflows/flux-ci.yml/badge.svg?branch=main)](https://git.lorecorrias.dev/lore-corrias/homelab/actions?workflow=flux-ci.yml)
-[![Docker stacks](https://git.lorecorrias.dev/lore-corrias/homelab/badges/workflows/docker-ci.yml/badge.svg?branch=main)](https://git.lorecorrias.dev/lore-corrias/homelab/actions?workflow=docker-ci.yml)
+[![NixOS fleet](https://kromgo.lorecorrias.dev/badges/ci-nixos)](./.forgejo/workflows/nix-ci.yml)
+[![Flux manifests](https://kromgo.lorecorrias.dev/badges/ci-flux)](./.forgejo/workflows/flux-ci.yml)
+[![Docker stacks](https://kromgo.lorecorrias.dev/badges/ci-docker)](./.forgejo/workflows/docker-ci.yml)
 
 ![Kubernetes nodes](https://kromgo.lorecorrias.dev/badges/nodes)
 ![Running pods](https://kromgo.lorecorrias.dev/badges/pods)
