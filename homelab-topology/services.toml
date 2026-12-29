@@ -12,6 +12,8 @@ router_ui = { subdomain = "router", host = "router", port = 8443, visibility = "
 grafana = { subdomain = "grafana", host = "gawain", port = 3000, visibility = "tailnet", vpn_ip = "100.64.0.43", probe_path = "/api/health" }
 # Also receives Alloy's remote write
 prometheus = { subdomain = "prometheus", host = "gawain", port = 9090, visibility = "tailnet", vpn_ip = "100.64.0.43", probe_path = "/-/healthy" }
+# Public on purpose: serves the badges of the README
+kromgo = { subdomain = "kromgo", host = "gawain", port = 8087, vpn_ip = "100.64.0.43", probe_path = "/healthz" }
 cwa = { subdomain = "books", host = "docker-vm", port = 8083, visibility = "tailnet", probe = false }
 shelfmark = { subdomain = "shelf", host = "docker-vm", port = 8084, visibility = "tailnet", probe = false }
 immich = { subdomain = "foto", host = "zero", port = 2283, visibility = "tailnet", probe_path = "/api/server/config" }

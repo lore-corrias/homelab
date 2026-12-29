@@ -18,6 +18,7 @@
     ./influxdb.nix
     ./proxmox.nix
     ./ntfy.nix
+    ./kromgo.nix
   ];
 
   boot.tmp.cleanOnBoot = true;
@@ -35,10 +36,11 @@
         22
       ];
 
-      # Grafana and Prometheus are reached by Caddy, InfluxDB by the pushers,
+      # Grafana, Prometheus and kromgo are reached by Caddy, InfluxDB by the pushers,
       # ntfy (through the local Caddy) by the phone
       interfaces."tailscale0".allowedTCPPorts = [
         homelabTopology.services.grafana.port
+        homelabTopology.services.kromgo.port
         9090 # Prometheus
         8086 # InfluxDB
         443 # ntfy
