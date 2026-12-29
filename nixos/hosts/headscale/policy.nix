@@ -7,7 +7,12 @@
 { lib, homelabTopology }:
 
 let
-  inherit (homelabTopology) hosts monitoring stream_routes;
+  inherit (homelabTopology)
+    hosts
+    monitoring
+    services
+    stream_routes
+    ;
 
   http = 80;
   https = 443;
@@ -170,7 +175,7 @@ in
       dst = to "tag:nixos" [ 22 ];
     }
 
-    # The reverse proxy can reach Grafana and Prometheus
+    # The reverse proxy can reach Grafana, Prometheus and kromgo
     {
       action = "accept";
       src = [ "tag:reverse-proxy" ];
@@ -178,6 +183,7 @@ in
       dst = to "tag:metrics" [
         3000
         9090
+        services.kromgo.port
       ];
     }
 

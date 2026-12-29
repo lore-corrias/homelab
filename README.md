@@ -10,6 +10,11 @@ My (almost-)fully reproducible Homelab infrastructure-as-code! Thoroughly descri
 [![Flux manifests](https://git.lorecorrias.dev/lore-corrias/homelab/badges/workflows/flux-ci.yml/badge.svg?branch=main)](https://git.lorecorrias.dev/lore-corrias/homelab/actions?workflow=flux-ci.yml)
 [![Docker stacks](https://git.lorecorrias.dev/lore-corrias/homelab/badges/workflows/docker-ci.yml/badge.svg?branch=main)](https://git.lorecorrias.dev/lore-corrias/homelab/actions?workflow=docker-ci.yml)
 
+![Kubernetes nodes](https://kromgo.lorecorrias.dev/badges/nodes)
+![Running pods](https://kromgo.lorecorrias.dev/badges/pods)
+![Service uptime](https://kromgo.lorecorrias.dev/badges/uptime)
+![Firing alerts](https://kromgo.lorecorrias.dev/badges/alerts)
+
 
 ## Tool Stack
 
@@ -17,14 +22,14 @@ _The stack of all the tools that make the lab keep working!_
 
 | Tool | Used for | Config |
 |---|---|---|
-| ![NixOS](https://img.shields.io/badge/NixOS-5277C3?logo=nixos&logoColor=white) | The NixOS VMs and LXCs, built in CI and deployed with Colmena over the tailnet | [`nixos/`](./nixos/README.md) |
+| ![NixOS](https://kromgo.lorecorrias.dev/badges/nixos) | The NixOS VMs and LXCs, built in CI and deployed with Colmena over the tailnet | [`nixos/`](./nixos/README.md) |
+| ![Talos](https://kromgo.lorecorrias.dev/badges/talos) | The immutable OS of the Kubernetes nodes, upgraded by tuppr | [`kubernetes/talos/`](./kubernetes/talos/) |
+| ![Kubernetes](https://kromgo.lorecorrias.dev/badges/kubernetes) | The cluster running the self-hosted apps behind Traefik | [`kubernetes/`](./kubernetes/) |
+| ![Flux](https://kromgo.lorecorrias.dev/badges/flux) | Reconciling the cluster from the OCI artifact that CI publishes on main | [`kubernetes/clusters/homelab/`](./kubernetes/clusters/homelab/) |
+| ![doco-cd](https://kromgo.lorecorrias.dev/badges/doco-cd) | Deploying the docker compose stacks on Zero with their configuration, using OCI artifacts | [`docker/zero/`](./docker/zero/) |
+| ![Renovate](https://kromgo.lorecorrias.dev/badges/renovate) | Managing the automatic updates of dependencies by committing new versions on the repo | [`renovate.json5`](./renovate.json5) |
 | ![OpenTofu](https://img.shields.io/badge/OpenTofu-844FBA?logo=opentofu&logoColor=white) | Creating the VMs, LXCs and bridges on Lancelot's Proxmox | [`tofu/lancelot/`](./tofu/lancelot/README.md) |
 | ![Ansible](https://img.shields.io/badge/Ansible-EE0000?logo=ansible&logoColor=white) | Configuring the machines that don't run NixOS, and the pfSense firewall rules | [`ansible/`](./ansible/) |
-| ![Talos](https://img.shields.io/badge/Talos-FF7300?logo=talos&logoColor=white) | The immutable OS of the Kubernetes nodes, upgraded by tuppr | [`kubernetes/talos/`](./kubernetes/talos/) |
-| ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?logo=kubernetes&logoColor=white) | The cluster running the self-hosted apps behind Traefik | [`kubernetes/`](./kubernetes/) |
-| ![Flux](https://img.shields.io/badge/Flux-5468FF?logo=flux&logoColor=white) | Reconciling the cluster from the OCI artifact that CI publishes on main | [`kubernetes/clusters/homelab/`](./kubernetes/clusters/homelab/) |
-| ![doco-cd](https://img.shields.io/badge/doco--cd-2496ED?logo=docker&logoColor=white) | Deploying the docker compose stacks on Zero with their configuration, using OCI artifacts | [`docker/zero/`](./docker/zero/) |
-| ![doco-cd](https://img.shields.io/badge/Renovate-308BE3?logo=renovate&logoColor=white) | Managing the automatic updates of dependencies by committing new versions on the repo | [`renovate.json5`](./renovate.json5)
 
 ## Current Devices
 
@@ -43,7 +48,7 @@ _This is a list of all the devices that are used on the Homelab, together with t
 | ↳ `k8s-worker1` | Kubernetes worker | [Talos](./kubernetes/talos/) |
 | ↳ `k8s-worker2` | Kubernetes worker | [Talos](./kubernetes/talos/) |
 | **Zero** | Raspberry Pi 5 | [Ansible](./ansible/zero/README.md) + doco-cd |
-| **Gawain** | Oracle aarch64, Grafana + Prometheus + InfluxDB | [NixOS](./nixos/hosts/gawain/) |
+| **Gawain** | Oracle aarch64, Grafana + Prometheus + InfluxDB + kromgo | [NixOS](./nixos/hosts/gawain/) |
 
 </div>
 
