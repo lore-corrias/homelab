@@ -106,7 +106,7 @@ in
       enable = true;
       settings = {
         server = {
-          base_url = headscaleDomain;
+          base_url = "https://${topologyHelpers.getServiceDomain headplaneService}";
           host = localAddress;
           port = headplaneService.port;
           cookie_secret_path = config.sops.secrets."headplane/serverCookieSecret".path;
