@@ -230,7 +230,7 @@ in
               {
                 url = "http://127.0.0.1:${toString homelabTopology.services.ntfy.port}/alerts?template=homelab";
                 http_config.authorization.credentials_file = "${alertmanagerCredentials}/ntfy_token";
-                # ntfy rejects templated payloads over 32 KB
+                # ntfy rejects templated payloads over 128 KB
                 max_alerts = 10;
                 send_resolved = true;
               }

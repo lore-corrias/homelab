@@ -1,6 +1,7 @@
 {
   config,
   homelabTopology,
+  pkgs,
   ...
 }:
 let
@@ -18,6 +19,24 @@ let
     allowUiUpdates = false;
     options.path = path;
   } // extra;
+
+  # Ready-made dashboards; the ones in ./dashboards are our own or modified
+  readyMade = pkgs.callPackage ./grafana-dashboards.nix { };
+
+  # A provider only reads one directory, so join the two sources
+  withOwn =
+    folderUid: dashboards:
+    pkgs.runCommand "grafana-dashboards-${folderUid}" { } ''
+      mkdir $out
+      cp ${./dashboards}/${folderUid}/*.json ${dashboards}/*.json $out/
+    '';
+
+  # Grafana's own static files, plus ./images under /public/homelab/
+  staticFiles = pkgs.runCommand "grafana-static-files" { } ''
+    mkdir $out
+    ln -s ${config.services.grafana.package}/share/grafana/public/* $out/
+    ln -s ${./images} $out/homelab
+  '';
 
   influxdb = name: uid: database: account: {
     inherit name uid;
@@ -45,12 +64,16 @@ in
         inherit domain;
         root_url = "https://${domain}/";
         enforce_domain = true;
+        static_root_path = "${staticFiles}";
       };
 
       security = {
         admin_password = fromSecret "grafana/admin_password";
         secret_key = fromSecret "grafana/secret_key";
       };
+
+      # The UID of dashboards/root/home.json
+      users.home_page = "/d/homelab-home";
 
       analytics.reporting_enabled = false;
     };
@@ -80,8 +103,8 @@ in
             editable = false;
             jsonData.implementation = "prometheus";
           }
-          # The UIDs are the ones the pfSense and Proxmox dashboards refer to
           (influxdb "influxdb-pfsense" "cfvcw7hpzfev4f" "pfsense" "telegraf")
+          # The UID is the one the Proxmox dashboard refers to
           (influxdb "influxdb-proxmox" "ffvgndbatvhmof" "proxmox" "proxmox")
         ];
       };
@@ -89,13 +112,21 @@ in
       dashboards.settings = {
         apiVersion = 1;
         providers = [
-          (dashboardProvider "Monitoring-Lancelot" "${./dashboards}/cfvgprw6apg5cb" {
+          (dashboardProvider "Monitoring-Lancelot" (withOwn "cfvgprw6apg5cb" readyMade.lancelot) {
             folder = "Lancelot";
             folderUid = "cfvgprw6apg5cb";
           })
-          (dashboardProvider "Monitoring-Zero" "${./dashboards}/afvgpus1opb0gd" {
+          (dashboardProvider "Monitoring-Zero" (withOwn "afvgpus1opb0gd" readyMade.zero) {
             folder = "Zero";
             folderUid = "afvgpus1opb0gd";
+          })
+          (dashboardProvider "Kubernetes" readyMade.kubernetes {
+            folder = "Kubernetes";
+            folderUid = "kubernetes";
+          })
+          (dashboardProvider "Monitoring-Stack" (withOwn "monitoring" readyMade.monitoring) {
+            folder = "Monitoring";
+            folderUid = "monitoring";
           })
           (dashboardProvider "Monitoring" "${./dashboards}/root" { })
         ];
