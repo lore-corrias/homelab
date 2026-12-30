@@ -18,7 +18,7 @@ in
       # .runner file, paired with the uuid below). No `TOKEN=` prefix.
       secrets.server.connections."forgejo".token_url = config.sops.secrets."forgejo-runner".path;
       labels = [
-        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:b0644acb2a7e064b888dd7304c991266a47c9797c3be604d8a42ff6781fffb31"
+        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:runner-latest@sha256:8c0eb21ddf02388a5efba0765e9486e9c44f312e3542e3ea8a29e3a00d3b9e08"
         "ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:runner-24.04@sha256:a26539d6aad0d1af0237ed7dfd9537bd5929259259008bd1ee328141fe62f47d"
         "nix-latest:docker://ghcr.io/joschi/forgejo-nix@sha256:29a5942eb8facbcf57354ace953ab3145ee7946fff6303eefefd6aca66013e0d"
       ];
