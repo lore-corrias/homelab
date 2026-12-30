@@ -211,6 +211,30 @@
       "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
       "automerge": true
     },
+    {
+      // merging deploys it: doco-cd replaces its own container from docker/zero/dococd
+      "description": "Merge doco-cd updates automatically",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/kimdre/doco-cd"],
+      "groupName": "doco-cd",
+      "automerge": true
+    },
+    {
+      // tofu init records registry.opentofu.org in the lock file, so look providers up there
+      "description": "Merge OpenTofu provider updates by hand, CI never plans them against Proxmox",
+      "matchManagers": ["terraform"],
+      "registryUrls": ["https://registry.opentofu.org"],
+      "groupName": "OpenTofu providers",
+      "automerge": true
+    },
+    {
+      "description": "Update renovate itself once a week",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["renovate/renovate"],
+      "groupName": "renovate image",
+      "schedule": ["before 4am on Monday"],
+      "automerge": true
+    },
     // Updates below open a PR right away but wait for a manual merge. A group only automerges
     // when every update in it does, so each kind gets its own group instead of joining the
     // automerging Docker and Kubernetes groups.
@@ -228,14 +252,6 @@
       "automerge": false
     },
     {
-      // merging deploys it: doco-cd replaces its own container from docker/zero/dococd
-      "description": "Merge doco-cd updates by hand, doco-cd rolls them out on itself",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/kimdre/doco-cd"],
-      "groupName": "doco-cd",
-      "automerge": false
-    },
-    {
       // actions run with the deploy secrets on main, and Forgejo lags behind GitHub on newer action runtimes
       "description": "Merge Forgejo Actions updates by hand",
       "matchManagers": ["github-actions"],
@@ -243,22 +259,16 @@
       "automerge": false
     },
     {
-      // tofu init records registry.opentofu.org in the lock file, so look providers up there
-      "description": "Merge OpenTofu provider updates by hand, CI never plans them against Proxmox",
-      "matchManagers": ["terraform"],
-      "registryUrls": ["https://registry.opentofu.org"],
-      "groupName": "OpenTofu providers",
-      "automerge": false
-    },
-    {
-      // a channel bump rebuilds the whole fleet, so it gets its own PR and is never automerged
+      // a channel bump rebuilds the whole fleet, so it's best to check it before merging
       "description": "Open the nixpkgs release channel bump on its own and wait for a manual merge",
       "matchManagers": ["custom.regex"],
       "matchDepNames": ["NixOS/nixpkgs"],
       "automerge": false,
       "postUpgradeTasks": {
         "commands": [
+          // regenerate the lock file for the fleet
           "nix --extra-experimental-features 'nix-command flakes' flake lock ./nixos",
+          // update the hash for caddy's plugins
           "bash scripts/update-caddy-hash.sh"
         ],
         "executionMode": "branch",
@@ -267,29 +277,21 @@
       }
     },
     {
-      // merging only changes the target version, tuppr rolls it out in its Sunday maintenance window
+      // the actual update is rolled out during tuppr's maintenance window
       "description": "Open Talos and Kubernetes version bumps on their own, across every file that pins them",
       "matchDepNames": ["ghcr.io/siderolabs/talos", "ghcr.io/siderolabs/kubelet"],
       "groupName": null,
-      // plain version fields, there is no image reference to pin a digest on
+      // plain version fields, because there is no image reference to pin a digest on
       "pinDigests": false
     },
     {
-      "description": "The flux-ci matrix stores Kubernetes versions without the v prefix",
+      // update kube's version under flux-ci.yml, but without the "v" prefix
+      "description": "Bump the Kubernetes version under flux-ci.yml",
       "matchFileNames": [".forgejo/workflows/flux-ci.yml"],
       "matchDepNames": ["ghcr.io/siderolabs/kubelet"],
       "extractVersion": "^v(?<version>.+)$"
     },
-    {
-      "description": "Update renovate itself once a week",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["renovate/renovate"],
-      "groupName": "renovate image",
-      "schedule": ["before 4am on Monday"],
-      "automerge": false
-    },
-    // Updates below wait on the Dependency Dashboard like majors do, because they are often
-    // postponed. They leave their group so a held update never blocks the rest of it.
+    // Updates below wait on the Dependency Dashboard approval like majors do
     {
       // in 0.x a minor bump is where breaking changes land (proxmox provider, headplane, colmena)
       "description": "Treat minor updates of 0.x versions like majors",
